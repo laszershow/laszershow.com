@@ -5,10 +5,14 @@
     font-family: Roboto, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-h1 {
-    font-family: 'Dancing Script', Roboto, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+body {
+    background-color: black;
 }
 
 .grey-bg {
     background-color: lightgrey;
+}
+
+.black-bg {
+    background-color: black;
 }

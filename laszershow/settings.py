@@ -37,8 +37,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'taggit',
     'laszershow',
     'home',
+    'projects',
+    'qa_blog'
 ]
 
 MIDDLEWARE = [
@@ -121,5 +124,9 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'static'),
+    BASE_DIR + '/static/',
+    'laszershow/static/',
+    'home/static/',
+    'projects/static/'
+    'qa_blog/static/'
 ]

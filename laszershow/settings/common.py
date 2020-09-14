@@ -56,8 +56,8 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [
+            BASE_DIR + 'templates',
             template_path('home'),
-            template_path('laszershow'),
             template_path('projects'),
             template_path('qa_blog'),
         ],

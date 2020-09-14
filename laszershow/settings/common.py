@@ -15,6 +15,9 @@ import os
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Template Path func fro returning stylized agnostic path
+def template_path(input_string):
+    return os.path.join(BASE_DIR, input_string, 'templates', input_string)
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
@@ -51,7 +54,12 @@ ROOT_URLCONF = 'laszershow.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [
+            template_path('home'),
+            template_path('laszershow'),
+            template_path('projects'),
+            template_path('qa_blog'),
+        ],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

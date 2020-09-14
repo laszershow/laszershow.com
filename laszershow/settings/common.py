@@ -33,7 +33,7 @@ INSTALLED_APPS = [
     'laszershow',
     'home',
     'projects',
-    'qa_blog'
+    'qa_blog',
 ]
 
 MIDDLEWARE = [
@@ -119,6 +119,6 @@ STATICFILES_DIRS = [
     BASE_DIR + '/static/',
     'laszershow/static/',
     'home/static/',
-    'projects/static/'
-    'qa_blog/static/'
+    'projects/static/',
+    'qa_blog/static/',
 ]

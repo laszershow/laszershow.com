@@ -7,4 +7,4 @@ SECRET_KEY = os.environ['LSZRSHW_SECRET_KEY']
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ['LZSRSHW_DEBUG'] if os.environ['LSZRSHW_DEBUG'] else False
 
-ALLOWED_HOSTS = ['54.185.63.111', 'laszershow.com']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '54.185.63.111', 'laszershow.com']

@@ -5,6 +5,6 @@ from laszershow.settings.common import * # pylint: disable=unused-wildcard-impor
 SECRET_KEY = os.environ['LSZRSHW_SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ['LZSRSHW_DEBUG'] if os.environ['LSZRSHW_DEBUG'] else False
+DEBUG = False
 
-ALLOWED_HOSTS = ['54.185.63.111', 'laszershow.com']
+ALLOWED_HOSTS = ['18.237.88.160', 'laszershow.com', '127.0.0.1', 'localhost']

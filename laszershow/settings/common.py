@@ -122,6 +122,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 
+STATIC_ROOT = os.path.join(PROJECT_DIR, 'static_collection')
+
 STATIC_URL = '/static/'
 
 # Static Path func for returning stylized agnostic path
@@ -133,5 +135,5 @@ STATICFILES_DIRS = [
     static_path('laszershow'),
     static_path('home'),
     static_path('projects'),
-    static_path('qablog'),
+    static_path('qa_blog'),
 ]

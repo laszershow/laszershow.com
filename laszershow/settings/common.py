@@ -16,13 +16,8 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Template Path func for returning stylized agnostic path
-def template_path(input_string):
-    return os.path.join(PROJECT_DIR, input_string, 'templates')
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
-
 
 # Application definition
 
@@ -51,6 +46,10 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'laszershow.urls'
+
+# Template Path func for returning stylized agnostic path
+def template_path(input_string):
+    return os.path.join(PROJECT_DIR, input_string, 'templates')
 
 TEMPLATES = [
     {
@@ -124,10 +123,15 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 
 STATIC_URL = '/static/'
+
+# Static Path func for returning stylized agnostic path
+def static_path(input_string):
+    return os.path.join(PROJECT_DIR, input_string, 'static')
+
 STATICFILES_DIRS = [
-    BASE_DIR + '/static/',
-    'laszershow/static/',
-    'home/static/',
-    'projects/static/',
-    'qa_blog/static/',
+    os.path.join(BASE_DIR, 'static'),
+    static_path('laszershow'),
+    static_path('home'),
+    static_path('projects'),
+    static_path('qablog'),
 ]

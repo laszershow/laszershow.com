@@ -16,7 +16,7 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Template Path func fro returning stylized agnostic path
+# Template Path func for returning stylized agnostic path
 def template_path(input_string):
     return os.path.join(PROJECT_DIR, input_string, 'templates')
 

@@ -2,7 +2,10 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+from dotenv import load_dotenv
+from laszershow.utils import dotenv_abs_path
 
+load_dotenv(dotenv_path=dotenv_abs_path())
 
 def main():
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'laszershow.settings.development')

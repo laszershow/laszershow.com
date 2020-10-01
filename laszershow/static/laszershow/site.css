@@ -3,16 +3,78 @@
 
 * {
     font-family: Roboto, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: white;
 }
 
-body {
+body, html {
+    background-color: black;
+    height: 100%;
+    margin: 0;
+    font-size: 2vw;
+}
+
+.img-header {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: auto;
+    padding: 10px;
+}
+
+.parallax {
+    height: 100%;
+    background-attachment: fixed;
+    background-position: center;
+    background-repeat: repeat;
+    background-size: cover;
+    margin: 0px;
+}
+
+.navbar * {
+    font-size: clamp(2rem, 2vw, 3.2.5vw);
+    white-space: nowrap;
+    opacity: 1;
+}
+
+a {
+    color: white !important;
+    text-shadow: 0vw 0vw .25vw black;
+}
+
+.active, a.nav-link:focus {
+    color: #ff00cc !important;
+    text-shadow: 0vw 0vw .5vw black, 0vw 0vw .25vw black;
+}
+
+a.nav-link:hover {
+    color: #ffff00 !important;
+    text-shadow: 0vw 0vw .5vw white, 0vw 0vw .25vw black;
+}
+
+button.navbar-toggler {
     background-color: black;
 }
 
-.grey-bg {
-    background-color: lightgrey;
+.typewriter {
+    font-size: 20vmin;
 }
 
-.black-bg {
-    background-color: black;
+.typewriter > span {
+    font-size: inherit;
+}
+
+.typewriter > span::after {
+    content: '|';
+    font-size: inherit;
+    animation: blink 1s linear infinite alternate;
+    color: #ffff00;
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
 }

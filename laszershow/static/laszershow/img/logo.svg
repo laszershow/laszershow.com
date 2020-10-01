@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="81.317284mm"
+   height="81.317284mm"
+   viewBox="0 0 81.317284 81.317284"
+   version="1.1"
+   id="svg1041"
+   inkscape:version="1.0.1 (3bc2e813f5, 2020-09-07)"
+   sodipodi:docname="laszershow_logo.svg">
+  <defs
+     id="defs1035" />
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="0.7"
+     inkscape:cx="169.31394"
+     inkscape:cy="102.95654"
+     inkscape:document-units="mm"
+     inkscape:current-layer="layer1"
+     inkscape:document-rotation="0"
+     showgrid="true"
+     inkscape:window-width="1267"
+     inkscape:window-height="805"
+     inkscape:window-x="2153"
+     inkscape:window-y="48"
+     inkscape:window-maximized="0">
+    <inkscape:grid
+       type="xygrid"
+       id="grid1614"
+       originx="-37.942182"
+       originy="-87.299382" />
+  </sodipodi:namedview>
+  <metadata
+     id="metadata1038">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title></dc:title>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-37.942182,-87.299381)">
+    <rect
+       style="opacity:1;fill:none;fill-opacity:1;fill-rule:evenodd;stroke-width:1.03917"
+       id="rect1618"
+       width="15"
+       height="100"
+       x="138.55916"
+       y="-15.09919"
+       inkscape:transform-center-y="0.86584515"
+       transform="rotate(45)"
+       inkscape:transform-center-x="0.86584546" />
+    <circle
+       style="opacity:0.203226;fill:none;fill-opacity:1;fill-rule:evenodd;stroke-width:1"
+       id="path1612"
+       cx="79.375"
+       cy="127"
+       r="52.349705" />
+    <rect
+       style="opacity:1;fill:#ffff00;fill-opacity:1;fill-rule:evenodd;stroke-width:1"
+       id="rect1604"
+       width="15"
+       height="68.413696"
+       x="71.783333"
+       y="92.604172" />
+    <path
+       id="rect1606"
+       style="opacity:1;fill:#cc00ff;fill-rule:evenodd;stroke-width:3.77953"
+       d="m 410,330 -70,70 v 200 h 56.69336 V 423.30664 L 450,370 Z"
+       transform="scale(0.26458333)" />
+    <path
+       id="rect1608"
+       style="opacity:1;fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke-width:3.77953"
+       d="M 203.30664,360 V 537.42997 L 150,590.73661 l 40,40.00001 c 23.33333,-23.33334 46.66667,-46.66668 70,-70.00001 0.0519,-77.36809 0.003,-132.76884 0,-200 z"
+       transform="scale(0.26458333)"
+       sodipodi:nodetypes="ccccccc" />
+  </g>
+</svg>

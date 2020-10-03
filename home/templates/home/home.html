@@ -4,13 +4,26 @@
 {% block header_content %}
 	<h1 class="typewriter">
 		making stuff for 
-		<span class="txt-rotate" data-period="2000" data-rotate='["things...", "fun.", "internet?", "games.", "nerds"]'></span>
+		<span class="txt-rotate" data-period="2000" data-rotate='["things...", "fun.", "internet?", "games.", "nerds!"]'></span>
 	</h1>
 {% endblock header_content %}
 
-{% block content-red %}
-<h1>HTML Ipsum Presents</h1>
-
-<p><strong>Pellentesque habitant morbi tristique</strong> senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante. Donec eu libero sit amet quam egestas semper. <em>Aenean ultricies mi vitae est.</em> Mauris placerat eleifend leo. Quisque sit amet est et sapien ullamcorper pharetra. Vestibulum erat wisi, condimentum sed, <code>commodo vitae</code>, ornare sit amet, wisi. Aenean fermentum, elit eget tincidunt condimentum, eros ipsum rutrum orci, sagittis tempus lacus enim ac dui. <a href="#">Donec non enim</a> in turpis pulvinar facilisis. Ut felis.</p>
-
-{% endblock content-red %}
+{% block page_content %}
+<div class="shadow-lg parallax pink content-block content-container">
+	<h1 class="content-header">about this site:</h1>
+	<p>this site is a working portfolio, as well as a testing ground for 'new' concepts.
+	most of the tech used to make this site is open-source and/or freeware. the only real costs come from the hosting, and even that is pretty cheap.
+	for more information, check out the projects (prjcts) page.</p>
+</div>
+<div class="shadow-lg parallax red content-block content-container">
+	<h1 class="content-header">notes on the creator:</h1>
+	<ul style>
+		<li>just a regular person that enjoys learning new things</li>
+		<li>over a decade in software/games QA</li>
+		<li>likes to think in the abstract</li>
+		<li>like, really color-blind</li>
+		<li>no formal education in coding/scripting</li>
+		<li>good 'ole fashion trial and error</li>
+	</ul>
+</div>
+{% endblock page_content %}

@@ -53,3 +53,8 @@ window.onload = function() {
   document.body.appendChild(css);
 };
 
+$( document ).ready( function() {
+	$( ".toggler" ).on( "click", function( e ) {
+		$( this ).toggleClass('open')
+	})
+  });

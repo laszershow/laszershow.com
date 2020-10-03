@@ -5,7 +5,7 @@ register = template.Library()
 
 @register.simple_tag
 def nav_links():
-	nav_links = ['home', 'projects', 'qa_blog']
+	nav_links = [('lszrshw', '/' ), ('prjcts', '/projects'), ('q@_blg','/qa_blog')]
 	return nav_links
 
 @register.filter

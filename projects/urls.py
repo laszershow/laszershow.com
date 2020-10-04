@@ -1,6 +1,6 @@
 from django.urls import path
-from home import views
+from projects import views
 
 urlpatterns = [
-	path('', views.home, name='projects'),
+	path('', views.projects, name='projects'),
 ]

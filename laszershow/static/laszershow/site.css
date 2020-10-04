@@ -28,6 +28,7 @@ a {
     height: auto;
     margin: auto;
     padding: 10px;
+    filter: drop-shadow( 0 0 1vmax #ffffff55);
 }
 
 /* parallax rules (must be applied to every 'card') */
@@ -42,11 +43,21 @@ a {
 }
 
 /* navigation bar */
-.navbar * {
+#navbar {
+    justify-content: right;    
+}
+
+#navbar * {
     font-size: 2.5vmax;
     white-space: nowrap;
     opacity: 1;
     font-weight: 500;
+}
+
+#navbar > .container {
+    width: auto;
+    margin-right: 0;
+    justify-content: flex-end;
 }
 
 .nav-item > div {
@@ -67,6 +78,9 @@ a.nav-link:hover {
 button.navbar-toggler {
     background-color: black;
     padding: .5vmax;
+    border: .25vmax solid transparent;
+    border-image: linear-gradient(to right, #ff00cc55, #ff000055, #ffff0055) 30% stretch;
+    border-radius: 5vmax;
 }
 
 .toggler {
@@ -76,14 +90,15 @@ button.navbar-toggler {
 }
 
 .toggler.open {
-    -moz-transform:rotate(90deg);
-    -webkit-transform:rotate(90deg);
-    transform:rotate(90deg);
+    -moz-transform:rotate(-90deg);
+    -webkit-transform:rotate(-90deg);
+    transform:rotate(-90deg);
 }
 
 /* typewriter animation */
 .typewriter {
     font-size: 20vmin;
+    line-height: 90%;
 }
 
 .typewriter > span {
@@ -104,6 +119,11 @@ button.navbar-toggler {
     100% {
         opacity: 1;
     }
+}
+
+/* adjusts header content block (only used on main card) */
+.header-content {
+    height: 100%;
 }
 
 /* content containers and elements */
@@ -148,7 +168,7 @@ button.navbar-toggler {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
-    list-style-type: circle;
+    list-style-type: disc;
 }
 
 .content-container > ul > li {

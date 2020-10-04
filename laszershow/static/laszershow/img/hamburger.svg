@@ -13,7 +13,7 @@
    version="1.1"
    id="svg1041"
    inkscape:version="1.0.1 (3bc2e813f5, 2020-09-07)"
-   sodipodi:docname="laszershow_toggler.svg">
+   sodipodi:docname="laszershow_hamburger.svg">
   <defs
      id="defs1035" />
   <sodipodi:namedview
@@ -23,9 +23,9 @@
      borderopacity="1.0"
      inkscape:pageopacity="0.0"
      inkscape:pageshadow="2"
-     inkscape:zoom="0.70710678"
-     inkscape:cx="7.8027532"
-     inkscape:cy="374.11944"
+     inkscape:zoom="0.35355339"
+     inkscape:cx="410.16395"
+     inkscape:cy="425.73094"
      inkscape:document-units="mm"
      inkscape:current-layer="layer1"
      inkscape:document-rotation="0"
@@ -50,7 +50,7 @@
         <dc:format>image/svg+xml</dc:format>
         <dc:type
            rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title />
+        <dc:title></dc:title>
       </cc:Work>
     </rdf:RDF>
   </metadata>
@@ -200,18 +200,17 @@
        sodipodi:nodetypes="ccccccc" />
     <path
        id="rect1604-0"
-       style="display:inline;opacity:1;fill:#ffff00;fill-opacity:1;fill-rule:evenodd;stroke-width:6.76622"
-       d="M 390.33203 15.365234 L 390.33203 848.64844 L 430.33203 848.64844 L 470.33203 848.64844 L 470.33203 15.365234 L 430.33203 15.365234 L 390.33203 15.365234 z "
-       transform="matrix(0.26458333,0,0,0.26458333,38.377752,87.737865)" />
+       style="display:inline;opacity:1;fill:#ffff00;fill-opacity:1;fill-rule:evenodd;stroke-width:1.79023"
+       d="M 262.47781,191.45138 H 42.004965 v 10.58334 10.58333 H 262.47781 v -10.58333 z" />
     <path
        id="rect1604-9"
        style="display:inline;opacity:1;fill:#cc00ff;fill-opacity:1;fill-rule:evenodd;stroke-width:2.42609"
-       d="m 224.91207,113.94075 14.97749,14.9795 -34.73648,34.73182 0,133.47664 h -21.16666 l 0,-142.23629 z"
+       d="m 240.34031,274.71035 -14.9795,14.97749 -34.73182,-34.73648 H 57.152351 V 233.7847 H 199.38864 Z"
        sodipodi:nodetypes="ccccccc" />
     <path
        id="rect1604-96"
        style="display:inline;opacity:1;fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke-width:2.42609"
-       d="m 99.319783,127.41112 h 21.166657 v 1e-5 l 0.19844,120.70764 c -40.92341,40.97037 -0.30987,0.2514 -40.92341,40.97037 -15.168254,-14.80349 0,0 -15.168254,-14.80349 l 34.925,-34.86505 -0.198438,-112.00947 c 0,-1e-5 2e-6,-1e-5 5e-6,-1e-5 z"
+       d="m 226.86994,149.11807 v 21.16665 h -1e-5 l -120.70764,0.19844 c -40.970369,-40.92341 -0.2514,-0.30987 -40.970369,-40.92341 14.80349,-15.16825 0,0 14.80349,-15.16825 l 34.865049,34.925 112.00947,-0.19844 c 1e-5,0 1e-5,0 1e-5,10e-6 z"
        sodipodi:nodetypes="sccccccss" />
   </g>
 </svg>

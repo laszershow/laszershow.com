@@ -137,9 +137,7 @@ def static_path(input_string):
     return os.path.join(PROJECT_DIR, input_string, 'static')
 
 STATICFILES_DIRS = [
-    os.path.join(BASE_DIR, 'static'),
-    static_path('laszershow'),
-    static_path('home'),
-    static_path('projects'),
-    static_path('qa_blog'),
+    os.path.join(BASE_DIR, 'static')
 ]
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

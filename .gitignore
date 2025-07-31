@@ -203,3 +203,4 @@ laszershow/config.json
 secret_key.txt
 laszershow/templates/laszershow/base.html
 static_collection/
+.DS_Store

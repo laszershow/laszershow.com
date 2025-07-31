@@ -1,9 +1,22 @@
 :root {
-    --color-black-transparent: #000000d9;
-    --color-pink: #ff00cc;
+    /* Basics */
     --color-white: #ffffff;
-    --color-red: #ff0000;
-    --color-yellow: #ffff00;
+    --color-white-less-transparent: #ffffff77;
     --color-white-transparent: #ffffff55;
     --color-white-more-transparent: #ffffff99;
+    --color-gray: #808080;
+    --color-light-gray: #959595;
+    --color-dark-gray: #404040;
+    --color-black: #000000;
+    --color-black-transparent: #000000d9;
+    /* ROYGBIV colors */
+    --color-red: #ff0000;
+    --color-orange: #ff8000;
+    --color-yellow: #ffff00;
+    --color-green: #008000;
+    --color-blue: #0000ff;
+    --color-indigo: #4b0082;
+    --color-violet: #8000ff;
+    /* Extras*/
+    --color-pink: #ff00cc;
 }

@@ -158,18 +158,21 @@ a {
 }
 
 .nav-item > div {
+    color: var(--color-red) !important;
+    font-weight: bold;
     background: var(--color-black-transparent);
     width: fit-content;
 }
 
 .active, a.nav-link:focus {
-    color: var(--color-pink) !important;
+    color: var(--color-blue) !important;
+    font-weight: bold;
     text-shadow: 0 0 .5vw black, 0 0 .25vw black;
 }
 
 a.nav-link:hover {
-    color: var(--color-yellow) !important;
-    text-shadow: 0 0 .5vw white, 0 0 .25vw black;
+    color: var(--color-green) !important;
+    text-shadow: 0 0 .25vw white, 0 0 .25vw black;
 }
 
 button.navbar-toggler {

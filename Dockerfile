@@ -1,29 +1,26 @@
-# Use an official Python runtime as a parent image
-FROM python:3.10.14-slim-bookworm
+FROM bitnami/python:3.10
 
 # Update system packages to reduce vulnerabilities
 RUN apt-get update && \
-	apt-get dist-upgrade -y && \
-	apt-get install --no-install-recommends -y gcc && \
-	apt-get clean && \
-	rm -rf /var/lib/apt/lists/*
+    apt-get dist-upgrade -y && \
+    apt-get install --no-install-recommends -y gcc && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# Set work directory
+# Set the working directory
 WORKDIR /app
-
-# Install dependencies
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
 
 # Copy project files
 COPY . .
 
-# Expose port (change if your app uses a different port)
+# Install dependencies
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+# Expose port 8000
 EXPOSE 8000
 
-# Default command (change if you use gunicorn or another server)
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "laszershow.wsgi"]

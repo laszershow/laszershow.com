@@ -39,7 +39,7 @@ jobs:
       
       - name: Run tests on staging image
         env:
-          DJANGO_DEV_SECRET_KEY: ${{ secrets.DJANGO_DEV_SECRET_KEY }}
+          DJANGO_DEV_SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
         run: |
           docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
           docker run --rm -e SECRET_KEY=$DJANGO_DEV_SECRET_KEY ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc python manage.py test
@@ -57,8 +57,8 @@ jobs:
       - name: Deploy to Lightsail
         if: success()
         env:
-          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          DJANGO_SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}
         run: |
           aws lightsail create-container-service-deployment --service-name laszershow-container \
-            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest"}}', "environment": {"DJANGO_SECRET_KEY":"${{ secrets.DJANGO_SECRET_KEY }}", "ENVIRONMENT": "production"}}}' \
+            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest"}}', "environment": {"DJANGO_SECRET_KEY":"${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "ENVIRONMENT": "production"}}}' \
             --public-endpoint '{"containerName":"laszershow-container","containerPort":8000,"healthCheck":{"path":"/health/"}}'

@@ -1,9 +1,4 @@
 import os
-import sys
-from dotenv import load_dotenv
-from laszershow.utils import dotenv_abs_path
-
-load_dotenv(dotenv_path=dotenv_abs_path())
 
 def main():
     """Run administrative tasks."""

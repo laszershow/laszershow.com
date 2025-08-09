@@ -85,6 +85,7 @@ STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
 ]
 
+<<<<<<< HEAD
 # Ensure the static directory exists
 os.makedirs(os.path.join(BASE_DIR, 'static'), exist_ok=True)
 
@@ -96,3 +97,9 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
 }
+=======
+# Create static directory if it doesn't exist
+os.makedirs(os.path.join(BASE_DIR, 'static'), exist_ok=True)
+
+ROOT_URLCONF = 'laszershow.urls'
+>>>>>>> origin/develop

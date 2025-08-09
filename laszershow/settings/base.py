@@ -58,3 +58,5 @@ STATICFILES_DIRS = [
 
 # Create static directory if it doesn't exist
 os.makedirs(os.path.join(BASE_DIR, 'static'), exist_ok=True)
+
+ROOT_URLCONF = 'laszershow.urls'

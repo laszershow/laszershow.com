@@ -102,18 +102,29 @@ python -m invoke runserver
 
 The project uses Invoke for task automation. Here are the most common commands:
 ``` zsh
-# Run the development server
-python -m invoke runserver
-# Run tests
-python -m invoke test [app_name]
-# Create database migrations
-python -m invoke makemigrations [app_name]
-# Apply migrations
-python -m invoke migrate
-# Collect static files
-python -m invoke collectstatic
-# Build and run locally with Docker
-python -m invoke runLocal
+# Build for development
+python -m invoke docker-build
+
+# Build for production with no cache
+python -m invoke docker-build --env=prod --no-cache
+
+# Run in development mode
+python -m invoke docker-run
+
+# Run in production mode as a detached container
+python -m invoke docker-run --env=prod --detach
+
+# Clean up development resources
+python -m invoke docker-clean
+
+# Clean up production resources including volumes
+python -m invoke docker-clean --env=prod --volumes
+
+# Get a shell inside the running container
+python -m invoke docker-shell
+
+# Set up environment files
+python -m invoke setup-env --env=prod
 ```
 
 ## 🌐 Deployment
@@ -137,6 +148,7 @@ python -m invoke migrate
 ``` zsh
 docker build -t laszershow .
 docker run -p 8000:8000 -env-file .env laszershow
+```
 
 ## 📦 Project Structure
 laszershow.com/

@@ -19,14 +19,14 @@ jobs:
       
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v1
+        uses: aws-actions/amazon-ecr-login@v2
       
       - name: Generate version number
         id: version
         run: |
           VERSION=$(date +%Y.%m.%d).${GITHUB_RUN_NUMBER}
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "::set-output name=version::$VERSION"
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
       
       - name: Build and push staging image
         uses: docker/build-push-action@v4
@@ -39,7 +39,6 @@ jobs:
       
       - name: Run tests on staging image
         run: |
-          # Pull the stage image and run tests
           docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
           docker run --rm ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc python manage.py test
       
@@ -56,7 +55,6 @@ jobs:
       - name: Deploy to Lightsail
         if: success()
         run: |
-          # Deploy to Lightsail Container Service
-          aws lightsail create-container-service-deployment --service-name laszershow-service \
+          aws lightsail create-container-service-deployment --service-name laszershow-container \
             --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest"}}' \
             --public-endpoint '{"containerName":"laszershow-container","containerPort":8000,"healthCheck":{"path":"/health/"}}'

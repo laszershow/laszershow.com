@@ -47,7 +47,13 @@ jobs:
           DJANGO_DEV_SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
         run: |
           docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
-          docker run --rm -e SECRET_KEY=$DJANGO_DEV_SECRET_KEY -e DJANGO_DEV_SECRET_KEY=$DJANGO_DEV_SECRET_KEY -e ENVIRONMENT=development ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc python manage.py test
+          docker run --rm \
+            -e SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e DJANGO_SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e DJANGO_DEV_SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e ENVIRONMENT=development \
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc \
+            python manage.py test
       
       - name: Build and push production image
         if: success()

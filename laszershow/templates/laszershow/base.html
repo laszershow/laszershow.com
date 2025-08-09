@@ -12,41 +12,42 @@
 		<meta name='viewport' content='width=device-width, initial-scale=1, shrink-to-fit=no'>
 		<base href='/'>
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
-		<link rel="icon" href="{% static 'laszershow/img/toggler02.svg' %}">
-   		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}">
+		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
+		<link rel="stylesheet" href="{% static 'laszershow/colors.css' %}">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}">
 		<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
 		<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
 		<script src="{% static 'laszershow/scripts.js' %}"></script>
 		<style>
 			.transparent {
-				background-image: url("{% static 'laszershow/img/bg_image.png' %}");
+				background-image: url("{% static 'laszershow/assets/bg_images/base.png' %}");
 			}
 			
 			.pink {
-				background-image: url("{% static 'laszershow/img/bg_pink.png' %}");
+				background-image: url("{% static 'laszershow/assets/bg_images/indigo.png' %}");
 			}
 
 			.red {
-				background-image: url("{% static 'laszershow/img/bg_red.png' %}");
+				background-image: url("{% static 'laszershow/assets/bg_images/red.png' %}");
 			}
 
 			.yellow {
-				background-image: url("{% static 'laszershow/img/bg_yellow.png' %}");
+				background-image: url("{% static 'laszershow/assets/bg_images/yellow.png' %}");
 			}
 
 			.navbar-toggler-icon {
-				background-image: url("{% static 'laszershow/img/hamburger.svg' %}") !important
+				background-image: url("{% static 'laszershow/assets/icons/hamburger.svg' %}") !important
 			}
 
 		</style>
 	</head>
 	<body>
 		<div class="shadow-lg parallax transparent">
-			<img class="img-header" src="{% static 'laszershow/img/main_banner.svg' %}">
-			<nav id='navbar' class="navbar sticky-top navbar-expand-lg navbar-dark" >
+			<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}">
+			<nav id='navbar' class="navbar sticky-top navbar-expand-lg navbar-dark">
 				<div class="container">
-					<button class="navbar-toggler type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+					<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
 						<span class="navbar-toggler-icon toggler"></span>
 					</button>
 					<div class="collapse navbar-collapse" id="navbarSupportedContent">
@@ -54,11 +55,11 @@
 							{% for name, link in nav_links %}
 								<li class="nav-item">
 									<div style="background:#000000d9">
-									{% if request.path == link %}
-										<a class="nav-link active" href={{link}}>{{name}}</a>
-									{% else %}
-										<a class="nav-link" href={{link}}>{{name}}</a>
-									{% endif %}
+										{% if request.path == link %}
+											<a class="nav-link active" href="{{ link }}">{{ name }}</a>
+										{% else %}
+											<a class="nav-link" href="{{ link }}">{{ name }}</a>
+										{% endif %}
 									</div>
 								</li>
 							{% endfor %}
@@ -66,7 +67,7 @@
 					</div>
 				</div>
 			</nav>
-			<div class="header_content" style="height:100%">
+			<div class="header-content" style="height:100%">
 				{% block header_content %}
 				{% endblock header_content %}
 			</div>
@@ -74,4 +75,12 @@
 		{% block page_content %}
 		{% endblock page_content %}
 	</body>
+	<footer class="footer">
+		<div class="container">
+			<a href="https://laszershow.com">laszershow.com</a> © 2025 by Laszlo Fodor is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 </a>
+			<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" class="img-footer">
+			<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" class="img-footer">
+			<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="" class="img-footer">
+		</div>
+	</footer>
 </html>

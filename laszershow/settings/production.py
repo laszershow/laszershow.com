@@ -1,14 +1,33 @@
+# settings/production.py
 import os
-from dotenv import load_dotenv
-from laszershow.settings.common import * # pylint: disable=unused-wildcard-import
-from laszershow.utils import dotenv_abs_path
+import boto3
+from botocore.exceptions import ClientError
+from .base import *
 
-load_dotenv(dotenv_path=dotenv_abs_path())
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('LSZRSHW_SECRET_KEY')
-
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '18.237.88.160', 'laszershow.com']
+# Get AWS credentials from environment variables
+AWS_ACCESS_KEY_ID = os.environ.get('LASZERSHOW_ACCESS_KEY')
+AWS_SECRET_ACCESS_KEY = os.environ.get('LASZERSHOW_SECRET_KEY')
+AWS_SESSION_TOKEN = os.environ.get('AWS_SESSION_TOKEN', None)
+
+# Only try to get secrets if credentials are provided
+if AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY:
+    try:
+        session = boto3.session.Session(
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+            aws_session_token=AWS_SESSION_TOKEN
+        )
+        client = session.client('secretsmanager')
+        response = client.get_secret_value(SecretId='prod/laszershow')
+        # Process secret...
+    except ClientError as e:
+        # Handle error or fall back to environment variables
+        print(f"Error accessing AWS Secrets: {e}")
+        SECRET_KEY = os.environ.get('SECRET_KEY')
+else:
+    # Fallback to environment variables
+    SECRET_KEY = os.environ.get('SECRET_KEY')
+
+ALLOWED_HOSTS = ['your-production-domain.com']

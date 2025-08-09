@@ -12,6 +12,8 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media
+/staticfiles/
+
 
 # If your build process includes running collectstatic, then you probably don't need or want to include staticfiles/
 # in your Git repository. Update and uncomment the following line accordingly.
@@ -203,3 +205,43 @@ laszershow/config.json
 secret_key.txt
 laszershow/templates/laszershow/base.html
 static_collection/
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+
+# Environment variables
+.env
+.env.*
+
+# Static files collected
+staticfiles/
+
+# Docker
+.docker/

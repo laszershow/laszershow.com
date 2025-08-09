@@ -1,26 +1,56 @@
+
 @import url('https://fonts.googleapis.com/css?family=Roboto&display=swap');
 @import url('https://fonts.googleapis.com/css?family=Dancing+Script');
 
-/* default values for page*/
+
+/* Global Styles */
 * {
     font-family: Roboto, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     color: white;
+    box-sizing: border-box;
 }
 
-body, html {
+html, body {
     background-color: black;
     height: 100%;
     margin: 0;
     font-size: 2vw;
+    display: flex;
+    flex-direction: column;
     scroll-snap-type: y proximity;
+    overflow-x: hidden;
+}
+
+/* Footer Styles */
+.footer {
+    background-color: var(--color-black-transparent);
+    padding: 1rem 0;
+    text-align: center;
+    font-size: 1vmax;
+    font-weight: 500;
+    color: white;
+    text-shadow: 0 0 .25vw black;
+    position: relative;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+.img-footer {
+    width: 1vmax;
+    height: 1vmax;
+    margin-right: 0.5vw;
+    vertical-align: middle;
+    filter: drop-shadow(0 0 0.5vmax var(--color-white-transparent));
 }
 
 a {
-    color: white !important;
-    text-shadow: 0vw 0vw .25vw black;
+    color: var(--color-pink) !important;
+    text-shadow: 0 0 .25vw black;
 }
 
-/* main banner image */
+
+/* Header and Content Styles */
 .img-header {
     display: block;
     width: 100%;
@@ -28,109 +58,41 @@ a {
     height: auto;
     margin: auto;
     padding: 10px;
-    filter: drop-shadow( 0 0 1vmax #ffffff55);
+    filter: drop-shadow(0 0 1vmax var(--color-white-transparent));
 }
 
-/* parallax rules (must be applied to every 'card') */
 .parallax {
     height: 100%;
     background-attachment: fixed;
     background-position: center;
     background-repeat: repeat;
     background-size: cover;
-    margin: 0px;
+    margin: 0;
     scroll-snap-align: start;
 }
 
-/* navigation bar */
-#navbar {
-    justify-content: right;    
-}
-
-#navbar * {
-    font-size: 2.5vmax;
-    white-space: nowrap;
-    opacity: 1;
-    font-weight: 500;
-}
-
-#navbar > .container {
-    width: auto;
-    margin-right: 0;
-    justify-content: flex-end;
-}
-
-.nav-item > div {
-    background: #000000d9;
-    width: fit-content;
-}
-
-.active, a.nav-link:focus {
-    color: #ff00cc !important;
-    text-shadow: 0vw 0vw .5vw black, 0vw 0vw .25vw black;
-}
-
-a.nav-link:hover {
-    color: #ffff00 !important;
-    text-shadow: 0vw 0vw .5vw white, 0vw 0vw .25vw black;
-}
-
-button.navbar-toggler {
-    background-color: black;
-    padding: .5vmax;
-    border: .25vmax solid transparent;
-    border-image: linear-gradient(to right, #ff00cc55, #ff000055, #ffff0055) 30% stretch;
-    border-radius: 5vmax;
-}
-
-.toggler {
-    -moz-transition: all .3s linear;
-    -webkit-transition: all .3s linear;
-    transition: all .3s linear;
-}
-
-.toggler.open {
-    -moz-transform:rotate(-90deg);
-    -webkit-transform:rotate(-90deg);
-    transform:rotate(-90deg);
-}
-
-/* typewriter animation */
-.typewriter {
-    font-size: 20vmin;
-    line-height: 90%;
-}
-
-.typewriter > span {
-    font-size: inherit;
-}
-
-.typewriter > span::after {
-    content: '|';
-    font-size: inherit;
-    animation: blink 1s linear infinite alternate;
-    color: #ffff00;
-}
-
-@keyframes blink {
-    50% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
-/* adjusts header content block (only used on main card) */
 .header-content {
     height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
 }
 
-/* content containers and elements */
+.content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    margin-top: 100vh;
+    padding: 5vmax;
+}
+
 .content-block {
-    border-top: 0.5vh;
-    border-style: solid;
-    border-image: linear-gradient(to right, #ff00cc, #ff0000, #ffff00) 30% stretch;
+    border-top: 0.5vh solid;
+    border-image: linear-gradient(to right, var(--color-pink), var(--color-red), var(--color-yellow)) 30% stretch;
+    margin-bottom: 5vmax;
 }
 
 .content-container {
@@ -146,12 +108,11 @@ button.navbar-toggler {
     flex-grow: 1;
     font-size: 5vmax;
     font-weight: 600;
-    text-shadow: 0vw 0vw 3.5vmin #ffffff99;
-    background-image: linear-gradient(120deg, #FF00CB, #ff0000, #ffff00);
-    background-size: auto;
+    text-shadow: 0 0 3.5vmin var(--color-white-more-transparent);
+    background-image: linear-gradient(120deg, var(--color-pink), var(--color-red), var(--color-yellow));
+    background-clip: text;
     -webkit-background-clip: text;
     -moz-background-clip: text;
-    background-clip: text;
     -webkit-text-fill-color: transparent;
     -moz-text-fill-color: transparent;
     background-color: transparent;
@@ -176,4 +137,90 @@ button.navbar-toggler {
     flex-grow: 1;
     text-align: left;
     font-size: 2.5vmax;
+}
+
+/* Navbar Styles */
+#navbar {
+    justify-content: flex-end;
+}
+
+#navbar * {
+    font-size: 2.5vmax;
+    white-space: nowrap;
+    opacity: 1;
+    font-weight: 500;
+}
+
+#navbar > .container {
+    width: auto;
+    margin-right: 0;
+    justify-content: flex-end;
+}
+
+.nav-item > div {
+    color: var(--color-red) !important;
+    font-weight: bold;
+    background: var(--color-black-transparent);
+    width: fit-content;
+}
+
+.active, a.nav-link:focus {
+    color: var(--color-blue) !important;
+    font-weight: bold;
+    text-shadow: 0 0 .5vw black, 0 0 .25vw black;
+}
+
+a.nav-link:hover {
+    color: var(--color-green) !important;
+    text-shadow: 0 0 .25vw white, 0 0 .25vw black;
+}
+
+button.navbar-toggler {
+    background-color: var(--color-black-transparent);
+    padding: .5vmax;
+    border: .25vmax solid transparent;
+    border-image: linear-gradient(to right, var(--color-pink), var(--color-red), var(--color-yellow)) 30% stretch;
+    border-radius: 5vmax;
+}
+
+.toggler {
+    transition: all .3s linear;
+}
+
+.toggler.open {
+    transform: rotate(-90deg);
+}
+
+/* Typewriter Animation */
+.typewriter-container {
+    height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.typewriter {
+    height: 100%;
+    font-size: 15vmin;
+    line-height: 90%;
+}
+
+.typewriter > span {
+    font-size: inherit;
+}
+
+.typewriter > span::after {
+    content: '|';
+    font-size: inherit;
+    animation: blink 1s linear infinite alternate;
+    color: var(--color-yelllow);
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
 }

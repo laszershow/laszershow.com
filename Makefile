@@ -1,167 +1,127 @@
-# Configuration variables
+# Laszershow.com Makefile
+# Provides convenient commands for local development and testing
+
+# Define colors for better readability
+GREEN := \033[0;32m
+YELLOW := \033[0;33m
+BLUE := \033[0;36m
+RED := \033[0;31m
+RESET := \033[0m
+
+# Project settings
 PROJECT_NAME = laszershow
-VENV_NAME = venv
-AWS_REGION = us-west-2
-AWS_ACCOUNT_ID = $(shell aws sts get-caller-identity --query Account --output text)
-
-# Version control - default to 0.1.0 if not specified
-VERSION ?= 0.0.1
-
-# Color definitions
-BOLD = \033[1m
-GREEN = \033[32m
-YELLOW = \033[33m
-RED = \033[31m
-CYAN = \033[36m
-RESET = \033[0m
+LOCAL_PORT = 8000
+DOCKER_IMAGE = $(PROJECT_NAME):local
 
 # Default target
 .PHONY: help
 help:
-	@echo "$(BOLD)laszershow.com Project Makefile$(RESET)"
+	@echo "$(BLUE)Laszershow.com Development Commands$(RESET)"
 	@echo ""
-	@echo "$(BOLD)TARGETS:$(RESET)"
-	@echo "  $(CYAN)make setup$(RESET)                           Create virtual environment and install dependencies"
-	@echo "  $(CYAN)make run$(RESET)                             Run the development server"
-	@echo "  $(CYAN)make test$(RESET)                            Run tests"
-	@echo "  $(CYAN)make collectstatic$(RESET)                   Collect static files"
-	@echo "  $(CYAN)make migrate$(RESET)                         Apply database migrations"
-	@echo "  $(CYAN)make makemigrations$(RESET)                  Create new migrations"
-	@echo "  $(CYAN)make shell$(RESET)                           Open Django shell"
-	@echo "  $(CYAN)make build$(RESET) [VERSION=x.y.z]           Build deployment package with specified version"
-	@echo "  $(CYAN)make deploy-staging$(RESET) [VERSION=x.y.z]  Deploy to staging environment"
-	@echo "  $(CYAN)make deploy-prod$(RESET) [VERSION=x.y.z]     Deploy to production environment"
-	@echo "  $(CYAN)make clean$(RESET)                           Clean up build artifacts"
-	@echo "  $(CYAN)make check-version$(RESET) [VERSION=x.y.z]   Check if version exists in deployment registry"
-	@echo "  $(CYAN)make suggest-version$(RESET)                 Suggest next version based on deployed versions"
+	@echo "$(YELLOW)Local Development:$(RESET)"
+	@echo "  $(GREEN)make install$(RESET)        Install dependencies"
+	@echo "  $(GREEN)make dev$(RESET)            Run Django development server"
+	@echo "  $(GREEN)make test$(RESET)           Run tests"
+	@echo "  $(GREEN)make lint$(RESET)           Run linting checks"
+	@echo "  $(GREEN)make migrations$(RESET)     Create database migrations"
+	@echo "  $(GREEN)make migrate$(RESET)        Apply database migrations"
+	@echo "  $(GREEN)make collectstatic$(RESET)  Collect static files"
+	@echo "  $(GREEN)make shell$(RESET)          Start Django shell"
 	@echo ""
-	@echo "Current VERSION: $(YELLOW)$(VERSION)$(RESET)"
+	@echo "$(YELLOW)Docker Commands:$(RESET)"
+	@echo "  $(GREEN)make docker-build$(RESET)   Build Docker image for local testing"
+	@echo "  $(GREEN)make docker-run$(RESET)     Run the application in Docker"
+	@echo "  $(GREEN)make docker-stop$(RESET)    Stop the running Docker container"
+	@echo "  $(GREEN)make docker-clean$(RESET)   Remove Docker container and image"
+	@echo ""
+	@echo "$(YELLOW)Database:$(RESET)"
+	@echo "  $(GREEN)make db-backup$(RESET)      Backup the local database"
+	@echo "  $(GREEN)make db-restore$(RESET)     Restore the local database from backup"
+	@echo ""
 
-# Setup virtual environment and install dependencies
-.PHONY: setup
-setup:
-	@echo "$(CYAN)Setting up virtual environment...$(RESET)"
-	python3 -m venv $(VENV_NAME)
-	@echo "$(CYAN)Installing dependencies...$(RESET)"
-	./$(VENV_NAME)/bin/pip install -r requirements.txt
-	@echo "$(GREEN)Setup complete!$(RESET)"
+# Development environment setup
+.PHONY: install
+install:
+	@echo "$(BLUE)Installing dependencies...$(RESET)"
+	pip install -r requirements.txt
+	@echo "$(GREEN)Dependencies installed successfully.$(RESET)"
 
-# Run the development server
-.PHONY: run
-run:
-	@echo "$(CYAN)Starting development server...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py runserver
+# Run Django development server
+.PHONY: dev
+dev:
+	@echo "$(BLUE)Starting Django development server...$(RESET)"
+	python manage.py runserver 0.0.0.0:$(LOCAL_PORT)
 
 # Run tests
 .PHONY: test
 test:
-	@echo "$(CYAN)Running tests...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py test
-	@echo "$(GREEN)Tests completed$(RESET)"
+	@echo "$(BLUE)Running tests...$(RESET)"
+	python manage.py test
 
-# Collect static files
+# Run linting
+.PHONY: lint
+lint:
+	@echo "$(BLUE)Running linting...$(RESET)"
+	flake8 .
+	# Add more linting tools as needed
+
+# Database commands
+.PHONY: migrations migrate
+migrations:
+	@echo "$(BLUE)Creating migrations...$(RESET)"
+	python manage.py makemigrations
+
+migrate:
+	@echo "$(BLUE)Applying migrations...$(RESET)"
+	python manage.py migrate
+
+# Static files
 .PHONY: collectstatic
 collectstatic:
-	@echo "$(CYAN)Collecting static files...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py collectstatic --noinput
-	@echo "$(GREEN)Static files collected$(RESET)"
+	@echo "$(BLUE)Collecting static files...$(RESET)"
+	python manage.py collectstatic --noinput
 
-# Apply migrations
-.PHONY: migrate
-migrate:
-	@echo "$(CYAN)Applying migrations...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py migrate
-	@echo "$(GREEN)Migrations applied$(RESET)"
-
-# Create migrations
-.PHONY: makemigrations
-makemigrations:
-	@echo "$(CYAN)Creating migrations...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py makemigrations
-	@echo "$(GREEN)Migrations created$(RESET)"
-
-# Open Django shell
+# Django shell
 .PHONY: shell
 shell:
-	@echo "$(CYAN)Opening Django shell...$(RESET)"
-	./$(VENV_NAME)/bin/python manage.py shell_plus
+	@echo "$(BLUE)Starting Django shell...$(RESET)"
+	python manage.py shell
 
-# Check if version exists in deployment registry
-.PHONY: check-version
-check-version:
-	@echo "$(CYAN)Checking if version $(VERSION) already exists...$(RESET)"
-	@if [ -f "deployments/$(VERSION).zip" ]; then \
-		echo "$(RED)ERROR: Version $(VERSION) already exists locally$(RESET)"; \
-		echo "$(YELLOW)Use 'make suggest-version' to get the next available version$(RESET)"; \
+# Docker commands
+.PHONY: docker-build docker-run docker-stop docker-clean
+docker-build:
+	@echo "$(BLUE)Building Docker image...$(RESET)"
+	docker build -t $(DOCKER_IMAGE) .
+	@echo "$(GREEN)Docker image built: $(DOCKER_IMAGE)$(RESET)"
+
+docker-run: docker-build
+	@echo "$(BLUE)Running Docker container...$(RESET)"
+	docker run -d --name $(PROJECT_NAME)-container -p $(LOCAL_PORT):$(LOCAL_PORT) $(DOCKER_IMAGE)
+	@echo "$(GREEN)Container started at http://localhost:$(LOCAL_PORT)$(RESET)"
+
+docker-stop:
+	@echo "$(BLUE)Stopping Docker container...$(RESET)"
+	-docker stop $(PROJECT_NAME)-container
+	-docker rm $(PROJECT_NAME)-container
+
+docker-clean: docker-stop
+	@echo "$(BLUE)Removing Docker image...$(RESET)"
+	-docker rmi $(DOCKER_IMAGE)
+	@echo "$(GREEN)Docker cleanup completed.$(RESET)"
+
+# Database backup/restore
+.PHONY: db-backup db-restore
+db-backup:
+	@echo "$(BLUE)Backing up database...$(RESET)"
+	@mkdir -p backups
+	python manage.py dumpdata --exclude auth.permission --exclude contenttypes > backups/db-backup-$$(date +%Y%m%d-%H%M%S).json
+	@echo "$(GREEN)Database backup created in backups/ directory.$(RESET)"
+
+db-restore:
+	@if [ -z "$(BACKUP_FILE)" ]; then \
+		echo "$(RED)Error: No backup file specified. Use BACKUP_FILE=path/to/backup.json$(RESET)"; \
 		exit 1; \
-	else \
-		echo "$(GREEN)Version $(VERSION) is available$(RESET)"; \
 	fi
-
-# Suggest next version based on existing versions
-.PHONY: suggest-version
-suggest-version:
-	@echo "$(CYAN)Checking existing versions...$(RESET)"
-	@mkdir -p deployments
-	@if [ ! "$$(ls -A deployments/*.zip 2>/dev/null)" ]; then \
-		echo "$(YELLOW)No existing versions found. Suggested version: 0.1.0$(RESET)"; \
-	else \
-		latest_version=$$(ls -v deployments/*.zip | tail -1 | sed 's/deployments\///' | sed 's/.zip//'); \
-		major=$$(echo $$latest_version | cut -d. -f1); \
-		minor=$$(echo $$latest_version | cut -d. -f2); \
-		patch=$$(echo $$latest_version | cut -d. -f3); \
-		new_patch=$$((patch + 1)); \
-		echo "$(YELLOW)Latest version: $$latest_version$(RESET)"; \
-		echo "$(GREEN)Suggested next version: $$major.$$minor.$$new_patch$(RESET)"; \
-	fi
-
-# Build deployment package
-.PHONY: build
-build: check-version collectstatic
-	@echo "$(CYAN)Building deployment package version $(VERSION)...$(RESET)"
-	@mkdir -p deployments
-	@zip -r deployments/$(VERSION).zip . -x "*.git*" "$(VENV_NAME)/*" "node_modules/*" "*.zip" "deployments/*"
-	@echo "$(GREEN)Built package: deployments/$(VERSION).zip$(RESET)"
-
-# Deploy to staging environment
-.PHONY: deploy-staging
-deploy-staging: build
-	@echo "$(CYAN)Deploying version $(VERSION) to staging...$(RESET)"
-	@echo "$(YELLOW)Setting environment variables for staging deployment...$(RESET)"
-	export DJANGO_SETTINGS_MODULE=laszershow.settings.staging
-	@echo "$(YELLOW)Deploying to staging server...$(RESET)"
-	# Add your staging deployment commands here
-	@echo "$(GREEN)Deployed version $(VERSION) to staging$(RESET)"
-
-# Deploy to production environment
-.PHONY: deploy-prod
-deploy-prod: build
-	@echo "$(CYAN)Deploying version $(VERSION) to production...$(RESET)"
-	@echo "$(YELLOW)Setting environment variables for production deployment...$(RESET)"
-	export DJANGO_SETTINGS_MODULE=laszershow.settings.production
-	@echo "$(YELLOW)Deploying to production server...$(RESET)"
-	# Add your production deployment commands here
-	@echo "$(GREEN)Deployed version $(VERSION) to production$(RESET)"
-
-# Clean up build artifacts
-.PHONY: clean
-clean:
-	@echo "$(CYAN)Cleaning up build artifacts...$(RESET)"
-	@find . -type d -name "__pycache__" -exec rm -rf {} +
-	@find . -type f -name "*.pyc" -delete
-	@find . -type f -name "*.pyo" -delete
-	@find . -type f -name "*.pyd" -delete
-	@find . -type f -name ".DS_Store" -delete
-	@find . -type d -name "*.egg-info" -exec rm -rf {} +
-	@find . -type d -name "*.egg" -exec rm -rf {} +
-	@find . -type d -name ".pytest_cache" -exec rm -rf {} +
-	@find . -type d -name ".coverage" -exec rm -rf {} +
-	@find . -type d -name "htmlcov" -exec rm -rf {} +
-	@find . -type d -name ".tox" -exec rm -rf {} +
-	@echo "$(GREEN)Cleanup complete$(RESET)"
-
-# Comprehensive development setup
-.PHONY: dev-setup
-dev-setup: setup migrate
-	@echo "$(GREEN)Development environment setup complete!$(RESET)"
-	@echo "$(YELLOW)Run 'make run' to start the development server$(RESET)"`
+	@echo "$(BLUE)Restoring database from $(BACKUP_FILE)...$(RESET)"
+	python manage.py loaddata $(BACKUP_FILE)
+	@echo "$(GREEN)Database restored successfully.$(RESET)"

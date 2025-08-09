@@ -1,26 +1,26 @@
-FROM bitnami/python:3.10
+FROM python:3.11-slim-bookworm
 
-# Update system packages to reduce vulnerabilities
+# Add security measures
 RUN apt-get update && \
-    apt-get dist-upgrade -y && \
-    apt-get install --no-install-recommends -y gcc && \
+    apt-get upgrade -y && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-# Set the working directory
 WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy project files
 COPY . .
 
-# Install dependencies
-RUN pip install --upgrade pip && pip install -r requirements.txt
+# Collect static files
+RUN python manage.py collectstatic --noinput
 
-# Expose port 8000
-EXPOSE 8000
+# Set environment variables
+ENV DJANGO_SETTINGS_MODULE=laszershow.settings.production
+ENV PYTHONUNBUFFERED=1
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "laszershow.wsgi"]
+# Run gunicorn
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "laszershow.wsgi:application"]

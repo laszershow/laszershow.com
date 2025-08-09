@@ -66,3 +66,27 @@ If you would like to contribute to this project, please fork the repository and 
 ## License
 This project is licensed under the **MIT License** - see the LICENSE file for details.
 ```
+
+## CI/CD Process
+
+This project uses GitHub Actions for continuous integration and deployment:
+
+1. **Feature Development**:
+   - Create a branch from `develop`
+   - Implement and test your feature locally
+   - Create a PR to merge back to `develop`
+
+2. **Integration**:
+   - Automated tests run on all PRs to `develop`
+   - Once tests pass, merge the PR
+
+3. **Deployment**:
+   - Create a PR from `develop` to `main`
+   - On merge to `main`, GitHub Actions:
+     - Builds Docker images
+     - Pushes to ECR with version tags
+     - Runs tests on the staging image
+     - If tests pass, deploys to production
+
+4. **Versioning**:
+   - Images are tagged with version numbers in the format `YYYY.MM.DD.BUILD_NUMBER`

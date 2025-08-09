@@ -40,7 +40,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ env.VERSION }}-rc
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}-rc
       
       - name: Run tests on staging image
         env:
@@ -57,7 +57,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/laszershow:latest
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ env.VERSION }}
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}
       
       - name: Deploy to Lightsail
         if: success()

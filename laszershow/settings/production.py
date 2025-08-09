@@ -1,33 +1,35 @@
-# settings/production.py
-import os
-import boto3
-from botocore.exceptions import ClientError
+"""Development settings for laszershow project."""
 from .base import *
+import os
+from dotenv import load_dotenv
 
+# Load environment variables from .env.dev file
+load_dotenv(os.path.join(BASE_DIR, '.env.dev'))
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+
+# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-# Get AWS credentials from environment variables
-AWS_ACCESS_KEY_ID = os.environ.get('LASZERSHOW_ACCESS_KEY')
-AWS_SECRET_ACCESS_KEY = os.environ.get('LASZERSHOW_SECRET_KEY')
-AWS_SESSION_TOKEN = os.environ.get('AWS_SESSION_TOKEN', None)
+ALLOWED_HOSTS = ['localhost', '0.0.0.0', '127.0.0.1','18.237.88.160', 'laszershow.com' ]
 
-# Only try to get secrets if credentials are provided
-if AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY:
-    try:
-        session = boto3.session.Session(
-            aws_access_key_id=AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-            aws_session_token=AWS_SESSION_TOKEN
-        )
-        client = session.client('secretsmanager')
-        response = client.get_secret_value(SecretId='prod/laszershow')
-        # Process secret...
-    except ClientError as e:
-        # Handle error or fall back to environment variables
-        print(f"Error accessing AWS Secrets: {e}")
-        SECRET_KEY = os.environ.get('SECRET_KEY')
-else:
-    # Fallback to environment variables
-    SECRET_KEY = os.environ.get('SECRET_KEY')
+# Database
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 
-ALLOWED_HOSTS = ['your-production-domain.com']
+# CORS settings
+CORS_ALLOW_ALL_ORIGINS = True
+
+from .base import *
+
+SECURE_SSL_REDIRECT = True
+SECURE_HSTS_SECONDS = 31536000  # 1 year
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_HSTS_PRELOAD = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True

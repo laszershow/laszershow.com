@@ -20,7 +20,7 @@ INSTALLED_APPS = [
     'django_filters',
     'taggit',
     # Project apps
-    'laszershow'
+    'laszershow',
     'home',
     'projects',
     'qa_blog'
@@ -43,7 +43,6 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'laszershow' / 'templates'],  # Add this line
-        'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.debug',

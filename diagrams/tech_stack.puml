@@ -1,0 +1,105 @@
+@startuml Tech Stack Diagram
+
+title Tech Stack Diagram - laszershow.com
+
+' Define component styles
+skinparam component {
+  BackgroundColor LightSkyBlue
+  BorderColor DarkSlateGray
+  ArrowColor DarkSlateGray
+}
+
+' Group components by layer
+package "Frontend" {
+  [HTML5/CSS3] as html
+  [JavaScript] as js
+}
+
+package "Backend Framework" {
+  [Django 4.2.9] as django
+  [REST Framework] as rest
+  [Django Extensions] as django_ext
+  [Taggit] as taggit
+}
+
+package "Database" {
+  [SQLite3] as sqlite_dev #LightGreen
+  [AWS RDS] as rds #LightYellow
+  note right of sqlite_dev: Development/Testing
+  note right of rds: Production
+}
+
+package "Server" {
+  [Gunicorn] as gunicorn
+  [Bitnami] as bitnami
+}
+
+package "Container & Orchestration" {
+  [Docker] as docker
+  [Docker Compose] as docker_compose
+}
+
+package "CI/CD Pipeline" {
+  [GitHub] as github
+  [GitHub Actions] as github_actions
+}
+
+package "AWS Infrastructure" {
+  [ECR (Elastic Container Registry)] as ecr
+  [Lightsail Container Service] as lightsail
+  [Secrets Manager] as secrets
+}
+
+package "Testing" {
+  [Django TestCase] as django_test
+  [UI Testing Framework] as ui_test #LightGray
+  note right of ui_test: To be determined
+}
+
+package "Development Tools" {
+  [Invoke] as invoke
+  [pip] as pip
+}
+
+' Define relationships
+' Frontend to Backend
+html --> django
+js --> django
+js --> rest
+
+' Backend interconnections
+django --> rest
+django --> django_ext
+django --> taggit
+
+' Backend to Database
+django --> sqlite_dev : Development
+django --> rds : Production
+
+' Server connections
+django --> gunicorn
+bitnami --> gunicorn
+
+' Container connections
+docker --> gunicorn
+docker_compose --> docker
+
+' CI/CD connections
+github --> github_actions
+github_actions --> docker : Build
+github_actions --> ecr : Push
+
+' AWS Infrastructure connections
+ecr --> lightsail : Deploy
+lightsail --> secrets : Fetch secrets
+
+' Testing connections
+django --> django_test
+lightsail --> ui_test
+
+' Development tools
+invoke --> docker
+invoke --> django
+pip --> django
+
+@enduml

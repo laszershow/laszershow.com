@@ -57,10 +57,17 @@ def list_tasks(c):
     print("\nRun tasks with: python -m invoke <task_name> [options]")
 
 @task
-def runserver(c, env="dev"):
-    """Run the Django development server with specified settings."""
+def runserver(c, env="dev", port=None):
+    """Run the Django development server with specified settings and optional port."""
     config = validate_env(env)
-    c.run(f"python manage.py runserver --settings=laszershow.settings.{config['settings']}")
+    cmd = f"python manage.py runserver"
+    
+    # Add port parameter if provided
+    if port:
+        cmd += f" 127.0.0.1:{port}"
+    
+    cmd += f" --settings=laszershow.settings.{config['settings']}"
+    c.run(cmd)
 
 @task
 def test(c, app="", env="dev"):
@@ -97,13 +104,21 @@ def collectstatic(c, env="dev"):
 def docker_build(c, env="dev", no_cache=False):
     """Build Docker image for specified environment (dev, staging, prod)."""
     config = validate_env(env)
+    
+    # Build the basic command
     cmd = f"docker build -t {config['tag']} -f {config['dockerfile']}"
     
+    # Add build args to explicitly set the Django settings module
+    cmd += f" --build-arg DJANGO_SETTINGS_MODULE=laszershow.settings.{config['settings']}"
+    
+    # Add no-cache option if specified
     if no_cache:
         cmd += " --no-cache"
-        
+    
+    # Add the build context
     cmd += " ."
-    print(f"Building Docker image for {env} environment...")
+    
+    # Run the command
     c.run(cmd)
 
 @task
@@ -115,6 +130,9 @@ def docker_run(c, env="dev", detach=False):
     # Add environment file if it exists
     if os.path.exists(config['env_file']):
         cmd += f" --env-file {config['env_file']}"
+    
+    # Explicitly set the Django settings module
+    cmd += f" -e DJANGO_SETTINGS_MODULE=laszershow.settings.{config['settings']}"
     
     if detach:
         cmd += " -d"

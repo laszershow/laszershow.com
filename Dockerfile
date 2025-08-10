@@ -1,9 +1,12 @@
 # Use slim Python image for reduced size
-FROM python:3.11-slim as builder
+FROM python:3.11-slim AS builder
 
 # Set build arguments
 ARG APP_HOME=/app
 ARG ENV_TYPE=production
+# Add this near the top of your Dockerfile
+ARG DJANGO_SETTINGS_MODULE=laszershow.settings.production
+ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE}
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \

@@ -7,7 +7,14 @@ SECRET_KEY = os.environ.get('LASZERSHOW_DJANGO_PROD_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['localhost', '0.0.0.0', '127.0.0.1','18.237.88.160', 'laszershow.com', 'www.laszershow.com']
+ALLOWED_HOSTS = [
+    'localhost',
+    '0.0.0.0',
+    '127.0.0.1',
+    '18.237.88.160',
+    'laszershow.com',
+    'www.laszershow.com'
+]
 
 # Database - you might want to use a more robust DB in production
 DATABASES = {

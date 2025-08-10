@@ -1,0 +1,63 @@
+@startuml Development Workflow Network Map
+
+title Development Workflow Network Map
+
+' Increase box padding to expand boxes
+skinparam BoxPadding 10
+skinparam Padding 5
+skinparam ParticipantPadding 35
+
+' Use boxes to group related components
+box "GitHub Repository" #LightBlue
+  participant "Local Branch" as local_branch
+  participant "Develop Branch" as develop_branch
+  participant "Main Branch" as main_branch
+end box
+
+' Add hidden connections to control spacing
+local_branch -[hidden]-> develop_branch
+develop_branch -[hidden]-> main_branch
+
+box "Docker" #LightGreen
+  participant "Docker" as docker
+end box
+
+box "AWS Infrastructure" #LightYellow
+  participant "ECR" as ecr
+  participant "UI Tests" as uitests
+  participant "Lightsail" as lightsail
+end box
+
+' Hidden connections for spacing within AWS box
+ecr -[hidden]-> uitests
+uitests -[hidden]-> lightsail
+
+' Activating all participants that are always active
+activate lightsail
+activate develop_branch
+activate main_branch
+activate ecr
+
+' Flow remains the same
+activate local_branch
+local_branch -> develop_branch : Push changes
+deactivate local_branch
+
+develop_branch -> develop_branch : Run unit tests
+develop_branch -> main_branch : Test pass:\nAuto-promote
+
+main_branch -> docker : Trigger\nDocker\nbuild
+
+activate docker
+docker -> docker : Create builds
+docker -> ecr : Push builds to ECR
+deactivate docker
+ecr -> uitests : Trigger UI tests
+
+activate uitests
+uitests -> ecr : Tests pass:\nTrigger Deployment
+deactivate uitests
+
+ecr -> lightsail : Deploy to Lightsail
+
+@enduml

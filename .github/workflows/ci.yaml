@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
+      LASZERSHOW_DJANGO_DEV_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
       DJANGO_SETTINGS_MODULE: laszershow.settings.development
 
     steps:

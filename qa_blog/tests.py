@@ -2,7 +2,7 @@
 from laszershow.base_tests import BaseTemplateTests
 
 class QABlogTests(BaseTemplateTests):
-    url_path = '/qa_blog'
+    url_path = '/qa_blog/'
     template_name = 'qa_blog/qa_blog.html'
     
     def test_blog_header_appears(self):

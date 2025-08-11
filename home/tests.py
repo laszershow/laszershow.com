@@ -10,4 +10,4 @@ class HomeTests(BaseTemplateTests):
 
     def test_header_appears(self):
         response = self.client.get('/')
-        self.assertContains(response, '<h1>Welcome to the Home Page</h1>', html=True)
+        self.assertContains(response, '<h1>laszershow.com</h1>', html=True)

@@ -90,9 +90,6 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_DIRS = [
     os.path.join(BASE_DIR, 'static'),
     os.path.join(BASE_DIR, 'laszershow', 'static'),
-    os.path.join(BASE_DIR, 'home', 'static'),
-    os.path.join(BASE_DIR, 'projects', 'static'),
-    os.path.join(BASE_DIR, 'qa_blog', 'static'),
 ]
 
 # Create static directory if it doesn't exist

@@ -1,20 +1,22 @@
-"""Development settings for laszershow project."""
+"""Production settings for laszershow project."""
 from .base import *
-import os
-from dotenv import load_dotenv
-
-# Load environment variables from .env.dev file
-load_dotenv(os.path.join(BASE_DIR, '.env.dev'))
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+SECRET_KEY = os.environ.get('LASZERSHOW_DJANGO_PROD_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['localhost', '0.0.0.0', '127.0.0.1','18.237.88.160', 'laszershow.com' ]
+ALLOWED_HOSTS = [
+    'localhost',
+    '0.0.0.0',
+    '127.0.0.1',
+    '18.237.88.160',
+    'laszershow.com',
+    'www.laszershow.com'
+]
 
-# Database
+# Database - you might want to use a more robust DB in production
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -22,14 +24,21 @@ DATABASES = {
     }
 }
 
-# CORS settings
-CORS_ALLOW_ALL_ORIGINS = True
-
-from .base import *
-
+# Security settings
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+X_FRAME_OPTIONS = 'DENY'
+
+# CORS settings
+CORS_ALLOWED_ORIGINS = [
+    'https://laszershow.com',
+    'https://www.laszershow.com',
+]
+
+# HSTS settings
 SECURE_HSTS_SECONDS = 31536000  # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True

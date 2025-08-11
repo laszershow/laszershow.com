@@ -1,18 +1,15 @@
 """Development settings for laszershow project."""
 from .base import *
-import os
-from dotenv import load_dotenv
 
-# Load environment variables from .env.dev file
-load_dotenv(os.path.join(BASE_DIR, '.env.dev'))
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('DJANGO_DEV_SECRET_KEY')
+# SECURITY WARNING: keep the secret key used in development secret!
+SECRET_KEY = os.environ.get('LASZERSHOW_DJANGO_DEV_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ['*']
+
+SECURE_SSL_REDIRECT = False
 
 # Database
 DATABASES = {

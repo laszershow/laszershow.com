@@ -1,13 +1,10 @@
+#!/usr/bin/env python
 import os
 import sys
-from dotenv import load_dotenv
-from laszershow.utils import dotenv_abs_path
-
-load_dotenv(dotenv_path=dotenv_abs_path())
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', os.getenv('DJANGO_SETTINGS_MODULE', 'laszershow.settings.development'))
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', os.getenv('DJANGO_SETTINGS_MODULE', 'laszershow.settings.production'))
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -16,7 +13,7 @@ def main():
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
-    execute_from_command_line()
+    execute_from_command_line(sys.argv)
 
 if __name__ == '__main__':
     main()

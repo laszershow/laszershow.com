@@ -1,21 +1,26 @@
-name: Continuous Deployment
+name: Merge to Main Deployment
 
 on:
-  push:
-    branches: [ main ]
+  pull_request:
+    types: [closed]
+    branches:
+      - main
 
 jobs:
-  build_and_deploy:
+  deploy:
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v3
       
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v1
+        uses: aws-actions/configure-aws-credentials@v2
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
+          aws-region: us-west-2
       
       - name: Login to Amazon ECR
         id: login-ecr
@@ -34,15 +39,21 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-${{ steps.version.outputs.version }}
             ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}-rc
       
       - name: Run tests on staging image
         env:
-          DJANGO_DEV_SECRET_KEY: ${{ secrets.DJANGO_DEV_SECRET_KEY }}
+          DJANGO_DEV_SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
         run: |
           docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
-          docker run --rm -e SECRET_KEY=$DJANGO_DEV_SECRET_KEY ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc python manage.py test
+          docker run --rm \
+            -e SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e DJANGO_DEV_SECRET_KEY="${DJANGO_DEV_SECRET_KEY}" \
+            -e ENVIRONMENT=development \
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc \
+            python manage.py test
       
       - name: Build and push production image
         if: success()
@@ -51,14 +62,14 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}
             ${{ steps.login-ecr.outputs.registry }}/laszershow:latest
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}
       
       - name: Deploy to Lightsail
         if: success()
         env:
-          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          SECRET_KEY: ${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}
         run: |
           aws lightsail create-container-service-deployment --service-name laszershow-container \
-            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest"}}', "environment": {"DJANGO_SECRET_KEY":"${{ secrets.DJANGO_SECRET_KEY }}", "ENVIRONMENT": "production"}}}' \
+            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest", "environment": {"SECRET_KEY": "${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "SECRET_KEY": "${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "ENVIRONMENT": "production"}}}' \
             --public-endpoint '{"containerName":"laszershow-container","containerPort":8000,"healthCheck":{"path":"/health/"}}'

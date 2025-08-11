@@ -2,12 +2,9 @@ from django.test import TestCase
 from laszershow.base_tests import BaseTemplateTests
 
 class HomeTests(BaseTemplateTests):
-    def test_page_exists(self):
-        response = self.client.get('/')
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, 'home/home.html')
-        self.assertNotContains(response, 'Error')
-
+    url_path = '/'
+    template_name = 'home/home.html'
+    
     def test_header_appears(self):
-        response = self.client.get('/')
+        response = self.client.get(self.url_path)
         self.assertContains(response, '<h1>laszershow.com</h1>', html=True)

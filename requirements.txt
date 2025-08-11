@@ -31,3 +31,8 @@ invoke==2.2.0
 
 # Web Server
 gunicorn==21.2.0
+
+# Testing and Debugging
+pytest==7.2.0
+pytest-django==4.5.2
+beautifulsoup4==4.11.1

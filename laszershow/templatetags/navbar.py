@@ -7,8 +7,8 @@ register = template.Library()
 def nav_links():
     nav_links = [
         {'name': 'home', 'url': '/'},
-        {'name': 'projects', 'url': '/projects'},
-        {'name': 'qa_blog', 'url': '/qa_blog'},
+        {'name': 'projects', 'url': '/projects/'},
+        {'name': 'qa_blog', 'url': '/qa_blog/'},
     ]
     return nav_links
 

@@ -23,6 +23,7 @@ ENV_OPTIONS = {
         "tag": "laszershow:prod",
         "env_file": ".env.prod",
         "port_mapping": "80:8000",
+        "port_mapping": "443:8000",
         "settings": "production"
     }
 }

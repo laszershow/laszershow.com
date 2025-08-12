@@ -14,7 +14,7 @@ class BlogEntry(models.Model):
 		return f'{self.title}'
 
 	def get_absolute_url(self):
-		return reverse('view_blog_entry', args=(self.slug))
+		return reverse('view_blog_entry', kwargs={'slug': self.slug})
 
 
 class BlogCategory(models.Model):
@@ -25,4 +25,4 @@ class BlogCategory(models.Model):
 		return f'{self.title}'
 
 	def get_absolute_url(self):
-		return reverse('view_blog_category', args=(self.slug))
+		return reverse('view_blog_category',  kwargs={'slug': self.slug})

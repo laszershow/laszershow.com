@@ -79,6 +79,41 @@ def test(c, app="", env="dev"):
     c.run(cmd)
 
 @task
+def test_with_coverage(c, app="", env="dev", html=False):
+    """Run tests with coverage report, optionally for a specific app."""
+    config = validate_env(env)
+    cmd = f"python -m pytest --cov={app or '.'}"
+    
+    if html:
+        cmd += " --cov-report=html"
+    else:
+        cmd += " --cov-report=term"
+        
+    cmd += f" --settings=laszershow.settings.{config['settings']}"
+    if app and app != '.':
+        cmd += f" {app}"
+    c.run(cmd)
+
+@task
+def test_all(c, env="dev", html=False):
+    """Run all tests (Django and pytest) with unified coverage report."""
+    config = validate_env(env)
+    
+    # Run coverage with pytest collecting
+    cmd = f"python -m coverage run -m pytest"
+    
+    # Add Django test runner to pick up Django-specific tests
+    cmd += f" && python -m coverage run -a manage.py test --settings=laszershow.settings.{config['settings']}"
+    
+    # Generate the coverage report
+    if html:
+        cmd += " && python -m coverage html"
+    else:
+        cmd += " && python -m coverage report"
+        
+    c.run(cmd)
+
+@task
 def migrate(c, env="dev"):
     """Run database migrations."""
     config = validate_env(env)

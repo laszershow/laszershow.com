@@ -11,15 +11,15 @@ class BaseTemplateTests(TestCase):
         url = url or self.url_path
         if not url:
             self.skipTest("No URL provided for BeautifulSoup parsing")
-        
-        response = self.client.get(url)
+
+        response = self.client.get(url, follow=True)
         return BeautifulSoup(response.content, 'html.parser')
     
     def test_page_exists(self):
         if not self.url_path or not self.template_name:
             self.skipTest("url_path or template_name not defined")
-        
-        response = self.client.get(self.url_path)
+
+        response = self.client.get(self.url_path, follow=True)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, self.template_name)
         self.assertNotContains(response, 'Error')

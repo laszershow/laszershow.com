@@ -58,6 +58,9 @@ jobs:
         uses: docker/build-push-action@v4
         with:
           context: .
+          build-args: |
+            DJANGO_SETTINGS_MODULE=laszershow.settings.production
+            ENV_TYPE=production
           push: true
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/laszershow:latest
@@ -67,5 +70,5 @@ jobs:
         if: success()
         run: |
           aws lightsail create-container-service-deployment --service-name laszershow-container \
-            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest", "environment": {"LASZERSHOW_DJANGO_PROD_KEY": "${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "DJANGO_SETTINGS_MODULE": "laszershow.settings.production"}}}' \
+            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest", "ports":{"8000":"HTTP"}, "environment": {"LASZERSHOW_DJANGO_PROD_KEY": "${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "DJANGO_SETTINGS_MODULE": "laszershow.settings.production"}}}' \
             --public-endpoint '{"containerName":"laszershow-container","containerPort":8000,"healthCheck":{"path":"/health/"}}'

@@ -14,7 +14,7 @@ ALLOWED_HOSTS = [
     '18.237.88.160',
     'laszershow.com',
     'www.laszershow.com',
-    'https://laszershow-container.xnnx70f90x2c8.us-west-2.cs.amazonlightsail.com/'
+    'laszershow-container.xnnx70f90x2c8.us-west-2.cs.amazonlightsail.com'
 ]
 
 # Database - you might want to use a more robust DB in production

@@ -49,10 +49,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR ${APP_HOME}
 
-# Install runtime dependencies 
+# Install runtime dependencies including nginx
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
+    nginx \
     && rm -rf /var/lib/apt/lists/*
+
+# Create log directory with appropriate permissions
+RUN mkdir -p /var/log && \
+    touch /var/log/django.log && \
+    chmod 666 /var/log/django.log
 
 # Copy virtual environment from builder stage
 COPY --from=builder /opt/venv /opt/venv
@@ -60,8 +66,11 @@ COPY --from=builder /opt/venv /opt/venv
 # Copy application code and static files
 COPY --from=builder ${APP_HOME} ${APP_HOME}
 
+# Copy nginx configuration
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Expose port 8000 only (Lightsail will handle the HTTP/HTTPS termination)
 EXPOSE 8000
 
-# Start Gunicorn
-CMD ["gunicorn", "laszershow.wsgi:application", "--bind", "0.0.0.0:8000"]
+# Start Nginx and Gunicorn
+CMD ["sh", "-c", "service nginx start && gunicorn laszershow.wsgi:application --bind 0.0.0.0:8000"]

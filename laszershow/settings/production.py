@@ -12,6 +12,7 @@ ALLOWED_HOSTS = [
     '0.0.0.0',
     '127.0.0.1',
     '18.237.88.160',
+    '12.26.46.111',
     'laszershow.com',
     'www.laszershow.com',
     'laszershow-container.xnnx70f90x2c8.us-west-2.cs.amazonlightsail.com'

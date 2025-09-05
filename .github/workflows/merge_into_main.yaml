@@ -1,39 +1,104 @@
-name: Merge to Main Deployment
+name: Deploy laszershow.com
 
 on:
-  pull_request:
-    types: [closed]
-    branches:
-      - main
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   deploy:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
       
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
+      - name: Set up Python
+        uses: actions/setup-python@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          python-version: '3.10'
+      
+      - name: Get version number
+        id: version
+        run: echo "version=$(date +'%Y.%m.%d.%H%M')" >> $GITHUB_OUTPUT
+      
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.SM_USER_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.SM_USER_SECRET }}
           aws-region: us-west-2
       
       - name: Login to Amazon ECR
         id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@v1
       
-      - name: Generate version number
-        id: version
+      - name: Load all secrets from AWS Secrets Manager
+        id: load-secrets
         run: |
-          VERSION=$(date +%Y.%m.%d).${GITHUB_RUN_NUMBER}
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          # Install required packages
+          pip install boto3
+          
+          python - <<EOF
+          import boto3
+          import json
+          import os
+          
+          # Create a Secrets Manager client - will use the AWS credentials already configured
+          session = boto3.session.Session()
+          client = session.client('secretsmanager', region_name='us-west-2')
+          
+          # Get the prod secret
+          response = client.get_secret_value(SecretId='prod/laszershow')
+          secret_dict = json.loads(response['SecretString'])
+          
+          # Write to GitHub environment file
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              for key, value in secret_dict.items():
+                  f.write(f"{key}={value}\n")
+              
+              # Make sure we have Django secret keys
+              f.write(f"DJANGO_SECRET_KEY={secret_dict.get('DJANGO_SECRET_KEY', 'default-key-for-ci')}\n")
+              
+              # Add additional variables if needed
+              f.write(f"SECRETS_LOADED=true\n")
+          
+          print("✓ All secrets loaded from AWS Secrets Manager")
+          EOF
+
+      - name: Verify CDN Assets
+        run: |
+          # Install required packages
+          pip install boto3
+          
+          python - <<EOF
+          import boto3
+          import os
+          
+          # Create S3 client - will use the AWS credentials already configured
+          session = boto3.session.Session()
+          s3 = session.client('s3')
+          
+          # Check for critical assets
+          bucket = os.environ.get('S3_STORAGE_BUCKET')
+          critical_assets = ['css/main.css', 'js/main.js']
+          
+          missing = []
+          for asset in critical_assets:
+              try:
+                  s3.head_object(Bucket=bucket, Key=asset)
+                  print(f'✓ {asset} exists in bucket')
+              except Exception:
+                  missing.append(asset)
+                  print(f'✗ {asset} missing from bucket')
+          
+          if missing:
+              print('WARNING: Critical assets missing from CDN. Deployment may result in visual issues.')
+              print('Consider running the deploy_cdn_assets task before proceeding.')
+          EOF
       
-      - name: Build and push staging image
+      # Build and push stage image for testing
+      - name: Build and push stage image
         uses: docker/build-push-action@v4
         with:
           context: .
@@ -42,33 +107,54 @@ jobs:
             ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
             ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}-rc
       
-      - name: Run tests on staging image
-        env:
-          LASZERSHOW_DJANGO_DEV_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
+      # Run tests on stage image
+      - name: Run tests on stage image
         run: |
           docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
           docker run --rm \
-            -e LASZERSHOW_DJANGO_DEV_KEY="${LASZERSHOW_DJANGO_DEV_KEY}" \
-            -e DJANGO_SETTINGS_MODULE=laszershow.settings.development \
+            -e DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY}" \
+            -e DJANGO_SETTINGS_MODULE=laszershow.settings.stage \
             ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc \
             python manage.py test
       
-      - name: Build and push production image
+      # Build and push prod image if tests pass
+      - name: Build and push prod image
         if: success()
         uses: docker/build-push-action@v4
         with:
           context: .
           build-args: |
-            DJANGO_SETTINGS_MODULE=laszershow.settings.production
-            ENV_TYPE=production
+            DJANGO_SETTINGS_MODULE=laszershow.settings.prod
           push: true
           tags: |
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:latest
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:prod
             ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}
       
+      # Deploy to Lightsail
       - name: Deploy to Lightsail
-        if: success()
         run: |
-          aws lightsail create-container-service-deployment --service-name laszershow-container \
-            --containers '{"laszershow-container":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:latest", "ports":{"8000":"HTTP"}, "environment": {"LASZERSHOW_DJANGO_PROD_KEY": "${{ secrets.LASZERSHOW_DJANGO_PROD_KEY }}", "DJANGO_SETTINGS_MODULE": "laszershow.settings.production"}}}' \
-            --public-endpoint '{"containerName":"laszershow-container","containerPort":8000,"healthCheck":{"path":"/health/"}}'
+          aws lightsail create-container-service-deployment \
+            --service-name laszershow-container \
+            --containers '{"laszershow":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:prod","environment":{"DJANGO_SECRET_KEY":"${DJANGO_SECRET_KEY}","DJANGO_SETTINGS_MODULE":"laszershow.settings.prod"}}}' \
+            --public-endpoint '{"containerName":"laszershow","containerPort":8000}'
+      
+      # Collect static files and upload to S3
+      - name: Collect static files to S3
+        run: |
+          docker run --rm \
+            -e DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY}" \
+            -e DJANGO_SETTINGS_MODULE=laszershow.settings.prod \
+            -e S3_USER_ACCESS_KEY="${S3_USER_ACCESS_KEY}" \
+            -e S3_USER_SECRET="${S3_USER_SECRET}" \
+            -e S3_STORAGE_BUCKET="${S3_STORAGE_BUCKET}" \
+            -e CDN_DOMAIN="${CDN_DOMAIN}" \
+            -e S3_REGION="${S3_REGION}" \
+            ${{ steps.login-ecr.outputs.registry }}/laszershow:prod \
+            python manage.py collectstatic --noinput
+      
+      # Invalidate CloudFront cache
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${CDN_DISTRIBUTION_ID} \
+            --paths "/*"

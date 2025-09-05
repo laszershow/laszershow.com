@@ -38,3 +38,9 @@ pytest==7.2.0
 pytest-cov==4.1.0
 pytest-django==4.5.2
 beautifulsoup4==4.11.1
+
+# Database
+psycopg2-binary==2.9.3
+
+# Development
+pre-commit==2.20.0  

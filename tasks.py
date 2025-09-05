@@ -1,284 +1,411 @@
-from invoke import task
+"""
+Tasks for managing the laszershow.com deployment.
+This file contains Invoke tasks for local development, testing, and deployment.
+"""
 import os
-import inspect
+import time
+from invoke import Collection, task
+from laszershow import utils
+from pathlib import Path
 
-# Environment configuration
-ENV_OPTIONS = {
-    "dev": {
-        "dockerfile": "Dockerfile",
-        "tag": "laszershow:dev",
-        "env_file": ".env.dev",
-        "port_mapping": "8000:8000",
-        "settings": "development"
-    },
-    "staging": {
-        "dockerfile": "Dockerfile",
-        "tag": "laszershow:staging",
-        "env_file": ".env.staging",
-        "port_mapping": "8000:8000",
-        "settings": "staging"
-    },
-    "prod": {
-        "dockerfile": "Dockerfile.prod",
-        "tag": "laszershow:prod",
-        "env_file": ".env.prod",
-        "port_mapping": "80:8000",
-        "port_mapping": "443:8000",
-        "settings": "production"
-    }
-}
+# Constants
+PROJECT_ROOT = Path(__file__).parent
 
-# Helper functions
-def validate_env(env):
-    """Validate environment name"""
-    if env not in ENV_OPTIONS:
-        valid_envs = ", ".join(ENV_OPTIONS.keys())
-        raise ValueError(f"Environment '{env}' not recognized. Use one of: {valid_envs}")
-    return ENV_OPTIONS[env]
+# =============================================================================
+# UTILITY FUNCTIONS
+# =============================================================================
 
-# Django tasks
-@task
-def list_tasks(c):
-    """List all available invoke tasks with their descriptions."""
-    import inspect
-    from invoke import Task
-    
-    # Current module for self-inspection
-    current_module = inspect.getmodule(list_tasks)
-    
-    print("\n=== Available Tasks ===\n")
-    
-    # Get all functions that are Invoke Task objects
-    for name, func in inspect.getmembers(current_module):
-        if isinstance(func, Task):
-            # Extract the docstring (description)
-            description = func.__doc__ or "No description available"
-            print(f"• {name}: {description}")
-    
-    print("\nRun tasks with: python -m invoke <task_name> [options]")
+def _get_env_or_exit(env_var, message=None):
+    """Get environment variable or exit with error."""
+    value = os.environ.get(env_var)
+    if not value:
+        print(f"❌ Error: {env_var} not set" + (f": {message}" if message else ""))
+        exit(1)
+    return value
 
 @task
-def runserver(c, env="dev", port=None):
-    """Run the Django development server with specified settings and optional port."""
-    config = validate_env(env)
-    cmd = f"python manage.py runserver"
+def get_commit_notes(c, staged_only=True):
+    """
+    Get the current git diff and save it to clipboard for easy commit notes.
     
-    # Add port parameter if provided
-    if port:
-        cmd += f" 127.0.0.1:{port}"
+    Args:
+        c: Invoke context
+        staged_only: If True, only include staged changes (default). If False, include all changes.
+    """
+    import subprocess
+    import platform
     
-    cmd += f" --settings=laszershow.settings.{config['settings']}"
-    c.run(cmd)
-
-@task
-def test(c, app="", env="dev"):
-    """Run tests, optionally for a specific app."""
-    config = validate_env(env)
-    cmd = f"python manage.py test --settings=laszershow.settings.{config['settings']}"
-    if app:
-        cmd += f" {app}"
-    c.run(cmd)
-
-@task
-def test_with_coverage(c, app="", env="dev", html=False):
-    """Run tests with coverage report, optionally for a specific app."""
-    config = validate_env(env)
-    cmd = f"python -m pytest --cov={app or '.'}"
-    
-    if html:
-        cmd += " --cov-report=html"
+    # Determine which diff command to use
+    if staged_only:
+        print("Getting diff for staged changes only...")
+        diff_command = ["git", "diff", "--staged"]
     else:
-        cmd += " --cov-report=term"
+        print("Getting diff for all changes...")
+        diff_command = ["git", "diff"]
+    
+    try:
+        # Get the git diff
+        diff_output = subprocess.check_output(diff_command).decode('utf-8')
         
-    cmd += f" --settings=laszershow.settings.{config['settings']}"
-    if app and app != '.':
-        cmd += f" {app}"
-    c.run(cmd)
-
-@task
-def test_all(c, env="dev", html=False):
-    """Run all tests (Django and pytest) with unified coverage report."""
-    config = validate_env(env)
-    
-    # Run coverage with pytest collecting
-    cmd = f"python -m coverage run -m pytest"
-    
-    # Add Django test runner to pick up Django-specific tests
-    cmd += f" && python -m coverage run -a manage.py test --settings=laszershow.settings.{config['settings']}"
-    
-    # Generate the coverage report
-    if html:
-        cmd += " && python -m coverage html"
-    else:
-        cmd += " && python -m coverage report"
+        if not diff_output:
+            print("No changes detected in the diff!")
+            return
         
-    c.run(cmd)
-
-@task
-def migrate(c, env="dev"):
-    """Run database migrations."""
-    config = validate_env(env)
-    c.run(f"python manage.py migrate --settings=laszershow.settings.{config['settings']}")
-
-@task
-def makemigrations(c, app="", env="dev"):
-    """Make migrations, optionally for a specific app."""
-    config = validate_env(env)
-    cmd = f"python manage.py makemigrations --settings=laszershow.settings.{config['settings']}"
-    if app:
-        cmd += f" {app}"
-    c.run(cmd)
-
-@task
-def collectstatic(c, env="dev"):
-    """Collect static files."""
-    config = validate_env(env)
-    c.run(f"python manage.py collectstatic --noinput --settings=laszershow.settings.{config['settings']}")
-
-# Docker tasks
-@task
-def docker_build(c, env="dev", no_cache=False):
-    """Build Docker image for specified environment (dev, staging, prod)."""
-    config = validate_env(env)
-    
-    # Build the basic command
-    cmd = f"docker build -t {config['tag']} -f {config['dockerfile']}"
-    
-    # Add build args to explicitly set the Django settings module
-    cmd += f" --build-arg DJANGO_SETTINGS_MODULE=laszershow.settings.{config['settings']}"
-    
-    # Add no-cache option if specified
-    if no_cache:
-        cmd += " --no-cache"
-    
-    # Add the build context
-    cmd += " ."
-    
-    # Run the command
-    c.run(cmd)
-
-@task
-def docker_run(c, env="dev", detach=False):
-    """Run Docker container for specified environment (dev, staging, prod)."""
-    config = validate_env(env)
-    cmd = f"docker run -p {config['port_mapping']}"
-    
-    # Add environment file if it exists
-    if os.path.exists(config['env_file']):
-        cmd += f" --env-file {config['env_file']}"
-    
-    # Explicitly set the Django settings module
-    cmd += f" -e DJANGO_SETTINGS_MODULE=laszershow.settings.{config['settings']}"
-    
-    if detach:
-        cmd += " -d"
-    else:
-        cmd += " --rm"
+        # Copy to clipboard based on operating system
+        os_name = platform.system()
         
-    cmd += f" {config['tag']}"
-    
-    print(f"Running Docker container for {env} environment...")
-    c.run(cmd)
-
-@task
-def docker_stop(c, env="dev"):
-    """Stop running Docker container for specified environment."""
-    config = validate_env(env)
-    
-    # Find container ID based on image tag
-    print(f"Stopping container with image {config['tag']}...")
-    c.run(f"docker ps -q --filter ancestor={config['tag']} | xargs -r docker stop")
-
-@task
-def docker_clean(c, env="dev", volumes=False):
-    """Clean Docker resources for specified environment."""
-    config = validate_env(env)
-    
-    # Stop containers using the image
-    docker_stop(c, env)
-    
-    # Remove image
-    print(f"Removing Docker image {config['tag']}...")
-    c.run(f"docker rmi {config['tag']}", warn=True)
-    
-    if volumes:
-        print("Removing unused volumes...")
-        c.run("docker volume prune -f")
-
-@task
-def docker_logs(c, env="dev", follow=False):
-    """View logs for running container in specified environment."""
-    config = validate_env(env)
-    
-    # Find container ID based on image tag
-    cmd = f"docker ps -q --filter ancestor={config['tag']} | xargs -r docker logs"
-    if follow:
-        cmd += " -f"
-    
-    c.run(cmd)
-
-@task
-def docker_shell(c, env="dev"):
-    """Get a shell inside the running container for specified environment."""
-    config = validate_env(env)
-    
-    # Find container ID and exec into it
-    c.run(f"docker ps -q --filter ancestor={config['tag']} | xargs -r docker exec -it /bin/bash || echo 'No running container found'")
-
-@task
-def compose(c, command="up", env="dev", detach=False):
-    """Run Docker Compose commands with environment config."""
-    config = validate_env(env)
-    
-    compose_file = f"docker-compose.{env}.yml"
-    if not os.path.exists(compose_file):
-        compose_file = "docker-compose.yml"
-        print(f"Using default docker-compose.yml file...")
-    
-    cmd = f"docker-compose -f {compose_file}"
-    
-    if command == "up":
-        cmd += " up"
-        if detach:
-            cmd += " -d"
-    elif command == "down":
-        cmd += " down"
-    elif command == "build":
-        cmd += " build"
-    else:
-        cmd += f" {command}"
-    
-    c.run(cmd)
-
-@task
-def setup_env(c, env="dev"):
-    """Set up environment files for Docker deployment."""
-    config = validate_env(env)
-    env_file = config["env_file"]
-    settings = config["settings"]
-    
-    if not os.path.exists(env_file):
-        print(f"Creating {env_file} template...")
-        with open(env_file, 'w') as f:
-            f.write(f"# Environment variables for {env} environment\n")
-            f.write(f"DJANGO_SETTINGS_MODULE=laszershow.settings.{settings}\n")
+        if os_name == "Darwin":  # macOS
+            clipboard_process = subprocess.Popen(['pbcopy'], stdin=subprocess.PIPE)
+            clipboard_process.communicate(diff_output.encode('utf-8'))
+            print("✅ Diff copied to clipboard (macOS)")
             
-            if env == "dev" or env == "staging":
-                f.write("LASZERSHOW_DJANGO_DEV_KEY=your_dev_key_here\n")
-            elif env == "prod":
-                f.write("LASZERSHOW_DJANGO_PROD_KEY=your_prod_key_here\n")
-        
-        print(f"Created {env_file}. Please edit it with your actual settings.")
-    else:
-        print(f"{env_file} already exists.")
+        elif os_name == "Windows":
+            subprocess.run(['clip'], input=diff_output.encode('utf-8'))
+            print("✅ Diff copied to clipboard (Windows)")
+            
+        elif os_name == "Linux":
+            # Try xclip first, then xsel if available
+            try:
+                clipboard_process = subprocess.Popen(['xclip', '-selection', 'clipboard'], 
+                                                    stdin=subprocess.PIPE)
+                clipboard_process.communicate(diff_output.encode('utf-8'))
+                print("✅ Diff copied to clipboard (Linux - xclip)")
+            except FileNotFoundError:
+                try:
+                    clipboard_process = subprocess.Popen(['xsel', '--clipboard', '--input'], 
+                                                        stdin=subprocess.PIPE)
+                    clipboard_process.communicate(diff_output.encode('utf-8'))
+                    print("✅ Diff copied to clipboard (Linux - xsel)")
+                except FileNotFoundError:
+                    print("❌ Clipboard utilities (xclip or xsel) not found on this Linux system")
+                    print("Install with: sudo apt-get install xclip or sudo apt-get install xsel")
+                    # Print diff to console as fallback
+                    print("\nDiff output (since clipboard copy failed):")
+                    print(diff_output)
+        else:
+            print(f"❌ Unsupported operating system: {os_name}")
+            # Print diff to console as fallback
+            print("\nDiff output:")
+            print(diff_output)
+            
+    except subprocess.CalledProcessError as e:
+        print(f"❌ Error getting git diff: {e}")
+    except Exception as e:
+        print(f"❌ Unexpected error: {e}")
 
-# Combined tasks
 @task
-def runLocal(c, env="dev", rebuild=False):
-    """Build and run the Docker container locally with specified environment settings."""
-    if rebuild:
-        docker_build(c, env=env, no_cache=True)
-    else:
-        docker_build(c, env=env)
+def list(c):
+    """List all available tasks with organized sections."""    
+    root = Collection.from_module(__import__(__name__))
     
-    docker_run(c, env=env)
+    # Get all collections and their tasks
+    collections = {}
+    standalone_tasks = []
+    
+    # First identify collections and standalone tasks
+    for name, obj in root.collections.items():
+        collections[name] = []
+        for task_name in obj.tasks:
+            task_obj = obj.tasks[task_name]
+            doc = task_obj.__doc__ or "No description"
+            doc_first_line = doc.strip().split('\n')[0]
+            collections[name].append((task_name, doc_first_line))
+    
+    # Get standalone tasks (those in the root namespace)
+    for task_name, task_obj in root.tasks.items():
+        # Check if this task is already in a collection
+        in_collection = False
+        for coll_tasks in collections.values():
+            for coll_task_name, _ in coll_tasks:
+                if task_name == coll_task_name:
+                    in_collection = True
+                    break
+            if in_collection:
+                break
+                
+        if not in_collection:
+            doc = task_obj.__doc__ or "No description"
+            doc_first_line = doc.strip().split('\n')[0]
+            standalone_tasks.append((task_name, doc_first_line))
+    
+    # Print with nice formatting
+    print("\n📋 \033[1mAvailable Tasks\033[0m\n")
+    
+    # Print standalone tasks first if any
+    if standalone_tasks:
+        print("🔹 \033[1mGeneral Tasks:\033[0m")
+        for name, desc in sorted(standalone_tasks):
+            print(f"  • \033[36m{name}\033[0m: {desc}")
+        print()
+    
+    # Print collections
+    for coll_name, tasks in sorted(collections.items()):
+        if tasks:  # Only show collections with tasks
+            print(f"🔹 \033[1m{coll_name.capitalize()} Tasks:\033[0m")
+            for name, desc in sorted(tasks):
+                # Get the full command name including the collection prefix
+                full_name = f"{coll_name}.{name}"
+                print(f"  • \033[36m{full_name}\033[0m: {desc}")
+            print()
+    
+    # Print usage examples
+    print("\033[1mExamples:\033[0m")
+    if collections:
+        coll = next(iter(collections.keys()))
+        if collections[coll]:
+            task = collections[coll][0][0]
+            print(f"  inv {coll}.{task}")
+    if standalone_tasks:
+        task = standalone_tasks[0][0]
+        print(f"  inv {task}")
+    
+    print("\nRun with --help for more details: inv [task] --help")
+
+
+# =============================================================================
+# DOCKER TASKS
+# =============================================================================
+
+@task
+def build_image(c, env="dev"):
+    """Build the Docker image for the project."""
+    env_config = utils.validate_env(env)
+    image_name = utils.get_docker_image_name(env_config)
+    
+    print(f"Building Docker image: {image_name}")
+    c.run(f"docker build -t {image_name} .")
+    print(f"✅ Successfully built Docker image: {image_name}")
+
+@task
+def push_image(c, env="dev"):
+    """Push the Docker image to ECR."""
+    env_config = utils.validate_env(env)
+    image_name = utils.get_docker_image_name(env_config)
+    ecr_repo = _get_env_or_exit("ECR_REPO", "ECR repository URL is required")
+    
+    # Log in to ECR
+    print("Logging in to AWS ECR...")
+    c.run("aws ecr get-login-password | docker login --username AWS --password-stdin $(echo $ECR_REPO | cut -d/ -f1)")
+    
+    # Tag the image for ECR
+    ecr_tag = f"{ecr_repo}:{env_config['tag']}"
+    c.run(f"docker tag {image_name} {ecr_tag}")
+    
+    # Push the image
+    print(f"Pushing image to ECR: {ecr_tag}")
+    c.run(f"docker push {ecr_tag}")
+    print(f"✅ Successfully pushed image: {ecr_tag}")
+
+# =============================================================================
+# DEPLOYMENT TASKS
+# =============================================================================
+
+@task
+def deploy(c, env="dev"):
+    """Deploy the application to the specified environment."""
+    env_config = utils.validate_env(env)
+    print(f"Deploying to {env} environment...")
+    
+    # Build and push Docker image
+    build_image(c, env)
+    push_image(c, env)
+    
+    # Deploy to ECS if configured
+    ecs_cluster = os.environ.get("ECS_CLUSTER")
+    ecs_service = os.environ.get("ECS_SERVICE")
+    
+    if ecs_cluster and ecs_service:
+        print(f"Updating ECS service: {ecs_service} in cluster: {ecs_cluster}")
+        try:
+            ecs = utils.get_boto3_client('ecs')
+            response = ecs.update_service(
+                cluster=ecs_cluster,
+                service=ecs_service,
+                forceNewDeployment=True
+            )
+            print(f"✅ Successfully initiated ECS deployment: {response['service']['serviceName']}")
+        except Exception as e:
+            print(f"❌ Error updating ECS service: {str(e)}")
+            return False
+    else:
+        print("⚠️ ECS_CLUSTER or ECS_SERVICE not set, skipping ECS deployment")
+    
+    # Deploy to CDN if configured
+    if os.environ.get('S3_BUCKET_NAME') or os.environ.get('CDN_DISTRIBUTION_ID'):
+        deploy_cdn(c, env)
+    
+    print(f"✅ Deployment to {env} environment completed")
+    return True
+
+@task
+def deploy_cdn(c, env="dev"):
+    """Deploy static files to S3 and invalidate CloudFront cache."""
+    env_config = utils.validate_env(env)
+    print(f"Deploying static files to CDN for {env} environment...")
+    
+    # Check required env vars
+    bucket_name = os.environ.get('S3_BUCKET_NAME')
+    if not bucket_name:
+        print("⚠️ S3_BUCKET_NAME not set, skipping S3 deployment")
+        return False
+    
+    # Collect static files
+    static_dir = PROJECT_ROOT / 'static'
+    print(f"Collecting static files to {static_dir}...")
+    c.run(f"python manage.py collectstatic --no-input")
+    
+    # Upload to S3
+    print(f"Uploading static files to S3 bucket: {bucket_name}")
+    try:
+        s3 = utils.get_boto3_client('s3')
+        
+        # Upload files to S3
+        for root, dirs, files in os.walk(static_dir):
+            for file in files:
+                file_path = os.path.join(root, file)
+                s3_key = os.path.relpath(file_path, static_dir)
+                
+                print(f"Uploading: {s3_key}")
+                s3.upload_file(
+                    file_path,
+                    bucket_name,
+                    s3_key,
+                    ExtraArgs={'CacheControl': 'max-age=86400'}
+                )
+        
+        print("✅ Successfully uploaded static files to S3")
+    except Exception as e:
+        print(f"❌ Error uploading to S3: {str(e)}")
+        return False
+    
+    # Invalidate CloudFront cache if needed
+    distribution_id = os.environ.get('CDN_DISTRIBUTION_ID')
+    if distribution_id:
+        print(f"Invalidating CloudFront cache for distribution: {distribution_id}")
+        cloudfront = utils.get_boto3_client('cloudfront')
+        if cloudfront:
+            try:
+                response = cloudfront.create_invalidation(
+                    DistributionId=distribution_id,
+                    InvalidationBatch={
+                        'Paths': {
+                            'Quantity': 1,
+                            'Items': ['/*']
+                        },
+                        'CallerReference': str(int(time.time()))
+                    }
+                )
+                print("✅ CloudFront cache invalidation created successfully")
+            except Exception as e:
+                print(f"❌ Error invalidating CloudFront cache: {str(e)}")
+                return False
+        else:
+            print("❌ Failed to create CloudFront client")
+            return False
+    else:
+        print("⚠️ CDN_DISTRIBUTION_ID not set, skipping cache invalidation")
+    
+    return True
+
+# =============================================================================
+# VERIFICATION TASKS
+# =============================================================================
+
+@task
+def verify(c, env="prod"):
+    """Verify all required secrets are available."""
+    env_config = utils.validate_env(env)
+    
+    with utils.load_environment_secrets(env_config):
+        # Use the new comprehensive verification function
+        if utils.verify_secrets():
+            print("✅ All environment variables verified successfully")
+            return True
+        else:
+            print("❌ Environment verification failed")
+            return False
+        
+# =============================================================================
+# LOCAL DEVELOPMENT TASKS
+# =============================================================================
+
+@task
+def run_local(c, port=8000):
+    """Run the Django development server locally."""
+    print(f"Starting Django development server on port {port}...")
+    c.run(f"python manage.py runserver 0.0.0.0:{port}", pty=True)
+
+@task
+def migrations(c):
+    """Make and apply Django migrations."""
+    print("Making migrations...")
+    c.run("python manage.py makemigrations")
+    print("Applying migrations...")
+    c.run("python manage.py migrate")
+    print("✅ Migrations completed")
+
+@task
+def test(c):
+    """Run the test suite."""
+    print("Running tests...")
+    c.run("python manage.py test", pty=True)
+
+@task
+def init_local_env(c):
+    """Initialize local environment with required settings."""
+    print("Initializing local development environment...")
+    
+    # Check if .env file exists
+    env_file = PROJECT_ROOT / '.env'
+    if env_file.exists():
+        print("⚠️ .env file already exists. Skipping initialization.")
+        return
+    
+    # Create basic .env file with development settings
+    env_contents = """
+# Django settings
+DEBUG=True
+SECRET_KEY=development-secret-key-replace-in-production
+ALLOWED_HOSTS=localhost,127.0.0.1
+
+# Database settings
+DATABASE_URL=sqlite:///db.sqlite3
+    """
+    
+    with open(env_file, 'w') as f:
+        f.write(env_contents.strip())
+    
+    print("✅ Created .env file with development settings")
+    print("→ Remember to update SECRET_KEY for production environments!")
+
+# =============================================================================
+# COLLECTION REGISTRATION
+# =============================================================================
+
+# Main namespace
+ns = Collection()
+ns.add_task(list, 'list')
+ns.add_task(get_commit_notes, 'commit-notes')
+
+# Docker namespace
+docker_ns = Collection('docker')
+docker_ns.add_task(build_image, 'build')
+docker_ns.add_task(push_image, 'push')
+
+# Deployment namespace
+deploy_ns = Collection('deploy')
+deploy_ns.add_task(deploy, 'app')
+deploy_ns.add_task(deploy_cdn, 'cdn')
+deploy_ns.add_task(verify, 'verify')
+
+# Local development namespace
+local_ns = Collection('local')
+local_ns.add_task(run_local, 'run')
+local_ns.add_task(migrations, 'migrations')
+local_ns.add_task(test, 'test')
+local_ns.add_task(init_local_env, 'init')
+
+# Add all namespaces to main namespace
+ns.add_collection(docker_ns)
+ns.add_collection(deploy_ns)
+ns.add_collection(local_ns)

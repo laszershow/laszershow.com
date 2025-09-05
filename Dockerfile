@@ -3,8 +3,8 @@ FROM python:3.11-slim AS builder
 
 # Set build arguments
 ARG APP_HOME=/app
-ARG ENV_TYPE=production
-ARG DJANGO_SETTINGS_MODULE=laszershow.settings.production
+ARG ENV_TYPE=prod
+ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
 ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE}
 
 # Set environment variables
@@ -39,8 +39,8 @@ RUN python manage.py collectstatic --noinput
 FROM python:3.11-slim
 
 ARG APP_HOME=/app
-ARG ENV_TYPE=production
-ARG DJANGO_SETTINGS_MODULE=laszershow.settings.production
+ARG ENV_TYPE=prod
+ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

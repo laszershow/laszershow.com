@@ -1,0 +1,10 @@
+{$SITE_ADDRESS:laszershow.com, www.laszershow.com} {
+    encode gzip zstd
+
+    handle_path /media/* {
+        root * /srv/mediafiles
+        file_server
+    }
+
+    reverse_proxy web:8000
+}

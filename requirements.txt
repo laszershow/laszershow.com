@@ -1,8 +1,8 @@
-# AWS SDK
-boto3==1.26.0
-botocore==1.29.0
+# AWS SDK (S3/CloudFront static asset delivery)
+boto3>=1.26,<2.0
+botocore>=1.29,<2.0
 
-# Core Django Packages
+# Core Django
 Django==4.2.9
 
 # Django Add-ons
@@ -32,6 +32,9 @@ invoke==2.2.0
 # Web Server
 gunicorn==21.2.0
 
+# Database
+psycopg2-binary==2.9.9
+
 # Testing and Debugging
 coverage==7.3.2
 pytest==7.2.0
@@ -39,8 +42,5 @@ pytest-cov==4.1.0
 pytest-django==4.5.2
 beautifulsoup4==4.11.1
 
-# Database
-psycopg2-binary==2.9.3
-
 # Development
-pre-commit==2.20.0  
+pre-commit==2.20.0

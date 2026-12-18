@@ -2,7 +2,8 @@ name: Continuous Integration
 
 on:
   pull_request:
-    branches: [ develop ]
+    branches: [ main, develop ]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -12,51 +13,30 @@ jobs:
       DJANGO_SETTINGS_MODULE: laszershow.settings.dev
 
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-access-key-id: ${{ secrets.SM_USER_ACCESS_KEY }}
-          aws-secret-access-key: ${{ secrets.SM_USER_SECRET }}
-          aws-region: us-west-2
-
-      - name: Load dev secrets from AWS Secrets Manager
-        run: |
-          # Install required packages
-          pip install boto3
-          
-          python - <<EOF
-          import boto3
-          import json
-          import os
-          
-          # Create a Secrets Manager client - will use the AWS credentials already configured
-          session = boto3.session.Session()
-          client = session.client('secretsmanager', region_name='us-west-2')
-          
-          # Get the dev secrets
-          response = client.get_secret_value(SecretId='dev/laszershowelopment')
-          secret_dict = json.loads(response['SecretString'])
-          
-          # Write to GitHub environment file
-          with open(os.environ['GITHUB_ENV'], 'a') as f:
-              for key, value in secret_dict.items():
-                  f.write(f"{key}={value}\n")
-              
-          print("✓ All dev secrets loaded from AWS Secrets Manager")
-          EOF
+          python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run tests
+      - name: Verify Invoke tasks registration
+        run: python scripts/check_tasks.py tasks.py
+
+      - name: Django system & migration checks
         run: |
-          python manage.py test
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run test suite
+        run: python manage.py test
+
+      - name: Verify Docker image builds
+        run: docker build -t laszershow:ci-check .

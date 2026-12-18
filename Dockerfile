@@ -1,76 +1,70 @@
-# Use slim Python image for reduced size
+# Stage 1: Builder
 FROM python:3.11-slim AS builder
 
-# Set build arguments
 ARG APP_HOME=/app
-ARG ENV_TYPE=prod
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
-ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE}
 
-# Set environment variables
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE} \
+    IS_DOCKER_BUILD="true" \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=off \
-    PIP_DISABLE_PIP_VERSION_CHECK=on
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR ${APP_HOME}
 
-# Install system dependencies
+# System build dependencies for C extensions (e.g., argon2-cffi, bcrypt, psycopg2)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
+    libffi-dev \
+    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Create a virtual environment
+# Isolate dependencies in a virtual environment
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-# Install Python dependencies
 COPY requirements.txt .
 RUN pip install --upgrade pip && \
     pip install -r requirements.txt
 
-# Copy project files
 COPY . .
 
-# Collect static files
+# Collect static files locally into /app/staticfiles (no AWS calls during build)
 RUN python manage.py collectstatic --noinput
 
-# Final stage
+
+# Stage 2: Production runtime
 FROM python:3.11-slim
 
 ARG APP_HOME=/app
-ARG ENV_TYPE=prod
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE} \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE} \
     PATH="/opt/venv/bin:$PATH"
 
 WORKDIR ${APP_HOME}
 
-# Install runtime dependencies including nginx
+# Runtime shared library for PostgreSQL client
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
-    nginx \
     && rm -rf /var/lib/apt/lists/*
 
-# Create log directory with appropriate permissions
-RUN mkdir -p /var/log && \
-    touch /var/log/django.log && \
-    chmod 666 /var/log/django.log
+# Create non-root user
+RUN useradd --create-home --shell /bin/bash appuser
 
-# Copy virtual environment from builder stage
 COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder --chown=appuser:appuser ${APP_HOME} ${APP_HOME}
 
-# Copy application code and static files
-COPY --from=builder ${APP_HOME} ${APP_HOME}
+RUN mkdir -p ${APP_HOME}/mediafiles && chown -R appuser:appuser ${APP_HOME}/mediafiles
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+USER appuser
 
-# Expose port 8000 only (Lightsail will handle the HTTP/HTTPS termination)
 EXPOSE 8000
 
-# Start Nginx and Gunicorn
-CMD ["sh", "-c", "service nginx start && gunicorn laszershow.wsgi:application --bind 0.0.0.0:8000"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)" || exit 1
+
+CMD ["gunicorn", "laszershow.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "60"]

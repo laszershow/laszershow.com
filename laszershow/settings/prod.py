@@ -1,56 +1,83 @@
-# laszershow/settings/prod.py
+"""Production settings for the laszershow project."""
 import os
-from .base import *  # noqa
+from django.core.exceptions import ImproperlyConfigured
+from .base import *  # noqa: F401, F403
 
-# Check for temporary database settings (used during collectstatic)
-import os
-if os.environ.get('TEMP_DB_SETTINGS'):
-    with open(os.environ.get('TEMP_DB_SETTINGS')) as f:
-        exec(f.read())
-
-# Environment indicator for AWS Secrets Manager
-os.environ['DJANGO_ENVIRONMENT'] = 'prod'
+IS_DOCKER_BUILD = os.environ.get("IS_DOCKER_BUILD", "false").lower() == "true"
 
 DEBUG = False
 
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if IS_DOCKER_BUILD:
+        # Placeholder only during Docker image build (collectstatic); never used at runtime
+        SECRET_KEY = "docker-build-placeholder-secret-key"
+    else:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY environment variable must be set in production.")
+
+# Allowed hosts (base domains + optional comma-separated ALLOWED_HOSTS env var)
+_extra_hosts = [
+    h.strip()
+    for h in os.environ.get("ALLOWED_HOSTS", "").split(",")
+    if h.strip()
+]
 ALLOWED_HOSTS = [
-    'laszershow.com',
-    'www.laszershow.com',
-    os.environ.get('ALLOWED_HOST', ''),
+    "laszershow.com",
+    "www.laszershow.com",
+    "localhost",
+    "127.0.0.1",
+    *_extra_hosts,
 ]
 
-# Full security settings for prod
-SECURE_SSL_REDIRECT = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+CSRF_TRUSTED_ORIGINS = [
+    "https://laszershow.com",
+    "https://www.laszershow.com",
+]
+
+CORS_ALLOWED_ORIGINS = [
+    "https://laszershow.com",
+    "https://www.laszershow.com",
+]
+
+# Security settings (Caddy terminates TLS and forwards X-Forwarded-Proto: https)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "true").lower() == "true"
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
+SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
+CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
 SECURE_HSTS_SECONDS = 31536000  # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-# Database - Use PostgreSQL for prod
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME'),
-        'USER': os.environ.get('DB_USER'),
-        'PASSWORD': os.environ.get('DB_PASSWORD'),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+# Database: PostgreSQL in production (in-memory SQLite only during Docker build)
+if IS_DOCKER_BUILD:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("DB_NAME", "laszershow"),
+            "USER": os.environ.get("DB_USER", "laszershow"),
+            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "HOST": os.environ.get("DB_HOST", "db"),
+            "PORT": os.environ.get("DB_PORT", "5432"),
+            "CONN_MAX_AGE": 60,
+        }
+    }
 
-# Static files - Import CDN configuration
-try:
-    from .cdn import *  # noqa
-except ImportError:
-    # If CDN configuration is not available, use local settings
-    STATIC_URL = '/static/'
-    STATIC_ROOT = BASE_DIR / 'staticfiles'
-    
-    MEDIA_URL = '/media/'
-    MEDIA_ROOT = BASE_DIR / 'media'
+# Static files: serve via S3 + CloudFront CDN when configured at runtime;
+# fall back to local static files during Docker build or when CDN vars are unset.
+if not IS_DOCKER_BUILD and os.environ.get("CDN_DOMAIN") and os.environ.get("S3_STORAGE_BUCKET"):
+    from .cdn import *  # noqa: F401, F403
 
-# Additional prod-specific settings
 ADMINS = [
-    ('Admin', os.environ.get('ADMIN_EMAIL', 'admin@laszershow.com')),
+    ("Admin", os.environ.get("ADMIN_EMAIL", "admin@laszershow.com")),
 ]

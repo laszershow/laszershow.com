@@ -5,156 +5,152 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/laszershow/laszershow.com
+
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
-    
+    env:
+      DJANGO_SETTINGS_MODULE: laszershow.settings.dev
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
-      
+        uses: actions/checkout@v4
+
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-      
-      - name: Get version number
-        id: version
-        run: echo "version=$(date +'%Y.%m.%d.%H%M')" >> $GITHUB_OUTPUT
-      
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-access-key-id: ${{ secrets.SM_USER_ACCESS_KEY }}
-          aws-secret-access-key: ${{ secrets.SM_USER_SECRET }}
-          aws-region: us-west-2
-      
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v1
-      
-      - name: Load all secrets from AWS Secrets Manager
-        id: load-secrets
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
         run: |
-          # Install required packages
-          pip install boto3
-          
-          python - <<EOF
-          import boto3
-          import json
-          import os
-          
-          # Create a Secrets Manager client - will use the AWS credentials already configured
-          session = boto3.session.Session()
-          client = session.client('secretsmanager', region_name='us-west-2')
-          
-          # Get the prod secret
-          response = client.get_secret_value(SecretId='prod/laszershow')
-          secret_dict = json.loads(response['SecretString'])
-          
-          # Write to GitHub environment file
-          with open(os.environ['GITHUB_ENV'], 'a') as f:
-              for key, value in secret_dict.items():
-                  f.write(f"{key}={value}\n")
-              
-              # Make sure we have Django secret keys
-              f.write(f"DJANGO_SECRET_KEY={secret_dict.get('DJANGO_SECRET_KEY', 'default-key-for-ci')}\n")
-              
-              # Add additional variables if needed
-              f.write(f"SECRETS_LOADED=true\n")
-          
-          print("✓ All secrets loaded from AWS Secrets Manager")
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run checks and tests
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+          python manage.py test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          load: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Configure AWS credentials for S3/CloudFront CDN
+        if: ${{ secrets.S3_USER_ACCESS_KEY != '' && secrets.S3_STORAGE_BUCKET != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.S3_USER_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.S3_USER_SECRET }}
+          aws-region: ${{ secrets.S3_REGION || 'us-west-2' }}
+
+      - name: Sync static files to S3 and invalidate CloudFront
+        if: ${{ secrets.S3_USER_ACCESS_KEY != '' && secrets.S3_STORAGE_BUCKET != '' }}
+        env:
+          S3_STORAGE_BUCKET: ${{ secrets.S3_STORAGE_BUCKET }}
+          CDN_DISTRIBUTION_ID: ${{ secrets.CDN_DISTRIBUTION_ID }}
+        run: |
+          # Extract collected static files directly from the freshly built image
+          CONTAINER_ID=$(docker create ${{ env.IMAGE_NAME }}:${{ github.sha }})
+          docker cp "${CONTAINER_ID}:/app/staticfiles" ./staticfiles_export
+          docker rm "${CONTAINER_ID}"
+
+          aws s3 sync ./staticfiles_export "s3://${S3_STORAGE_BUCKET}/static/" \
+            --delete \
+            --cache-control "max-age=86400"
+
+          if [ -n "${CDN_DISTRIBUTION_ID}" ]; then
+            aws cloudfront create-invalidation \
+              --distribution-id "${CDN_DISTRIBUTION_ID}" \
+              --paths "/static/*"
+          fi
+
+      - name: Deploy container stack to AWS Lightsail
+        env:
+          LIGHTSAIL_HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          LIGHTSAIL_USER: ${{ secrets.LIGHTSAIL_USER || 'ubuntu' }}
+          LIGHTSAIL_SSH_KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+          ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
+          DB_NAME: ${{ secrets.DB_NAME || 'laszershow' }}
+          DB_USER: ${{ secrets.DB_USER || 'laszershow' }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          CDN_DOMAIN: ${{ secrets.CDN_DOMAIN }}
+          S3_STORAGE_BUCKET: ${{ secrets.S3_STORAGE_BUCKET }}
+          S3_REGION: ${{ secrets.S3_REGION || 'us-west-2' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
+          chmod 600 ~/.ssh/lightsail_key
+
+          SSH_OPTS="-i ~/.ssh/lightsail_key -o StrictHostKeyChecking=accept-new"
+          REMOTE="${LIGHTSAIL_USER}@${LIGHTSAIL_HOST}"
+
+          # Ensure deployment directory exists
+          ssh ${SSH_OPTS} "${REMOTE}" "mkdir -p /opt/laszershow"
+
+          # Copy Compose & Caddy configs
+          scp ${SSH_OPTS} docker-compose.yml Caddyfile "${REMOTE}:/opt/laszershow/"
+
+          # Write .env securely on the server without echoing secrets into shell args
+          ssh ${SSH_OPTS} "${REMOTE}" "umask 077 && cat > /opt/laszershow/.env" <<EOF
+          APP_IMAGE=${APP_IMAGE}
+          DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+          ALLOWED_HOSTS=${ALLOWED_HOSTS}
+          DB_NAME=${DB_NAME}
+          DB_USER=${DB_USER}
+          DB_PASSWORD=${DB_PASSWORD}
+          DB_HOST=db
+          DB_PORT=5432
+          CDN_DOMAIN=${CDN_DOMAIN}
+          S3_STORAGE_BUCKET=${S3_STORAGE_BUCKET}
+          S3_REGION=${S3_REGION}
           EOF
 
-      - name: Verify CDN Assets
-        run: |
-          # Install required packages
-          pip install boto3
-          
-          python - <<EOF
-          import boto3
-          import os
-          
-          # Create S3 client - will use the AWS credentials already configured
-          session = boto3.session.Session()
-          s3 = session.client('s3')
-          
-          # Check for critical assets
-          bucket = os.environ.get('S3_STORAGE_BUCKET')
-          critical_assets = ['css/main.css', 'js/main.js']
-          
-          missing = []
-          for asset in critical_assets:
-              try:
-                  s3.head_object(Bucket=bucket, Key=asset)
-                  print(f'✓ {asset} exists in bucket')
-              except Exception:
-                  missing.append(asset)
-                  print(f'✗ {asset} missing from bucket')
-          
-          if missing:
-              print('WARNING: Critical assets missing from CDN. Deployment may result in visual issues.')
-              print('Consider running the deploy_cdn_assets task before proceeding.')
-          EOF
-      
-      # Build and push stage image for testing
-      - name: Build and push stage image
-        uses: docker/build-push-action@v4
-        with:
-          context: .
-          push: true
-          tags: |
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}-rc
-      
-      # Run tests on stage image
-      - name: Run tests on stage image
-        run: |
-          docker pull ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc
-          docker run --rm \
-            -e DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY}" \
-            -e DJANGO_SETTINGS_MODULE=laszershow.settings.stage \
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:stage-rc \
-            python manage.py test
-      
-      # Build and push prod image if tests pass
-      - name: Build and push prod image
-        if: success()
-        uses: docker/build-push-action@v4
-        with:
-          context: .
-          build-args: |
-            DJANGO_SETTINGS_MODULE=laszershow.settings.prod
-          push: true
-          tags: |
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:prod
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:${{ steps.version.outputs.version }}
-      
-      # Deploy to Lightsail
-      - name: Deploy to Lightsail
-        run: |
-          aws lightsail create-container-service-deployment \
-            --service-name laszershow-container \
-            --containers '{"laszershow":{"image":"${{ steps.login-ecr.outputs.registry }}/laszershow:prod","environment":{"DJANGO_SECRET_KEY":"${DJANGO_SECRET_KEY}","DJANGO_SETTINGS_MODULE":"laszershow.settings.prod"}}}' \
-            --public-endpoint '{"containerName":"laszershow","containerPort":8000}'
-      
-      # Collect static files and upload to S3
-      - name: Collect static files to S3
-        run: |
-          docker run --rm \
-            -e DJANGO_SECRET_KEY="${DJANGO_SECRET_KEY}" \
-            -e DJANGO_SETTINGS_MODULE=laszershow.settings.prod \
-            -e S3_USER_ACCESS_KEY="${S3_USER_ACCESS_KEY}" \
-            -e S3_USER_SECRET="${S3_USER_SECRET}" \
-            -e S3_STORAGE_BUCKET="${S3_STORAGE_BUCKET}" \
-            -e CDN_DOMAIN="${CDN_DOMAIN}" \
-            -e S3_REGION="${S3_REGION}" \
-            ${{ steps.login-ecr.outputs.registry }}/laszershow:prod \
-            python manage.py collectstatic --noinput
-      
-      # Invalidate CloudFront cache
-      - name: Invalidate CloudFront cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${CDN_DISTRIBUTION_ID} \
-            --paths "/*"
+          # Pull new image, restart web (leaving persistent postgres_data volume untouched), and migrate
+          printf '%s' "${GHCR_TOKEN}" | ssh ${SSH_OPTS} "${REMOTE}" "
+            set -e
+            docker login ghcr.io -u '${GHCR_USER}' --password-stdin
+            cd /opt/laszershow
+            docker compose pull web
+            docker compose up -d --remove-orphans
+            docker compose exec -T web python manage.py migrate --noinput
+            docker image prune -f
+          "

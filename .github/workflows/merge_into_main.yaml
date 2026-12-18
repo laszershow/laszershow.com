@@ -70,8 +70,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Check if CDN sync is configured
+        id: cdn-check
+        env:
+          S3_USER_ACCESS_KEY: ${{ secrets.S3_USER_ACCESS_KEY }}
+          S3_STORAGE_BUCKET: ${{ secrets.S3_STORAGE_BUCKET }}
+        run: |
+          if [ -n "${S3_USER_ACCESS_KEY}" ] && [ -n "${S3_STORAGE_BUCKET}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure AWS credentials for S3/CloudFront CDN
-        if: ${{ secrets.S3_USER_ACCESS_KEY != '' && secrets.S3_STORAGE_BUCKET != '' }}
+        if: steps.cdn-check.outputs.enabled == 'true'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.S3_USER_ACCESS_KEY }}
@@ -79,7 +91,7 @@ jobs:
           aws-region: ${{ secrets.S3_REGION || 'us-west-2' }}
 
       - name: Sync static files to S3 and invalidate CloudFront
-        if: ${{ secrets.S3_USER_ACCESS_KEY != '' && secrets.S3_STORAGE_BUCKET != '' }}
+        if: steps.cdn-check.outputs.enabled == 'true'
         env:
           S3_STORAGE_BUCKET: ${{ secrets.S3_STORAGE_BUCKET }}
           CDN_DISTRIBUTION_ID: ${{ secrets.CDN_DISTRIBUTION_ID }}

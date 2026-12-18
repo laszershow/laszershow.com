@@ -1,192 +1,90 @@
-# 🌟 Laszershow.com
+# Laszershow Web Application
 
-<div align="center">
-  <img src="https://laszershow.com/static/laszershow/logo.png" alt="Laszershow Logo" width="300"/>
-  <br>
-  <strong>A personal portfolio and experimental playground</strong>
-</div>
+A Django portfolio and QA blog application for **laszershow.com**, containerized with Docker Compose and deployed to AWS Lightsail with static assets served via AWS S3 + CloudFront.
 
-## 📋 Overview
+## Architecture
 
-**Laszershow.com** is a personal website designed to showcase projects and serve as a testing ground for new web concepts. Built primarily with open-source technologies, it demonstrates modern web development practices with minimal hosting costs.
+Designed for **low-cost 24/7 uptime (~$7/month)** with a persistent database that survives every deploy:
 
-## ✨ Features
+- **Compute & Database (Single AWS Lightsail Linux Instance — 1 GB RAM / $7/mo):**
+  - `web`: Django + Gunicorn container (rebuilt and replaced on every deploy)
+  - `db`: PostgreSQL 16 container backed by a persistent Docker named volume (`postgres_data`), untouched across deploys
+  - `caddy`: Reverse proxy with automatic free Let's Encrypt HTTPS for `laszershow.com` and `www.laszershow.com`
+- **Static Assets (~$0/mo):** AWS S3 + CloudFront CDN (using CloudFront's Always Free tier; no AWS WAF required for read-only static assets)
+- **Container Registry ($0/mo):** GitHub Container Registry (`ghcr.io/laszershow/laszershow.com`)
+- **Secrets ($0/mo):** GitHub Actions Secrets (no AWS Secrets Manager)
+- **CI/CD:** GitHub Actions runs tests on pull requests and automatically builds, syncs static files to S3, invalidates CloudFront, deploys via SSH, and runs Django migrations on push to `main`.
 
-- 🚀 **Dynamic Content** - Django-powered backend rendering
-- 🎨 **Interactive UI** - Responsive design with custom animations
-- 🔄 **Real-time Text Effects** - JavaScript-powered typing animations
-- 📱 **Mobile Responsive** - Looks great on all devices
-- 📝 **Blog Platform** - QA blog with tagging functionality
-- 🛠️ **Admin Interface** - Easy content management
+## Local Development
 
-## 🔧 Tech Stack
+### Quick Start (SQLite, no Docker required)
 
-<table>
-  <tr>
-    <td><strong>Backend</strong></td>
-    <td>Django 4.2.9, Python</td>
-  </tr>
-  <tr>
-    <td><strong>Database</strong></td>
-    <td>SQLite3 (Development), AWS RDS (Production)</td>
-  </tr>
-  <tr>
-    <td><strong>Frontend</strong></td>
-    <td>HTML5, CSS3, JavaScript</td>
-  </tr>
-  <tr>
-    <td><strong>Deployment</strong></td>
-    <td>Docker, AWS</td>
-  </tr>
-  <tr>
-    <td><strong>Tooling</strong></td>
-    <td>Invoke, Django Extensions</td>
-  </tr>
-</table>
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.x
-- pip
-- Git
-
-### Installation
-
-1. **Clone the repository**
-``` zsh
-git clone https://github.com/laszershow/laszershow.com.git
-cd laszershow.com
-```
-
-2. **Set up a virtual environment**
-``` zsh macOS
-python -m venv venv
-source venv/bin/activate
-```
-``` cmd Windows
-python -m venv venv
-venv\Scripts\activate
-```
-
-3. **Install dependencies**
-``` zsh
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+
+python manage.py migrate
+python manage.py test
+python manage.py runserver
 ```
 
-4. **Set up environment variables**
-   Create a `.env` file in the project root with:
-   ``` zsh
-   LASZERSHOW_DJANGO_DEV_KEY='secret_key_for_development/testing'
-   LASZERSHOW_DJANGO_PROD_KEY='production_secret_key'
-   DJANGO_SETTINGS_MODULE=laszershow.settings.development
+### Full Docker Stack Locally (Django + PostgreSQL + Caddy)
+
+```bash
+cp .env.example .env
+# Edit .env and set DJANGO_SECRET_KEY and DB_PASSWORD (leave CDN_DOMAIN blank for local static)
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
+
+The site will be available at `http://localhost:8080`.
+
+### Invoke Task Shortcuts
+
+```bash
+inv local.run         # Run local dev server
+inv local.test        # Run Django checks & test suite
+inv local.migrations  # Make and apply migrations
+inv local.init        # Copy .env.example -> .env
+inv docker.build      # Build production Docker image locally
+inv docker.up         # Run full Docker + Postgres + Caddy stack on :8080
+inv docker.down       # Stop local Docker stack
+inv cdn.sync          # Manually collectstatic, upload to S3, and invalidate CloudFront
+inv cdn.verify        # Verify S3 bucket and CloudFront access
+```
+
+## Production Setup (One-Time on AWS Lightsail)
+
+1. **Create a Lightsail Instance:**
+   - Platform: **Linux/Unix**, Blueprint: **OS Only → Ubuntu 24.04 LTS** (or 22.04), Plan: **$7/mo (1 GB RAM, 2 vCPU, 40 GB SSD)**.
+   - Attach a **Lightsail Static IP** (free while attached to a running instance).
+   - Under the instance's **Networking** tab, allow TCP ports **22 (SSH)**, **80 (HTTP)**, and **443 (HTTPS)**.
+   - Point your DNS `A` records for `laszershow.com` and `www.laszershow.com` to the Static IP.
+
+2. **Bootstrap the Instance:**
+   Copy and run [scripts/setup_lightsail.sh](scripts/setup_lightsail.sh) once on the instance:
+   ```bash
+   scp -i /path/to/lightsail.pem scripts/setup_lightsail.sh ubuntu@<STATIC_IP>:~
+   ssh -i /path/to/lightsail.pem ubuntu@<STATIC_IP> "bash ~/setup_lightsail.sh"
    ```
 
-5. **Run migrations**
-``` zsh
-python -m invoke migrate
-```
+3. **Configure GitHub Repository Secrets (`Settings → Secrets and variables → Actions`):**
 
-6. **Start the development server**
-``` zsh
-python -m invoke runserver
-```
+   | Secret | Required | Description |
+   |---|---|---|
+   | `LIGHTSAIL_HOST` | Yes | Lightsail Static IP address |
+   | `LIGHTSAIL_USER` | Optional | SSH username (defaults to `ubuntu`) |
+   | `LIGHTSAIL_SSH_KEY` | Yes | Private SSH key (`.pem`) for the Lightsail instance |
+   | `DJANGO_SECRET_KEY` | Yes | Long random production Django secret key |
+   | `DB_PASSWORD` | Yes | Strong password for the PostgreSQL database |
+   | `DB_NAME` | Optional | Database name (defaults to `laszershow`) |
+   | `DB_USER` | Optional | Database user (defaults to `laszershow`) |
+   | `ALLOWED_HOSTS` | Optional | Extra comma-separated hosts (e.g., Static IP) |
+   | `CDN_DOMAIN` | For CDN | CloudFront domain (e.g., `dc1wty5ummk5g.cloudfront.net`) |
+   | `CDN_DISTRIBUTION_ID` | For CDN | CloudFront distribution ID for cache invalidation |
+   | `S3_STORAGE_BUCKET` | For CDN | S3 bucket name for static files |
+   | `S3_REGION` | Optional | AWS region (defaults to `us-west-2`) |
+   | `S3_USER_ACCESS_KEY` | For CDN | IAM access key with S3 sync + CloudFront invalidation permissions |
+   | `S3_USER_SECRET` | For CDN | IAM secret key for the CDN user |
 
-7. **Visit the site**
-   Open your browser and navigate to `http://localhost:8000`
-
-## 🔄 Development Workflow
-
-### Common Tasks
-
-The project uses Invoke for task automation. Here are the most common commands:
-``` zsh
-# Build for development
-python -m invoke docker-build
-
-# Build for production with no cache
-python -m invoke docker-build --env=prod --no-cache
-
-# Run in development mode
-python -m invoke docker-run
-
-# Run in production mode as a detached container
-python -m invoke docker-run --env=prod --detach
-
-# Clean up development resources
-python -m invoke docker-clean
-
-# Clean up production resources including volumes
-python -m invoke docker-clean --env=prod --volumes
-
-# Get a shell inside the running container
-python -m invoke docker-shell
-
-# Set up environment files
-python -m invoke setup-env --env=prod
-```
-
-## 🌐 Deployment
-
-### Production Setup
-
-1. **Configure production settings**
-   Ensure all environment variables are properly set.
-
-2. **Collect static files**
-``` zsh
-python -m invoke collectstatic
-```
-
-3. **Run database migrations**
-``` zsh
-python -m invoke migrate
-```
-
-4. **Using Docker**
-``` zsh
-docker build -t laszershow .
-docker run -p 8000:8000 -env-file .env laszershow
-```
-
-## 📦 Project Structure
-laszershow.com/
-├── home/                 # Main landing page app
-├── projects/             # Projects showcase app
-├── qa_blog/              # QA blog application
-├── laszershow/           # Core project settings
-│   ├── settings/         # Segmented settings files
-│   ├── static/           # Static assets
-│   └── templatetags/     # Custom template tags
-├── requirements.txt      # Project dependencies
-├── tasks.py              # Invoke tasks
-└── manage.py             # Django management script
-
-
-## 🔒 Security
-
-- HTTPS enforced on production
-- CORS properly configured
-- HSTS enabled
-- XSS protection measures
-- Content security policies
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE.txt) - see the LICENSE.txt file for details.
-
-## 👤 About the Creator
-
-Just a regular person that enjoys learning new things:
-- Over a decade in software/games QA
-- Likes to think in the abstract
-- Like, really color-blind
-- No formal education in coding/scripting
-- Good 'ole fashion trial and error
-
----
-
-<div align="center">
-  <p>Made with 💻 and ✨ by Laszershow</p>
-</div>
+4. **Deploy:** Merge to `main` (or manually trigger the **Deploy laszershow.com** workflow in GitHub Actions).

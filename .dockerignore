@@ -1,49 +1,59 @@
-# Version control
+# Version control & CI
 .git
 .gitignore
+.github
+.pre-commit-config.yaml
 
-# Python cache files
+# Virtual environments & Python caches
+.venv/
+venv/
+env/
+ENV/
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
-venv/
-ENV/
 build/
 develop-eggs/
 dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
 *.egg-info/
 .installed.cfg
 *.egg
 
-# Django stuff
+# Secrets & local state
+.env
+.env.*
+!.env.example
 *.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
 media/
+mediafiles/
+staticfiles/
 
-# Unit test / coverage reports
+# Tests & coverage
 htmlcov/
 .tox/
 .coverage
 .coverage.*
 .cache
+.pytest_cache/
 nosetests.xml
 coverage.xml
 *.cover
 
-# IDE specific files
+# Design assets, diagrams, legacy archives & IDE
+asset_repo/
+deployments/
+dev_resources/
+diagrams/
+*.puml
+.DS_Store
 .idea/
 .vscode/
 *.swp

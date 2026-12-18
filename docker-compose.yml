@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-laszershow}
+      POSTGRES_USER: ${DB_USER:-laszershow}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      # Persistent volume: untouched when web container is rebuilt or redeployed
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-laszershow} -d ${DB_NAME:-laszershow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    image: ${APP_IMAGE:-ghcr.io/laszershow/laszershow.com:latest}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DJANGO_SETTINGS_MODULE: laszershow.settings.prod
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media_volume:/app/mediafiles
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-laszershow.com, www.laszershow.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - media_volume:/srv/mediafiles:ro
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
+  media_volume:
+  caddy_data:
+  caddy_config:

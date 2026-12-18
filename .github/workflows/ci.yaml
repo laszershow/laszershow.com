@@ -2,29 +2,41 @@ name: Continuous Integration
 
 on:
   pull_request:
-    branches: [ develop ]
+    branches: [ main, develop ]
+  workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
     env:
-      LASZERSHOW_DJANGO_DEV_KEY: ${{ secrets.LASZERSHOW_DJANGO_DEV_KEY }}
-      DJANGO_SETTINGS_MODULE: laszershow.settings.development
+      DJANGO_SETTINGS_MODULE: laszershow.settings.dev
 
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run tests
+      - name: Verify Invoke tasks registration
+        run: python scripts/check_tasks.py tasks.py
+
+      - name: Django system & migration checks
         run: |
-          python manage.py test
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run test suite
+        run: python manage.py test
+
+      - name: Verify Docker image builds
+        run: docker build -t laszershow:ci-check .

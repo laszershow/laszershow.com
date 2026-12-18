@@ -156,6 +156,7 @@ dmypy.json
 [Ll]ib64
 [Ll]ocal
 [Ss]cripts
+!/scripts/
 pyvenv.cfg
 pip-selfcheck.json
 
@@ -239,6 +240,7 @@ media/
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Static files collected
 staticfiles/

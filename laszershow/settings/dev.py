@@ -1,42 +1,44 @@
-# laszershow/settings/dev.py
+"""Local development settings for the laszershow project."""
 import os
-from pathlib import Path
 from dotenv import load_dotenv
-from .base import *  # noqa
+from .base import *  # noqa: F401, F403
 
-# Load environment variables from .env.dev file for local dev
-env_path = Path(BASE_DIR) / '.env.dev'
+# Load local .env file if present (never required to run dev/tests)
+env_path = BASE_DIR / ".env"
 if env_path.exists():
     load_dotenv(dotenv_path=env_path)
-    print(f"Loaded environment variables from {env_path}")
-else:
-    print(f"Warning: {env_path} not found. Set up .env.dev with 'python -m invoke setup-dev-env'")
 
-# SECURITY WARNING: don't run with debug turned on in prod!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
-# Override secret key for dev
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-dev-key-for-local-dev-only')
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-dev-key-for-local-development-only",
+)
 
-# Database - Use SQLite for dev
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# Use PostgreSQL locally if DB_NAME is configured (e.g., via Docker Compose),
+# otherwise fall back to SQLite for zero-config local dev and unit tests.
+if os.environ.get("DB_NAME"):
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("DB_NAME"),
+            "USER": os.environ.get("DB_USER", "laszershow"),
+            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
+            "HOST": os.environ.get("DB_HOST", "localhost"),
+            "PORT": os.environ.get("DB_PORT", "5432"),
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
-# Static files
-STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
-
-# Media files
-MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-
-# Turn off security features in dev
+# Disable HTTPS-only security settings in local dev
 SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False

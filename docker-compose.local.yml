@@ -1,0 +1,14 @@
+# Local override for testing the full Docker + Postgres + Caddy stack over HTTP:
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+services:
+  web:
+    build: .
+    image: laszershow:local
+    environment:
+      SECURE_SSL_REDIRECT: "false"
+
+  caddy:
+    environment:
+      SITE_ADDRESS: ":80"
+    ports:
+      - "8080:80"

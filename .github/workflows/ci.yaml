@@ -3,10 +3,25 @@ name: Continuous Integration
 on:
   pull_request:
     branches: [ main ]
+    types: [ opened, synchronize, reopened, edited ]
   workflow_dispatch:
 
 jobs:
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate PR title follows Conventional Commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: python3 scripts/compute_next_version.py validate "${PR_TITLE}"
+
   test:
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
 
     env:

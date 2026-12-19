@@ -1,0 +1,184 @@
+# laszershow.com
+
+[![Continuous Integration](https://github.com/laszershow/laszershow.com/actions/workflows/ci.yaml/badge.svg)](https://github.com/laszershow/laszershow.com/actions/workflows/ci.yaml)
+[![Deploy laszershow.com](https://github.com/laszershow/laszershow.com/actions/workflows/merge_into_main.yaml/badge.svg)](https://github.com/laszershow/laszershow.com/actions/workflows/merge_into_main.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+
+Source code and infrastructure for **[laszershow.com](https://laszershow.com)** — a personal portfolio, engineering sandbox, and QA blog built with **Django**, **Docker Compose**, **PostgreSQL**, **Caddy**, **AWS Lightsail**, **S3 + CloudFront**, and **GitHub Actions**.
+
+Engineered to run **24/7 on AWS for ~$7/month** with automated HTTPS, CI/CD deployments, and a persistent PostgreSQL database that survives every container redeploy.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User(["Visitor Browser"])
+    CF["AWS CloudFront + S3\n(Static Assets / Always Free)"]
+
+    subgraph Lightsail["AWS Lightsail Instance ($7/mo · 1 GB RAM)"]
+        Caddy["Caddy 2\n(Auto Let's Encrypt HTTPS)"]
+        Web["Django 4.2 + Gunicorn\n(Python 3.11 Slim)"]
+        DB[("PostgreSQL 16\n(Persistent Volume)")]
+    end
+
+    subgraph GitHub["GitHub"]
+        GHA["GitHub Actions\n(CI + Deploy)"]
+        GHCR["GitHub Container Registry\n(ghcr.io · Free)"]
+    end
+
+    User -->|HTTPS| Caddy
+    User -->|Static CSS/JS/SVG| CF
+    Caddy --> Web
+    Web --> DB
+
+    GHA -->|Build & Push Image| GHCR
+    GHA -->|aws s3 sync + Invalidate| CF
+    GHA -->|SSH + docker compose up & migrate| Lightsail
+    GHCR -->|Pull Image| Web
+```
+
+### Stack & Monthly Cost
+
+| Layer | Technology | Approx. Cost |
+|---|---|---:|
+| **Compute & Reverse Proxy** | 1 × AWS Lightsail Linux Instance (Ubuntu, 1 GB RAM, 2 vCPU, 40 GB SSD) + Caddy 2 (auto Let's Encrypt TLS) | **$7.00/mo** |
+| **Application** | Django 4.2 + Gunicorn in a multi-stage `python:3.11-slim` Docker container (non-root) | $0.00/mo |
+| **Database** | PostgreSQL 16 in Docker Compose backed by a persistent named volume (`postgres_data`) | $0.00/mo |
+| **Static Assets & CDN** | AWS S3 + CloudFront (Always Free tier: 1 TB transfer / 10M requests; AWS Shield Standard included) | ~$0.00/mo |
+| **DNS** | AWS Lightsail DNS Zone (included free with Lightsail) | $0.00/mo |
+| **Container Registry & CI/CD** | GitHub Actions + GitHub Container Registry (`ghcr.io`) + GitHub Secrets | $0.00/mo |
+| **Total** | | **~$7.00/mo** |
+
+---
+
+## Project Structure
+
+```text
+.
+├── .github/workflows/
+│   ├── ci.yaml                  # PR checks: task check, Django checks, tests, Docker build
+│   └── merge_into_main.yaml     # Main deploy: test -> GHCR push -> S3/CDN sync -> Lightsail SSH
+├── home/                        # Landing page app
+├── projects/                    # Projects showcase app
+├── qa_blog/                     # QA blog app (models, admin, views, tests)
+├── laszershow/                  # Core Django project
+│   ├── settings/
+│   │   ├── base.py              # Shared Django settings & logging
+│   │   ├── dev.py               # Local dev settings (SQLite fallback or local Postgres)
+│   │   └── prod.py              # Production security, PostgreSQL, and S3/CloudFront CDN
+│   ├── static/laszershow/       # CSS, JS, and SVG/PNG assets
+│   ├── templates/laszershow/    # Base layout template (banner, sticky navbar, footer)
+│   ├── templatetags/navbar.py   # Navigation link template tag
+│   └── views.py                 # Container /health/ endpoint
+├── scripts/
+│   ├── check_tasks.py           # Pre-commit & CI validator for Invoke task registration
+│   └── setup_lightsail.sh       # One-time Ubuntu bootstrap (Docker, 1 GB swap, UFW firewall)
+├── Caddyfile                    # Automatic HTTPS reverse proxy config
+├── Dockerfile                   # Multi-stage Python 3.11 production image
+├── docker-compose.yml           # Production stack (db, web, caddy + persistent volumes)
+├── docker-compose.local.yml     # Local HTTP override for testing Docker Compose on :8080
+├── tasks.py                     # Invoke CLI shortcuts for dev, Docker, and CDN tasks
+└── requirements.txt             # Pinned Python dependencies
+```
+
+---
+
+## Local Development
+
+### Option 1: Quick Start (SQLite, no Docker needed)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+python manage.py migrate
+python manage.py test
+python manage.py runserver
+```
+
+### Option 2: Full Docker Stack Locally (Django + PostgreSQL + Caddy)
+
+```bash
+cp .env.example .env
+# Edit .env: set DJANGO_SECRET_KEY and DB_PASSWORD (leave CDN_DOMAIN blank for local static files)
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+```
+
+The site will be available at `http://localhost:8080`.
+
+### Invoke Task Shortcuts
+
+```bash
+inv local.run         # Run local dev server
+inv local.test        # Run Django checks & test suite
+inv local.migrations  # Make and apply migrations
+inv local.init        # Copy .env.example -> .env
+inv docker.build      # Build production Docker image locally
+inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
+inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)
+inv cdn.sync          # Manually collectstatic, upload to S3, and invalidate CloudFront
+inv cdn.verify        # Verify S3 bucket and CloudFront connectivity
+```
+
+---
+
+## Git & Release Workflow
+
+This repository follows **GitHub Flow + Semantic Version Tags**:
+
+1. **`main` always reflects production** (protected by CI checks).
+2. Create a short-lived branch off `main` for every change (`feat/...`, `fix/...`, `chore/...`).
+3. Open a Pull Request to `main` — `ci.yaml` runs task checks, Django system/migration checks, unit tests, and a Docker build check.
+4. **Squash & Merge** (with GitHub's *Automatically delete head branches* enabled). Merging to `main` automatically deploys to AWS Lightsail.
+5. Tag notable releases on `main` (`v1.0.0`, `v1.0.1`, `v1.1.0`):
+   ```bash
+   git checkout main && git pull --ff-only
+   git tag -a v1.1.0 -m "Short release summary"
+   git push origin v1.1.0
+   ```
+
+---
+
+## Production Setup (One-Time on AWS Lightsail)
+
+1. **Provision a Lightsail Instance:**
+   - **OS Only → Ubuntu 24.04 LTS**, Plan: **$7/mo (1 GB RAM, 2 vCPU, 40 GB SSD)**.
+   - Attach a **Lightsail Static IP** (free while attached) and open TCP ports **22**, **80**, and **443** under **Networking**.
+   - Point `A` records for `laszershow.com` and `www.laszershow.com` to the Static IP in **Lightsail → Domains & DNS**.
+
+2. **Bootstrap the Instance:**
+   ```bash
+   chmod 400 /path/to/lightsail.pem
+   scp -i /path/to/lightsail.pem scripts/setup_lightsail.sh ubuntu@<STATIC_IP>:~
+   ssh -i /path/to/lightsail.pem ubuntu@<STATIC_IP> "bash ~/setup_lightsail.sh"
+   ```
+
+3. **Configure GitHub Secrets (`Settings → Secrets and variables → Actions`):**
+
+   | Secret | Required | Description |
+   |---|---|---|
+   | `LIGHTSAIL_HOST` | Yes | Lightsail Static IP address |
+   | `LIGHTSAIL_USER` | Optional | SSH username (defaults to `ubuntu`) |
+   | `LIGHTSAIL_SSH_KEY` | Yes | Private SSH key (`.pem`) for the Lightsail instance |
+   | `DJANGO_SECRET_KEY` | Yes | Long random production Django secret key |
+   | `DB_PASSWORD` | Yes | Strong alphanumeric password for PostgreSQL |
+   | `DB_NAME` | Optional | Database name (defaults to `laszershow`) |
+   | `DB_USER` | Optional | Database user (defaults to `laszershow`) |
+   | `ALLOWED_HOSTS` | Optional | Extra comma-separated hosts (e.g., Static IP) |
+   | `CDN_DOMAIN` | For CDN | CloudFront distribution domain |
+   | `CDN_DISTRIBUTION_ID` | For CDN | CloudFront distribution ID for cache invalidation |
+   | `S3_STORAGE_BUCKET` | For CDN | S3 bucket name for static files |
+   | `S3_REGION` | Optional | AWS region (defaults to `us-west-2`) |
+   | `S3_USER_ACCESS_KEY` | For CDN | IAM access key with S3 sync + CloudFront invalidation permissions |
+   | `S3_USER_SECRET` | For CDN | IAM secret key for the CDN user |
+
+4. **Deploy:** Merge to `main` (or trigger **Actions → Deploy laszershow.com → Run workflow**).
+
+---
+
+## License
+
+MIT — see [LICENSE.txt](LICENSE.txt).

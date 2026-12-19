@@ -1,0 +1,25 @@
+# Core Django
+Django==4.2.9
+django-cors-headers==3.14.0
+django-storages==1.14.0
+django-taggit==6.1.0
+
+# Production Server & Database
+gunicorn==21.2.0
+psycopg2-binary==2.9.9
+
+# AWS SDK (S3/CloudFront static asset delivery)
+boto3>=1.26,<2.0
+botocore>=1.29,<2.0
+
+# Environment & Task Automation
+python-dotenv==1.0.0
+invoke==2.2.0
+
+# Testing & Development
+beautifulsoup4==4.11.1
+coverage==7.3.2
+pre-commit==2.20.0
+pytest==7.2.0
+pytest-cov==4.1.0
+pytest-django==4.5.2

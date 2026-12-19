@@ -74,7 +74,9 @@ flowchart LR
 │   └── views.py                 # Container /health/ endpoint
 ├── scripts/
 │   ├── check_tasks.py           # Pre-commit & CI validator for Invoke task registration
+│   ├── compute_next_version.py  # Conventional Commit validator & SemVer bump calculator
 │   └── setup_lightsail.sh       # One-time Ubuntu bootstrap (Docker, 1 GB swap, UFW firewall)
+├── CONTRIBUTING.md              # Contributor setup, PR conventions, and auto-release rules
 ├── Caddyfile                    # Automatic HTTPS reverse proxy config
 ├── Dockerfile                   # Multi-stage Python 3.11 production image
 ├── docker-compose.yml           # Production stack (db, web, caddy + persistent volumes)
@@ -125,20 +127,20 @@ inv cdn.verify        # Verify S3 bucket and CloudFront connectivity
 
 ---
 
-## Git & Release Workflow
+## Git & Automatic Release Workflow
 
-This repository follows **GitHub Flow + Semantic Version Tags**:
+This repository uses **GitHub Flow + Conventional Commits + Automatic SemVer Releases**:
 
 1. **`main` always reflects production** (protected by CI checks).
-2. Create a short-lived branch off `main` for every change (`feat/...`, `fix/...`, `chore/...`).
-3. Open a Pull Request to `main` — `ci.yaml` runs task checks, Django system/migration checks, unit tests, and a Docker build check.
-4. **Squash & Merge** (with GitHub's *Automatically delete head branches* enabled). Merging to `main` automatically deploys to AWS Lightsail.
-5. Tag notable releases on `main` (`v1.0.0`, `v1.0.1`, `v1.1.0`):
-   ```bash
-   git checkout main && git pull --ff-only
-   git tag -a v1.1.0 -m "Short release summary"
-   git push origin v1.1.0
-   ```
+2. Branch off `main` for every change (`feat/...`, `fix/...`, `docs/...`, `chore/...`).
+3. Open a Pull Request to `main` with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
+   - `ci.yaml` validates the PR title, runs Django checks/migrations/tests, and verifies the Docker image builds.
+4. **Squash & Merge** (with *Default commit message: Pull request title* and *Automatically delete head branches* enabled).
+5. Merging to `main` runs `merge_into_main.yaml`:
+   - Runs tests → builds & pushes image to `ghcr.io` → syncs static assets to S3 & invalidates CloudFront → deploys to AWS Lightsail & runs migrations.
+   - After deploy succeeds, automatically bumps the SemVer tag (`feat:` → minor, `fix:`/`perf:`/`refactor:` → patch, `!` / `BREAKING CHANGE:` → major; `docs:`/`chore:`/`ci:` skip tagging) and publishes a **GitHub Release** with auto-generated release notes.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
 
 ---
 

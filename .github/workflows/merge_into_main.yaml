@@ -103,7 +103,7 @@ jobs:
 
           aws s3 sync ./staticfiles_export "s3://${S3_STORAGE_BUCKET}/static/" \
             --delete \
-            --cache-control "max-age=86400"
+            --cache-control "public, max-age=0, s-maxage=86400, must-revalidate"
 
           if [ -n "${CDN_DISTRIBUTION_ID}" ]; then
             aws cloudfront create-invalidation \
@@ -120,7 +120,6 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APP_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
           DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
-          ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
           DB_NAME: ${{ secrets.DB_NAME || 'laszershow' }}
           DB_USER: ${{ secrets.DB_USER || 'laszershow' }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
@@ -145,7 +144,6 @@ jobs:
           ssh ${SSH_OPTS} "${REMOTE}" "umask 077 && cat > /opt/laszershow/.env" <<EOF
           APP_IMAGE=${APP_IMAGE}
           DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
-          ALLOWED_HOSTS=${ALLOWED_HOSTS}
           DB_NAME=${DB_NAME}
           DB_USER=${DB_USER}
           DB_PASSWORD=${DB_PASSWORD}

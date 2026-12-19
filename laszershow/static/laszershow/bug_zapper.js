@@ -676,6 +676,9 @@
   });
 
   window.addEventListener('resize', resizeCanvas);
+  if (typeof window.ResizeObserver === 'function' && canvas.parentElement) {
+    new window.ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  }
   updateHud();
   resizeCanvas();
 })();

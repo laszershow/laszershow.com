@@ -79,7 +79,9 @@ if not IS_DOCKER_BUILD and CDN_DOMAIN and S3_STORAGE_BUCKET:
     AWS_STORAGE_BUCKET_NAME = S3_STORAGE_BUCKET
     AWS_S3_REGION_NAME = os.environ.get("S3_REGION", "us-west-2")
     AWS_S3_CUSTOM_DOMAIN = CDN_DOMAIN
-    AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "max-age=86400"}
+    AWS_S3_OBJECT_PARAMETERS = {
+        "CacheControl": "public, max-age=0, s-maxage=86400, must-revalidate"
+    }
     AWS_QUERYSTRING_AUTH = False
     # CloudFront OAC buckets disable object ACLs; set S3_DEFAULT_ACL only if required
     AWS_DEFAULT_ACL = os.environ.get("S3_DEFAULT_ACL") or None

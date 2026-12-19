@@ -39,3 +39,12 @@ class BaseTemplateTests(TestCase):
         soup = self.get_soup()
         footer = soup.find('footer')
         self.assertIsNotNone(footer, "Footer not found in the page")
+
+    def test_title_exists(self):
+        if not self.url_path:
+            self.skipTest("url_path not defined")
+
+        soup = self.get_soup()
+        title = soup.find('title')
+        self.assertIsNotNone(title, "Page <title> tag missing")
+        self.assertIn("laszershow.com", title.text)

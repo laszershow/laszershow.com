@@ -15,6 +15,26 @@ Designed for **low-cost 24/7 uptime (~$7/month)** with a persistent database tha
 - **Secrets ($0/mo):** GitHub Actions Secrets (no AWS Secrets Manager)
 - **CI/CD:** GitHub Actions runs tests on pull requests and automatically builds, syncs static files to S3, invalidates CloudFront, deploys via SSH, and runs Django migrations on push to `main`.
 
+## Git Workflow (Keeping the Repo Tidy)
+
+This repo uses **GitHub Flow + Semantic Version Tags**:
+
+1. **`main` is always production** — never push untested changes straight to `main`.
+2. **Branch off `main` for every task:**
+   ```bash
+   git checkout main && git pull --ff-only
+   git checkout -b feat/my-feature   # or fix/..., chore/...
+   ```
+3. **Open a Pull Request → `main`:** The `Continuous Integration` workflow runs Django checks, migrations check, unit tests, and a Docker build check before you merge.
+4. **Squash & Merge** (with GitHub's *Automatically delete head branches* enabled under **Settings → General → Pull Requests**). Merging triggers `Deploy laszershow.com` automatically.
+5. **Tag releases on `main`** when shipping meaningful milestones:
+   ```bash
+   git checkout main && git pull --ff-only
+   git tag -a v1.0.1 -m "Fix UI layout and navbar bugs"
+   git push origin v1.0.1
+   ```
+   *(Tip: Enable a GitHub Branch Protection rule on `main` requiring the `Continuous Integration / test` check to pass — that gives you the same safeguard as `develop` without maintaining an extra branch.)*
+
 ## Local Development
 
 ### Quick Start (SQLite, no Docker required)

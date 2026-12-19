@@ -1,7 +1,5 @@
-
 @import url('https://fonts.googleapis.com/css?family=Roboto&display=swap');
 @import url('https://fonts.googleapis.com/css?family=Dancing+Script');
-
 
 /* Global Styles */
 * {
@@ -10,15 +8,26 @@
     box-sizing: border-box;
 }
 
-html, body {
+html {
     background-color: black;
-    height: 100%;
+    min-height: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: black;
+    min-height: 100vh;
     margin: 0;
-    font-size: 2vw;
+    font-size: clamp(16px, 1.5vw, 22px);
     display: flex;
     flex-direction: column;
-    scroll-snap-type: y proximity;
     overflow-x: hidden;
+}
+
+.page-main {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Footer Styles */
@@ -26,31 +35,35 @@ html, body {
     background-color: var(--color-black-transparent);
     padding: 1rem 0;
     text-align: center;
-    font-size: 1vmax;
+    font-size: clamp(0.85rem, 1vmax, 1.1rem);
     font-weight: 500;
     color: white;
-    text-shadow: 0 0 .25vw black;
-    position: relative;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    text-shadow: 0 0 0.25vw black;
+    flex-shrink: 0;
 }
 
 .img-footer {
-    width: 1vmax;
-    height: 1vmax;
-    margin-right: 0.5vw;
+    width: clamp(14px, 1vmax, 20px);
+    height: clamp(14px, 1vmax, 20px);
+    margin-left: 0.25rem;
     vertical-align: middle;
     filter: drop-shadow(0 0 0.5vmax var(--color-white-transparent));
 }
 
 a {
     color: var(--color-pink) !important;
-    text-shadow: 0 0 .25vw black;
+    text-shadow: 0 0 0.25vw black;
 }
 
+a:hover {
+    color: var(--color-cyan) !important;
+}
 
 /* Header and Content Styles */
+.site-banner {
+    width: 100%;
+}
+
 .img-header {
     display: block;
     width: 100%;
@@ -62,52 +75,51 @@ a {
 }
 
 .parallax {
-    height: 100%;
     background-attachment: fixed;
     background-position: center;
     background-repeat: repeat;
     background-size: cover;
     margin: 0;
-    scroll-snap-align: start;
 }
 
 .header-content {
-    height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: flex-start;
+    padding: 1rem 5vmax 3rem;
+}
+
+.header-title {
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    margin-bottom: 0.5rem;
+    text-shadow: 0 0 0.5rem black;
 }
 
 .content {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
-    scroll-snap-type: y mandatory;
-    margin-top: 100vh;
-    padding: 5vmax;
+    padding: 2rem 5vmax 4rem;
+    gap: 4rem;
 }
 
 .content-block {
     border-top: 0.5vh solid;
     border-image: linear-gradient(to right, var(--color-pink), var(--color-red), var(--color-yellow)) 30% stretch;
-    margin-bottom: 5vmax;
 }
 
 .content-container {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: 100%;
-    padding: 5vmax;
+    padding: clamp(1.5rem, 5vmax, 4rem);
 }
 
 .content-header {
     display: inline-flex;
-    flex-grow: 1;
-    font-size: 5vmax;
+    font-size: clamp(1.75rem, 4.5vmax, 4rem);
     font-weight: 600;
+    margin-bottom: 1.25rem;
     text-shadow: 0 0 3.5vmin var(--color-white-more-transparent);
     background-image: linear-gradient(120deg, var(--color-pink), var(--color-red), var(--color-yellow));
     background-clip: text;
@@ -119,33 +131,33 @@ a {
 }
 
 .content-container > p {
-    display: inline-flex;
-    text-align: center;
-    flex-grow: 1;
-    font-size: 2.5vmax;
+    font-size: clamp(1rem, 2.2vmax, 1.85rem);
+    line-height: 1.6;
 }
 
 .content-container > ul {
     display: flex;
     flex-direction: column;
-    flex-grow: 1;
+    gap: 0.5rem;
     list-style-type: disc;
+    padding-left: 1.5rem;
 }
 
 .content-container > ul > li {
     display: list-item;
-    flex-grow: 1;
     text-align: left;
-    font-size: 2.5vmax;
+    font-size: clamp(1rem, 2.2vmax, 1.85rem);
+    line-height: 1.5;
 }
 
 /* Navbar Styles */
 #navbar {
     justify-content: flex-end;
+    z-index: 1020;
 }
 
 #navbar * {
-    font-size: 2.5vmax;
+    font-size: clamp(1.1rem, 2vmax, 1.75rem);
     white-space: nowrap;
     opacity: 1;
     font-weight: 500;
@@ -158,33 +170,34 @@ a {
 }
 
 .nav-item > div {
-    color: var(--color-red) !important;
-    font-weight: bold;
     background: var(--color-black-transparent);
     width: fit-content;
+    padding: 0 0.4rem;
 }
 
-.active, a.nav-link:focus {
-    color: var(--color-blue) !important;
+a.nav-link.active,
+a.nav-link:focus {
+    color: var(--color-cyan) !important;
     font-weight: bold;
-    text-shadow: 0 0 .5vw black, 0 0 .25vw black;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-shadow: 0 0 0.5vw black, 0 0 0.25vw black;
 }
 
 a.nav-link:hover {
-    color: var(--color-green) !important;
-    text-shadow: 0 0 .25vw white, 0 0 .25vw black;
+    color: var(--color-lime) !important;
+    text-shadow: 0 0 0.25vw black, 0 0 0.5vw black;
 }
 
 button.navbar-toggler {
     background-color: var(--color-black-transparent);
-    padding: .5vmax;
-    border: .25vmax solid transparent;
-    border-image: linear-gradient(to right, var(--color-pink), var(--color-red), var(--color-yellow)) 30% stretch;
-    border-radius: 5vmax;
+    padding: 0.45rem 0.65rem;
+    border: 2px solid var(--color-pink);
+    border-radius: 0.5rem;
 }
 
 .toggler {
-    transition: all .3s linear;
+    transition: transform 0.3s linear;
 }
 
 .toggler.open {
@@ -193,16 +206,18 @@ button.navbar-toggler {
 
 /* Typewriter Animation */
 .typewriter-container {
-    height: 100vh;
+    min-height: 55vh;
+    width: 100%;
     display: flex;
     align-items: flex-start;
     justify-content: flex-start;
 }
 
 .typewriter {
-    height: 100%;
-    font-size: 15vmin;
-    line-height: 90%;
+    font-size: clamp(2.5rem, 12vmin, 7rem);
+    line-height: 1.05;
+    margin: 0;
+    text-shadow: 0 0 0.75rem black;
 }
 
 .typewriter > span {
@@ -213,7 +228,7 @@ button.navbar-toggler {
     content: '|';
     font-size: inherit;
     animation: blink 1s linear infinite alternate;
-    color: var(--color-yelllow);
+    color: var(--color-yellow);
 }
 
 @keyframes blink {

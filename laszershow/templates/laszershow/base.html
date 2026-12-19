@@ -3,14 +3,13 @@
 
 {% nav_links as nav_links %}
 
-
 <!DOCTYPE html>
-
-<html>
+<html lang="en">
 	<head>
-		<meta charset='utf-8'>
-		<meta name='viewport' content='width=device-width, initial-scale=1, shrink-to-fit=no'>
-		<base href='/'>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+		<title>{% block title %}laszershow.com{% endblock title %}</title>
+		<base href="/">
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
 		<link rel="stylesheet" href="{% static 'laszershow/colors.css' %}">
@@ -23,7 +22,7 @@
 			.transparent {
 				background-image: url("{% static 'laszershow/assets/bg_images/base.png' %}");
 			}
-			
+
 			.pink {
 				background-image: url("{% static 'laszershow/assets/bg_images/indigo.png' %}");
 			}
@@ -37,49 +36,54 @@
 			}
 
 			.navbar-toggler-icon {
-				background-image: url("{% static 'laszershow/assets/icons/hamburger.svg' %}") !important
+				background-image: url("{% static 'laszershow/assets/icons/hamburger.svg' %}") !important;
 			}
-
 		</style>
 	</head>
-	<body>
-		<div class="shadow-lg parallax transparent">
-			<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}">
-			<nav id='navbar' class="navbar sticky-top navbar-expand-lg navbar-dark">
-				<div class="container">
-					<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-						<span class="navbar-toggler-icon toggler"></span>
-					</button>
-					<div class="collapse navbar-collapse" id="navbarSupportedContent">
-						<ul class="navbar-nav mr-auto">
-							{% for link in nav_links %}
-								<li class="nav-item">
-									<div style="background:#000000d9">
-										{% if request.path == link.url %}
-											<a class="nav-link active" href="{{ link.url }}">{{ link.name }}</a>
-										{% else %}
-											<a class="nav-link" href="{{ link.url }}">{{ link.name }}</a>
-										{% endif %}
-									</div>
-								</li>
-							{% endfor %}
-						</ul>
-					</div>
+	<body class="parallax transparent">
+		<header class="site-banner">
+			<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner">
+		</header>
+
+		<nav id="navbar" class="navbar sticky-top navbar-expand-lg navbar-dark">
+			<div class="container">
+				<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+					<span class="navbar-toggler-icon toggler"></span>
+				</button>
+				<div class="collapse navbar-collapse" id="navbarSupportedContent">
+					<ul class="navbar-nav ml-auto">
+						{% for link in nav_links %}
+							<li class="nav-item">
+								<div>
+									{% if request.path == link.url %}
+										<a class="nav-link active" aria-current="page" href="{{ link.url }}">{{ link.name }}</a>
+									{% else %}
+										<a class="nav-link" href="{{ link.url }}">{{ link.name }}</a>
+									{% endif %}
+								</div>
+							</li>
+						{% endfor %}
+					</ul>
 				</div>
-			</nav>
-			<div class="header-content" style="height:100%">
+			</div>
+		</nav>
+
+		<main class="page-main">
+			<section class="header-content">
 				{% block header_content %}
 				{% endblock header_content %}
-			</div>
-		</div>
-		{% block page_content %}
-		{% endblock page_content %}
+			</section>
+
+			{% block page_content %}
+			{% endblock page_content %}
+		</main>
+
 		<footer class="footer">
 			<div class="container">
-				<a href="https://laszershow.com">laszershow.com</a> © 2025 by Laszlo Fodor is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0 </a>
-				<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" class="img-footer">
-				<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" class="img-footer">
-				<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="" class="img-footer">
+				<a href="https://laszershow.com">laszershow.com</a> &copy; {% now "Y" %} by Laszlo Fodor is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+				<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC" class="img-footer">
+				<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY" class="img-footer">
+				<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="SA" class="img-footer">
 			</div>
 		</footer>
 	</body>

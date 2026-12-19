@@ -17,6 +17,8 @@
     --color-blue: #0000ff;
     --color-indigo: #4b0082;
     --color-violet: #8000ff;
-    /* Extras*/
+    /* High-contrast neon accents */
     --color-pink: #ff00cc;
+    --color-cyan: #00e5ff;
+    --color-lime: #39ff14;
 }

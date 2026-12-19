@@ -1,35 +1,79 @@
 {% extends "laszershow/base.html" %}
+{% load static %}
 
 {% block title %}laszershow.com | Home{% endblock title %}
 
 {% block header_content %}
 <h1 class="header-title">laszershow.com</h1>
-<div class="typewriter-container">
-	<h1 class="typewriter">
-		making<br>stuff<br>for<br>
+<div class="typewriter-container typewriter-compact">
+	<h2 class="typewriter">
+		making stuff for<br>
 		<span class="txt-rotate" data-period="2000" data-rotate='["things...", "fun.", "internet?", "games.", "nerds!"]'></span>
-	</h1>
+	</h2>
 </div>
 {% endblock header_content %}
 
 {% block page_content %}
 <div class="content">
-	<div class="shadow-lg parallax pink content-block content-container">
-		<h1 class="content-header">about this site:</h1>
-		<p>this site is a working portfolio, as well as a testing ground for 'new' concepts.
-		most of the tech used to make this site is open-source and/or freeware. the only real costs come from the hosting, and even that is pretty cheap.
-		for more information, check out the <a href="{% url 'projects' %}">projects</a> page.</p>
-	</div>
-	<div class="shadow-lg parallax red content-block content-container">
-		<h1 class="content-header">notes on the creator:</h1>
+	<section class="shadow-lg parallax pink content-block content-container game-section" aria-label="Bug Zapper mini-game">
+		<h2 class="content-header">bug zapper:</h2>
+		<p class="game-intro">
+			excuse the dust — the new home page is still cooking. in the meantime, help squash a few bugs before they ship to prod.
+			tap or click anywhere on the grid to fire the laser.
+		</p>
+
+		<div class="game-hud" aria-live="polite">
+			<div class="hud-stat">
+				<span class="hud-label">score</span>
+				<span id="bz-score" class="hud-value">0</span>
+			</div>
+			<div class="hud-stat">
+				<span class="hud-label">best</span>
+				<span id="bz-best" class="hud-value">0</span>
+			</div>
+			<div class="hud-stat">
+				<span class="hud-label">streak</span>
+				<span id="bz-streak" class="hud-value">x1</span>
+			</div>
+			<div class="hud-stat">
+				<span class="hud-label">prod health</span>
+				<span id="bz-lives" class="hud-value" aria-label="3 of 3 remaining">3 / 3</span>
+			</div>
+			<button id="bz-toggle-btn" type="button" class="neon-btn neon-btn-sm">pause</button>
+		</div>
+
+		<div class="game-stage">
+			<canvas id="bug-zapper-canvas" width="760" height="440" role="img" aria-label="Bug Zapper laser arcade game canvas"></canvas>
+			<div id="bz-overlay" class="game-overlay">
+				<h3 id="bz-overlay-title" class="game-overlay-title">ready to test in prod?</h3>
+				<p id="bz-overlay-msg" class="game-overlay-msg">
+					zap bugs before they cross the prod line. distinct shapes for color-blind friendly play:
+				</p>
+				<ul class="game-legend">
+					<li><span class="legend-shape legend-circle" aria-hidden="true"></span> standard bug (1 hit · 10 pts)</li>
+					<li><span class="legend-shape legend-diamond" aria-hidden="true"></span> flaky bug (zig-zags · 20 pts)</li>
+					<li><span class="legend-shape legend-hex" aria-hidden="true"></span> P0 blocker (2 hits · 35 pts)</li>
+				</ul>
+				<button id="bz-start-btn" type="button" class="neon-btn">start zapping</button>
+			</div>
+		</div>
+	</section>
+
+	<section class="shadow-lg parallax red content-block content-container">
+		<h2 class="content-header">what's coming:</h2>
+		<p>
+			this site just got a fresh coat of infrastructure (docker, postgres, aws lightsail, and cloudfront) and is actively under construction.
+			more real content is on the way — including deep dives on builds, qa write-ups, and eventually user accounts &amp; comments.
+		</p>
 		<ul>
-			<li>just a regular person that enjoys learning new things</li>
-			<li>over a decade in software/games QA</li>
-			<li>likes to think in the abstract</li>
-			<li>like, really color-blind</li>
-			<li>no formal education in coding/scripting</li>
-			<li>good 'ole fashion trial and error</li>
+			<li>curious about the site or the guy behind it? head over to the <a href="{% url 'about' %}">about</a> page</li>
+			<li>want to see what's being built? keep an eye on <a href="{% url 'projects' %}">projects</a></li>
+			<li>here for testing war stories? check back on the <a href="{% url 'qa_blog' %}">qa_blog</a></li>
 		</ul>
-	</div>
+	</section>
 </div>
 {% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/bug_zapper.js' %}" defer></script>
+{% endblock extra_scripts %}

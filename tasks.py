@@ -182,7 +182,7 @@ def sync_cdn(c):
                 s3_key,
                 ExtraArgs={
                     "ContentType": _guess_content_type(local_path),
-                    "CacheControl": "max-age=86400",
+                    "CacheControl": "public, max-age=0, s-maxage=86400, must-revalidate",
                 },
             )
             print(f"Uploaded: {s3_key}")

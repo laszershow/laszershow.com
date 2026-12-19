@@ -169,7 +169,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
    | `DB_PASSWORD` | Yes | Strong alphanumeric password for PostgreSQL |
    | `DB_NAME` | Optional | Database name (defaults to `laszershow`) |
    | `DB_USER` | Optional | Database user (defaults to `laszershow`) |
-   | `ALLOWED_HOSTS` | Optional | Extra comma-separated hosts (e.g., Static IP) |
    | `CDN_DOMAIN` | For CDN | CloudFront distribution domain |
    | `CDN_DISTRIBUTION_ID` | For CDN | CloudFront distribution ID for cache invalidation |
    | `S3_STORAGE_BUCKET` | For CDN | S3 bucket name for static files |

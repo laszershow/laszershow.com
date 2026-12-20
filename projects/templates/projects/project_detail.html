@@ -1,0 +1,167 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | {{ project.title }}{% endblock title %}
+
+{% block header_content %}
+<a href="{% url 'projects' %}" class="back-link">&larr; back to projects</a>
+<div class="project-detail-hero">
+	<h1 class="header-title project-detail-title">{{ project.title }}</h1>
+	<div class="project-badges">
+		{% if project.is_featured %}
+			<span class="status-badge badge-featured">featured</span>
+		{% endif %}
+		<span class="status-badge badge-{{ project.status }}">{{ project.get_status_display|lower }}</span>
+	</div>
+</div>
+<p class="project-detail-tagline">{{ project.tagline }}</p>
+
+<div class="project-actions project-hero-actions">
+	{% if project.live_url %}
+		<a href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer" class="neon-btn neon-btn-sm">live site &#8599;</a>
+	{% endif %}
+	{% if project.repo_url %}
+		<a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" class="neon-link-btn">source code &#8599;</a>
+	{% endif %}
+	{% for link in project.extra_links.all %}
+		<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer" class="neon-link-btn">{{ link.label }} &#8599;</a>
+	{% endfor %}
+</div>
+
+{% if project.technologies.all %}
+<div class="tech-pill-list project-hero-tech" aria-label="Technologies used">
+	{% for tech in project.technologies.all %}
+		<a href="{% url 'projects' %}?tech={{ tech.slug }}" class="tech-pill tech-pill-sm">{{ tech.name }}</a>
+	{% endfor %}
+</div>
+{% endif %}
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	{% if project.goal_items %}
+	<section class="shadow-lg parallax pink content-block content-container">
+		<h2 class="content-header">goals:</h2>
+		<ul>
+			{% for item in project.goal_items %}
+				<li>{{ item }}</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+
+	{% if project.architecture_items %}
+	<section class="shadow-lg parallax red content-block content-container">
+		<h2 class="content-header">how it's built:</h2>
+		<ul>
+			{% for item in project.architecture_items %}
+				<li>{{ item }}</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+
+	{% if project.screenshots.all %}
+	<section class="shadow-lg parallax pink content-block content-container">
+		<h2 class="content-header">screenshots:</h2>
+		<div class="screenshot-grid">
+			{% for shot in project.screenshots.all %}
+				{% if shot.src %}
+				<figure class="screenshot-card">
+					<button
+						type="button"
+						class="screenshot-trigger"
+						data-lightbox-src="{{ shot.src }}"
+						data-lightbox-title="{{ shot.title }}"
+						data-lightbox-caption="{{ shot.caption }}"
+						aria-label="Enlarge screenshot: {{ shot.title }}"
+					>
+						<img src="{{ shot.src }}" alt="{{ shot.title }}" loading="lazy">
+					</button>
+					<figcaption>
+						<strong>{{ shot.title }}</strong>
+						{% if shot.caption %}<span>{{ shot.caption }}</span>{% endif %}
+					</figcaption>
+				</figure>
+				{% endif %}
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% if project.learning_items %}
+	<section class="shadow-lg parallax red content-block content-container">
+		<h2 class="content-header">learnings:</h2>
+		<ul>
+			{% for item in project.learning_items %}
+				<li>{{ item }}</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+
+	{% if project.updates.all %}
+	<section class="shadow-lg parallax pink content-block content-container">
+		<h2 class="content-header">recent changes &amp; notes:</h2>
+		<ol class="devlog-timeline">
+			{% for update in project.updates.all %}
+			<li class="devlog-entry">
+				<div class="devlog-meta">
+					<time datetime="{{ update.date|date:'Y-m-d' }}">{{ update.date|date:"M j, Y" }}</time>
+					{% if update.version %}
+						<span class="devlog-version">{{ update.version }}</span>
+					{% endif %}
+				</div>
+				<h3 class="devlog-title">{{ update.title }}</h3>
+				{% if update.notes %}
+					<p class="devlog-notes">{{ update.notes }}</p>
+				{% endif %}
+			</li>
+			{% endfor %}
+		</ol>
+	</section>
+	{% endif %}
+</div>
+
+<dialog id="screenshot-lightbox" class="screenshot-lightbox" aria-label="Enlarged screenshot">
+	<div class="lightbox-inner">
+		<button type="button" id="lightbox-close" class="neon-btn neon-btn-sm lightbox-close" aria-label="Close screenshot">&times; close</button>
+		<img id="lightbox-img" src="" alt="">
+		<p id="lightbox-caption" class="lightbox-caption"></p>
+	</div>
+</dialog>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+	var dialog = document.getElementById('screenshot-lightbox');
+	if (!dialog || typeof dialog.showModal !== 'function') {
+		return;
+	}
+	var imgEl = document.getElementById('lightbox-img');
+	var capEl = document.getElementById('lightbox-caption');
+	var closeBtn = document.getElementById('lightbox-close');
+
+	document.querySelectorAll('[data-lightbox-src]').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			imgEl.src = btn.getAttribute('data-lightbox-src');
+			imgEl.alt = btn.getAttribute('data-lightbox-title') || '';
+			var title = btn.getAttribute('data-lightbox-title') || '';
+			var caption = btn.getAttribute('data-lightbox-caption') || '';
+			capEl.textContent = caption ? title + ' — ' + caption : title;
+			dialog.showModal();
+		});
+	});
+
+	closeBtn.addEventListener('click', function () {
+		dialog.close();
+	});
+
+	dialog.addEventListener('click', function (evt) {
+		if (evt.target === dialog) {
+			dialog.close();
+		}
+	});
+})();
+</script>
+{% endblock extra_scripts %}

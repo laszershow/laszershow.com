@@ -3,13 +3,76 @@
 {% block title %}laszershow.com | Projects{% endblock title %}
 
 {% block header_content %}
-<div class="typewriter-container">
-	<h1 class="typewriter">
-		coming<br>
-		<span class="txt-rotate" data-period="2000" data-rotate='["soon...", "eventually.", "nowish??"]'></span>
-	</h1>
+<h1 class="header-title">projects</h1>
+<div class="typewriter-container typewriter-compact">
+	<h2 class="typewriter">
+		things i've built for<br>
+		<span class="txt-rotate" data-period="2000" data-rotate='["learning.", "fun.", "the web.", "qa &amp; automation."]'></span>
+	</h2>
 </div>
 {% endblock header_content %}
 
 {% block page_content %}
+<div class="content">
+	{% if technologies %}
+	<nav class="tech-filter-bar" aria-label="Filter projects by technology">
+		<span class="filter-label">filter by stack:</span>
+		<a href="{% url 'projects' %}" class="tech-pill {% if not active_tech %}is-active{% endif %}">all</a>
+		{% for tech in technologies %}
+			<a href="{% url 'projects' %}?tech={{ tech.slug }}" class="tech-pill {% if active_tech == tech.slug %}is-active{% endif %}">{{ tech.name }}</a>
+		{% endfor %}
+	</nav>
+	{% endif %}
+
+	{% if projects %}
+		{% for project in projects %}
+		<article class="shadow-lg parallax {% cycle 'pink' 'red' %} content-block content-container project-card">
+			<div class="project-card-header">
+				<h2 class="content-header project-title">
+					<a href="{{ project.get_absolute_url }}" class="project-title-link">{{ project.title }}</a>
+				</h2>
+				<div class="project-badges">
+					{% if project.is_featured %}
+						<span class="status-badge badge-featured">featured</span>
+					{% endif %}
+					<span class="status-badge badge-{{ project.status }}">{{ project.get_status_display|lower }}</span>
+				</div>
+			</div>
+
+			<p class="project-tagline">{{ project.tagline }}</p>
+
+			{% with first_shot=project.screenshots.first %}
+				{% if first_shot and first_shot.src %}
+				<a href="{{ project.get_absolute_url }}" class="project-thumb-link">
+					<img src="{{ first_shot.src }}" alt="{{ first_shot.title }}" class="project-thumb" loading="lazy">
+				</a>
+				{% endif %}
+			{% endwith %}
+
+			{% if project.technologies.all %}
+			<div class="tech-pill-list" aria-label="Technologies used">
+				{% for tech in project.technologies.all %}
+					<a href="{% url 'projects' %}?tech={{ tech.slug }}" class="tech-pill tech-pill-sm">{{ tech.name }}</a>
+				{% endfor %}
+			</div>
+			{% endif %}
+
+			<div class="project-actions">
+				<a href="{{ project.get_absolute_url }}" class="neon-btn neon-btn-sm">view details &rarr;</a>
+				{% if project.live_url %}
+					<a href="{{ project.live_url }}" target="_blank" rel="noopener noreferrer" class="neon-link-btn">live site &#8599;</a>
+				{% endif %}
+				{% if project.repo_url %}
+					<a href="{{ project.repo_url }}" target="_blank" rel="noopener noreferrer" class="neon-link-btn">source code &#8599;</a>
+				{% endif %}
+			</div>
+		</article>
+		{% endfor %}
+	{% else %}
+		<section class="shadow-lg parallax pink content-block content-container">
+			<h2 class="content-header">nothing matches that filter yet:</h2>
+			<p>no published projects use that tag right now — <a href="{% url 'projects' %}">show all projects</a>.</p>
+		</section>
+	{% endif %}
+</div>
 {% endblock page_content %}

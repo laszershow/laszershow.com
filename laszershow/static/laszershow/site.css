@@ -123,14 +123,6 @@ a:hover {
     filter: drop-shadow(0 0 1vmax var(--color-white-transparent));
 }
 
-.parallax {
-    background-attachment: fixed;
-    background-position: center;
-    background-repeat: repeat;
-    background-size: cover;
-    margin: 0;
-}
-
 .header-content {
     display: flex;
     flex-direction: column;
@@ -169,32 +161,44 @@ a:hover {
     gap: 3rem;
 }
 
+/* Tinted Glass Content Panes (hover over fixed base.png laser backdrop on desktop & mobile) */
 .content-block {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.25rem, 4vmax, 3.25rem);
     border-radius: 0.75rem;
     overflow: hidden;
     border: 2px solid rgba(255, 0, 204, 0.45);
+    background-color: var(--pane-bg, rgba(38, 0, 74, 0.54));
+    backdrop-filter: blur(6px) saturate(1.15);
+    -webkit-backdrop-filter: blur(6px) saturate(1.15);
     box-shadow:
         0 14px 36px rgba(0, 0, 0, 0.85),
-        0 0 22px rgba(255, 0, 204, 0.2),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        0 0 22px var(--pane-glow, rgba(255, 0, 204, 0.22)),
+        inset 0 0 48px var(--pane-inset, rgba(75, 0, 130, 0.28));
 }
 
-.content-block.pink {
-    box-shadow:
-        0 14px 36px rgba(0, 0, 0, 0.85),
-        0 0 22px rgba(255, 0, 204, 0.22),
-        inset 0 0 48px rgba(75, 0, 130, 0.28);
+.pane-indigo {
+    --pane-bg: rgba(38, 0, 74, 0.35);
+    --pane-glow: rgba(255, 0, 204, 0.22);
+    --pane-inset: rgba(75, 0, 130, 0.28);
 }
 
-.content-block.red {
-    box-shadow:
-        0 14px 36px rgba(0, 0, 0, 0.85),
-        0 0 22px rgba(255, 0, 40, 0.2),
-        inset 0 0 48px rgba(180, 0, 20, 0.24);
+.pane-red {
+    --pane-bg: rgba(82, 0, 12, 0.35);
+    --pane-glow: rgba(255, 0, 40, 0.22);
+    --pane-inset: rgba(180, 0, 20, 0.24);
 }
 
-/* Crisp 4-sided rounded rainbow frame around every parallax content card */
+.pane-yellow {
+    --pane-bg: rgba(76, 62, 0, 0.35);
+    --pane-glow: rgba(255, 255, 0, 0.18);
+    --pane-inset: rgba(180, 150, 0, 0.22);
+}
+
+/* Crisp 4-sided rounded rainbow frame around every content pane */
 .content-block::after {
     content: '';
     position: absolute;
@@ -208,13 +212,6 @@ a:hover {
     mask-composite: exclude;
     pointer-events: none;
     z-index: 2;
-}
-
-.content-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: clamp(1.25rem, 4vmax, 3.25rem);
 }
 
 .content-header {
@@ -235,13 +232,13 @@ a:hover {
     filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.9));
 }
 
-.content-container > p {
+.content-block > p {
     font-size: clamp(1rem, 1.8vmax, 1.45rem);
     line-height: 1.65;
     margin-bottom: 1rem;
 }
 
-.content-container > ul {
+.content-block > ul {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
@@ -250,7 +247,7 @@ a:hover {
     margin-bottom: 0;
 }
 
-.content-container > ul > li {
+.content-block > ul > li {
     display: list-item;
     text-align: left;
     font-size: clamp(1rem, 1.8vmax, 1.45rem);
@@ -318,15 +315,15 @@ button.navbar-toggler:focus-visible {
     border-radius: 50%;
 }
 
-.navbar-toggler-icon.toggler {
-    width: 44px;
-    height: 51px;
-    background-size: 100% 100%;
+.toggler {
+    display: block;
+    width: 52px;
+    height: 52px;
     transition: transform 0.3s ease;
 }
 
 .toggler.open {
-    transform: rotate(180deg);
+    transform: rotate(-90deg);
 }
 
 /* Typewriter Animation */
@@ -932,27 +929,37 @@ a.neon-btn:focus-visible {
     color: rgba(255, 255, 255, 0.9);
 }
 
-/* Mobile & Touch: true translucent tinted panes hovering over the fixed base.png laser backdrop */
-@media (max-width: 768px), (hover: none) {
-    .content-block.parallax {
-        background-image: none !important;
-        background-attachment: scroll;
-        backdrop-filter: blur(1.5px);
-        -webkit-backdrop-filter: blur(1.5px);
-    }
+/* QA Blog */
+.blog-meta {
+    font-size: 0.9rem !important;
+    color: var(--color-light-gray);
+    margin: 0.25rem 0 0.75rem !important;
+}
 
-    .content-block.pink {
-        background-color: rgba(38, 0, 74, 0.72);
-    }
+.blog-hero-meta {
+    text-shadow: 0 0 0.5rem black;
+}
 
-    .content-block.red {
-        background-color: rgba(82, 0, 12, 0.68);
-    }
+.blog-body p {
+    font-size: clamp(1rem, 1.6vmax, 1.25rem);
+    line-height: 1.75;
+    margin-bottom: 1.15rem;
+}
+
+.blog-body p:last-child {
+    margin-bottom: 0;
+}
+
+a.status-badge {
+    text-decoration: none;
+}
+
+a.status-badge:hover {
+    text-decoration: underline;
 }
 
 /* Mobile Optimizations */
 @media (max-width: 768px) {
-
     .img-header {
         padding: 6px;
     }
@@ -966,7 +973,7 @@ a.neon-btn:focus-visible {
         gap: 1.75rem;
     }
 
-    .content-container {
+    .content-block {
         padding: 1.25rem 1rem;
     }
 

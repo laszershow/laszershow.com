@@ -15,7 +15,7 @@
 
 {% block page_content %}
 <div class="content">
-	<section class="shadow-lg parallax pink content-block content-container game-section" aria-label="Bug Zapper mini-game">
+	<section class="content-block pane-indigo game-section" aria-label="Bug Zapper mini-game">
 		<h2 class="content-header">bug zapper:</h2>
 		<p class="game-intro">
 			excuse the dust — the new home page is still cooking. in the meantime, help squash a few bugs before they ship to prod.
@@ -59,14 +59,14 @@
 		</div>
 	</section>
 
-	<section class="shadow-lg parallax red content-block content-container">
+	<section class="content-block pane-red">
 		<h2 class="content-header">what's coming:</h2>
 		<p>
 			this site just got a fresh coat of infrastructure (docker, postgres, aws lightsail, and cloudfront) and is actively under construction.
 			more real content is on the way — including deep dives on builds, qa write-ups, and eventually user accounts &amp; comments.
 		</p>
 		<ul>
-			<li>curious about the site or the guy behind it? head over to the <a href="{% url 'about' %}">about</a> page</li>
+			<li>curious about the site or the person behind it? head over to the <a href="{% url 'about' %}">about</a> page</li>
 			<li>want to see what's being built? keep an eye on <a href="{% url 'projects' %}">projects</a></li>
 			<li>here for testing war stories? check back on the <a href="{% url 'qa_blog' %}">qa_blog</a></li>
 		</ul>

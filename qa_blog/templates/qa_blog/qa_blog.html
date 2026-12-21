@@ -3,13 +3,77 @@
 {% block title %}laszershow.com | QA Blog{% endblock title %}
 
 {% block header_content %}
-<div class="typewriter-container">
-	<h1 class="typewriter">
-		coming<br>
-		<span class="txt-rotate" data-period="2000" data-rotate='["soon...", "eventually.", "nowish??"]'></span>
-	</h1>
+<h1 class="header-title">qa_blog</h1>
+<div class="typewriter-container typewriter-compact">
+	<h2 class="typewriter">
+		notes on<br>
+		<span class="txt-rotate" data-period="2000" data-rotate='["breaking things.", "test strategy.", "automation.", "edge cases."]'></span>
+	</h2>
 </div>
 {% endblock header_content %}
 
 {% block page_content %}
+<div class="content">
+	{% if categories %}
+	<nav class="tech-filter-bar" aria-label="Filter blog posts by category">
+		<span class="filter-label">filter by topic:</span>
+		<a href="{% url 'qa_blog' %}" class="tech-pill {% if not active_category and not active_tag %}is-active{% endif %}">all</a>
+		{% for cat in categories %}
+			<a href="{% url 'qa_blog' %}?category={{ cat.slug }}" class="tech-pill {% if active_category == cat.slug %}is-active{% endif %}">{{ cat.title }}</a>
+		{% endfor %}
+		{% if active_tag %}
+			<span class="tech-pill is-active">#{{ active_tag }}</span>
+		{% endif %}
+	</nav>
+	{% endif %}
+
+	{% if entries %}
+		{% for entry in entries %}
+		<article class="content-block {% cycle 'pane-indigo' 'pane-red' %} blog-card">
+			<div class="project-card-header">
+				<h2 class="content-header project-title">
+					<a href="{{ entry.get_absolute_url }}" class="project-title-link">{{ entry.title }}</a>
+				</h2>
+				<div class="project-badges">
+					<a href="{{ entry.category.get_absolute_url }}" class="status-badge badge-in_progress">{{ entry.category.title|lower }}</a>
+				</div>
+			</div>
+
+			<p class="blog-meta">
+				<time datetime="{{ entry.posted|date:'Y-m-d' }}">{{ entry.posted|date:"M j, Y" }}</time>
+			</p>
+
+			<p>{{ entry.excerpt }}</p>
+
+			{% if entry.tags.all %}
+			<div class="tech-pill-list" aria-label="Post tags">
+				{% for tag in entry.tags.all %}
+					<a href="{% url 'qa_blog' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
+				{% endfor %}
+			</div>
+			{% endif %}
+
+			<div class="project-actions">
+				<a href="{{ entry.get_absolute_url }}" class="neon-btn neon-btn-sm">read post &rarr;</a>
+			</div>
+		</article>
+		{% endfor %}
+	{% elif active_category or active_tag %}
+		<section class="content-block pane-indigo">
+			<h2 class="content-header">nothing matches that filter yet:</h2>
+			<p>no published posts match that filter right now — <a href="{% url 'qa_blog' %}">show all posts</a>.</p>
+		</section>
+	{% else %}
+		<section class="content-block pane-indigo">
+			<h2 class="content-header">first posts brewing:</h2>
+			<p>
+				the blog engine is wired up and ready to go — first write-ups on qa workflows,
+				test automation, and breaking software in creative ways are coming soon.
+			</p>
+			<p>
+				in the meantime, check out the <a href="{% url 'projects' %}">projects</a> page or squash a few bugs on the <a href="{% url 'home' %}">home</a> page.
+			</p>
+		</section>
+	{% endif %}
+</div>
 {% endblock page_content %}

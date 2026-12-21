@@ -1,0 +1,37 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | {{ entry.title }}{% endblock title %}
+
+{% block header_content %}
+<a href="{% url 'qa_blog' %}" class="back-link">&larr; back to qa_blog</a>
+<div class="project-detail-hero">
+	<h1 class="header-title project-detail-title">{{ entry.title }}</h1>
+	<div class="project-badges">
+		<a href="{{ entry.category.get_absolute_url }}" class="status-badge badge-in_progress">{{ entry.category.title|lower }}</a>
+	</div>
+</div>
+<p class="blog-meta blog-hero-meta">
+	posted <time datetime="{{ entry.posted|date:'Y-m-d' }}">{{ entry.posted|date:"M j, Y" }}</time>
+</p>
+
+{% if entry.tags.all %}
+<div class="tech-pill-list project-hero-tech" aria-label="Post tags">
+	{% for tag in entry.tags.all %}
+		<a href="{% url 'qa_blog' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
+	{% endfor %}
+</div>
+{% endif %}
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<article class="content-block pane-indigo blog-body">
+		{{ entry.body|linebreaks }}
+	</article>
+
+	<section class="content-block pane-red blog-comments-placeholder">
+		<h2 class="content-header">discussion:</h2>
+		<p>user accounts and comments are on the roadmap — check back soon to chime in or debate edge cases.</p>
+	</section>
+</div>
+{% endblock page_content %}

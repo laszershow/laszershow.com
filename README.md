@@ -57,19 +57,22 @@ flowchart LR
 
 ```text
 .
-├── .github/workflows/
-│   ├── ci.yaml                  # PR checks: task check, Django checks, tests, Docker build
-│   └── merge_into_main.yaml     # Main deploy: test -> GHCR push -> S3/CDN sync -> Lightsail SSH
-├── home/                        # Landing page app
-├── projects/                    # Projects showcase app
-├── qa_blog/                     # QA blog app (models, admin, views, tests)
+├── .github/
+│   ├── ISSUE_TEMPLATE/          # Bug report & feature request templates
+│   ├── PULL_REQUEST_TEMPLATE.md # PR summary & Conventional Commit checklist
+│   └── workflows/
+│       ├── ci.yaml              # PR checks: PR title, task check, Django checks, tests, Docker build
+│       └── merge_into_main.yaml # Main deploy: test -> GHCR -> S3/CDN -> Lightsail SSH -> SemVer release
+├── home/                        # Home page (with Bug Zapper canvas mini-game) & About page
+├── projects/                    # Database-backed projects showcase (stack filter, screenshots, devlog)
+├── qa_blog/                     # QA blog (drafts, categories, tags, detail view)
 ├── laszershow/                  # Core Django project
 │   ├── settings/
 │   │   ├── base.py              # Shared Django settings & logging
 │   │   ├── dev.py               # Local dev settings (SQLite fallback or local Postgres)
 │   │   └── prod.py              # Production security, PostgreSQL, and S3/CloudFront CDN
-│   ├── static/laszershow/       # CSS, JS, and SVG/PNG assets
-│   ├── templates/laszershow/    # Base layout template (banner, sticky navbar, footer)
+│   ├── static/laszershow/       # CSS glass panes, Bug Zapper game JS, and banner/backdrop assets
+│   ├── templates/laszershow/    # Base layout (banner, inline SVG menu, sticky navbar, footer)
 │   ├── templatetags/navbar.py   # Navigation link template tag
 │   └── views.py                 # Container /health/ endpoint
 ├── scripts/
@@ -77,6 +80,7 @@ flowchart LR
 │   ├── compute_next_version.py  # Conventional Commit validator & SemVer bump calculator
 │   └── setup_lightsail.sh       # One-time Ubuntu bootstrap (Docker, 1 GB swap, UFW firewall)
 ├── CONTRIBUTING.md              # Contributor setup, PR conventions, and auto-release rules
+├── SECURITY.md                  # Private vulnerability reporting policy
 ├── Caddyfile                    # Automatic HTTPS reverse proxy config
 ├── Dockerfile                   # Multi-stage Python 3.11 production image
 ├── docker-compose.yml           # Production stack (db, web, caddy + persistent volumes)

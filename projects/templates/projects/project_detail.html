@@ -39,7 +39,7 @@
 {% block page_content %}
 <div class="content">
 	{% if project.goal_items %}
-	<section class="shadow-lg parallax pink content-block content-container">
+	<section class="content-block pane-indigo">
 		<h2 class="content-header">goals:</h2>
 		<ul>
 			{% for item in project.goal_items %}
@@ -50,7 +50,7 @@
 	{% endif %}
 
 	{% if project.architecture_items %}
-	<section class="shadow-lg parallax red content-block content-container">
+	<section class="content-block pane-red">
 		<h2 class="content-header">how it's built:</h2>
 		<ul>
 			{% for item in project.architecture_items %}
@@ -61,7 +61,7 @@
 	{% endif %}
 
 	{% if project.screenshots.all %}
-	<section class="shadow-lg parallax pink content-block content-container">
+	<section class="content-block pane-indigo">
 		<h2 class="content-header">screenshots:</h2>
 		<div class="screenshot-grid">
 			{% for shot in project.screenshots.all %}
@@ -89,7 +89,7 @@
 	{% endif %}
 
 	{% if project.learning_items %}
-	<section class="shadow-lg parallax red content-block content-container">
+	<section class="content-block pane-red">
 		<h2 class="content-header">learnings:</h2>
 		<ul>
 			{% for item in project.learning_items %}
@@ -100,7 +100,7 @@
 	{% endif %}
 
 	{% if project.updates.all %}
-	<section class="shadow-lg parallax pink content-block content-container">
+	<section class="content-block pane-indigo">
 		<h2 class="content-header">recent changes &amp; notes:</h2>
 		<ol class="devlog-timeline">
 			{% for update in project.updates.all %}

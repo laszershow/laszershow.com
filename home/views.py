@@ -1,14 +1,96 @@
-"""Views for the home app."""
+"""Views for the home app (landing page, updates feed, and about page)."""
 import logging
+from urllib.parse import urlencode
+
+from django.core.paginator import Paginator
+from django.http import JsonResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from home.models import SiteUpdate
 
 logger = logging.getLogger(__name__)
 
+FEED_PAGE_SIZE = 6
+
+
+def _build_page_url(base_url: str, page: int) -> str:
+    """Build a paginated feed URL."""
+    if page and int(page) > 1:
+        return f"{base_url}?{urlencode({'page': int(page)})}"
+    return base_url
+
+
+def _get_feed_context(request) -> dict:
+    """Query and paginate published SiteUpdate entries for the home feed."""
+    updates_qs = SiteUpdate.objects.filter(
+        is_published=True,
+        published_at__lte=timezone.now(),
+    )
+
+    paginator = Paginator(updates_qs, FEED_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    home_url = reverse("home")
+    api_url = reverse("home_feed_items")
+
+    next_page_url = ""
+    next_feed_api_url = ""
+    if page_obj.has_next():
+        next_page = page_obj.next_page_number()
+        next_page_url = _build_page_url(home_url, next_page) + "#whats-new"
+        next_feed_api_url = _build_page_url(api_url, next_page)
+
+    prev_page_url = ""
+    if page_obj.has_previous():
+        prev_page = page_obj.previous_page_number()
+        prev_page_url = _build_page_url(home_url, prev_page) + "#whats-new"
+
+    remaining_count = max(0, paginator.count - page_obj.end_index()) if paginator.count else 0
+
+    return {
+        "feed_page": page_obj,
+        "feed_total_count": paginator.count,
+        "feed_remaining_count": remaining_count,
+        "next_page_url": next_page_url,
+        "prev_page_url": prev_page_url,
+        "next_feed_api_url": next_feed_api_url,
+    }
+
 
 def home(request):
-    """Render the site landing page."""
-    logger.info("Home page accessed")
-    return render(request, "home/home.html")
+    """Render the site landing page with Bug Zapper and the paginated updates feed."""
+    context = _get_feed_context(request)
+    logger.info("Home page accessed (page=%s)", context["feed_page"].number)
+    return render(request, "home/home.html", context)
+
+
+def feed_items(request):
+    """Return a JSON payload with the rendered HTML fragment for the requested feed page."""
+    context = _get_feed_context(request)
+    page_obj = context["feed_page"]
+    html = render_to_string(
+        "home/partials/feed_items.html",
+        {"updates": page_obj},
+        request=request,
+    )
+    logger.info("Feed page fragment fetched (page=%s)", page_obj.number)
+    return JsonResponse(
+        {
+            "html": html,
+            "page": page_obj.number,
+            "total_pages": page_obj.paginator.num_pages,
+            "total_count": context["feed_total_count"],
+            "shown_count": page_obj.end_index() if context["feed_total_count"] else 0,
+            "remaining_count": context["feed_remaining_count"],
+            "has_next": page_obj.has_next(),
+            "next_page": page_obj.next_page_number() if page_obj.has_next() else None,
+            "next_page_url": context["next_page_url"],
+            "next_api_url": context["next_feed_api_url"],
+        }
+    )
 
 
 def about(request):

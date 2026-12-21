@@ -27,6 +27,8 @@ class ProjectsListTests(BaseTemplateTests):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "laszershow.com")
         self.assertContains(response, "/projects/laszershow-com/")
+        self.assertContains(response, "laszercade")
+        self.assertContains(response, "/projects/laszercade/")
 
     def test_filter_by_technology(self):
         response = self.client.get(reverse("projects") + "?tech=django")

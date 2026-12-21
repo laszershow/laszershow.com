@@ -59,21 +59,55 @@
 		</div>
 	</section>
 
-	<section class="content-block pane-red">
-		<h2 class="content-header">what's coming:</h2>
-		<p>
-			this site just got a fresh coat of infrastructure (docker, postgres, aws lightsail, and cloudfront) and is actively under construction.
-			more real content is on the way — including deep dives on builds, qa write-ups, and eventually user accounts &amp; comments.
+	<section id="whats-new" class="content-block pane-red feed-section" aria-label="Latest site updates">
+		<h2 class="content-header">what's new:</h2>
+		<p class="feed-intro">
+			fresh <a href="{% url 'qa_blog' %}">qa_blog</a> posts, <a href="{% url 'projects' %}">projects</a>, games, and notable site updates —
+			or head over to <a href="{% url 'about' %}">about</a> for the story behind the site.
 		</p>
-		<ul>
-			<li>curious about the site or the person behind it? head over to the <a href="{% url 'about' %}">about</a> page</li>
-			<li>want to see what's being built? keep an eye on <a href="{% url 'projects' %}">projects</a></li>
-			<li>here for testing war stories? check back on the <a href="{% url 'qa_blog' %}">qa_blog</a></li>
-		</ul>
+
+		{% if feed_page %}
+		<div id="feed-list" class="feed-list">
+			{% include "home/partials/feed_items.html" with updates=feed_page %}
+		</div>
+
+		<div id="feed-pagination" class="feed-pagination">
+			<p id="feed-status" class="feed-status" aria-live="polite">
+				{% if feed_page.number > 1 %}
+					showing {{ feed_page.start_index }}–{{ feed_page.end_index }} of {{ feed_total_count }} update{{ feed_total_count|pluralize }}
+				{% else %}
+					showing {{ feed_page.end_index }} of {{ feed_total_count }} update{{ feed_total_count|pluralize }}
+				{% endif %}
+			</p>
+			<div class="feed-pagination-actions">
+				{% if prev_page_url %}
+					<a href="{{ prev_page_url }}" class="neon-link-btn">&larr; newer updates</a>
+				{% endif %}
+				{% if next_page_url %}
+					<a
+						id="feed-load-more"
+						href="{{ next_page_url }}"
+						data-feed-api="{{ next_feed_api_url }}"
+						class="neon-btn neon-btn-sm"
+					>
+						load more ({{ feed_remaining_count }} more)
+					</a>
+				{% endif %}
+			</div>
+		</div>
+		{% else %}
+		<div class="feed-empty">
+			<p>
+				the site feed is wired up and ready for new dispatches — check back soon for new blog write-ups,
+				projects, games, and future photo galleries.
+			</p>
+		</div>
+		{% endif %}
 	</section>
 </div>
 {% endblock page_content %}
 
 {% block extra_scripts %}
 <script src="{% static 'laszershow/bug_zapper.js' %}" defer></script>
+<script src="{% static 'laszershow/feed.js' %}" defer></script>
 {% endblock extra_scripts %}

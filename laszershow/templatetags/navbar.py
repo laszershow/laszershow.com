@@ -3,13 +3,23 @@ from django import template
 
 register = template.Library()
 
+NAV_ITEMS = [
+    {"name": "home", "url": "/"},
+    {"name": "laszer//cade", "url": "/laszercade/"},
+    {"name": "projects", "url": "/projects/"},
+    {"name": "qa_blog", "url": "/qa_blog/"},
+    {"name": "about", "url": "/about/"},
+]
 
-@register.simple_tag
-def nav_links():
-    """Return top-level navigation links for the site navbar."""
-    return [
-        {"name": "home", "url": "/"},
-        {"name": "about", "url": "/about/"},
-        {"name": "projects", "url": "/projects/"},
-        {"name": "qa_blog", "url": "/qa_blog/"},
-    ]
+
+@register.simple_tag(takes_context=True)
+def nav_links(context):
+    """Return top-level navigation links with active state for the current path."""
+    request = context.get("request")
+    current_path = request.path if request else ""
+    links = []
+    for item in NAV_ITEMS:
+        url = item["url"]
+        is_active = current_path == url or (url != "/" and current_path.startswith(url))
+        links.append({**item, "active": is_active})
+    return links

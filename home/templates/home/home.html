@@ -18,45 +18,11 @@
 	<section class="content-block pane-indigo game-section" aria-label="Bug Zapper mini-game">
 		<h2 class="content-header">bug zapper:</h2>
 		<p class="game-intro">
-			excuse the dust — the new home page is still cooking. in the meantime, help squash a few bugs before they ship to prod.
-			tap or click anywhere on the grid to fire the laser.
+			help squash a few bugs before they ship to prod — tap or click anywhere on the grid to fire the laser.
+			you can also play it on its own cabinet inside <a href="{% url 'arcade' %}">laszer//cade</a>.
 		</p>
 
-		<div class="game-hud" aria-live="polite">
-			<div class="hud-stat">
-				<span class="hud-label">score</span>
-				<span id="bz-score" class="hud-value">0</span>
-			</div>
-			<div class="hud-stat">
-				<span class="hud-label">best</span>
-				<span id="bz-best" class="hud-value">0</span>
-			</div>
-			<div class="hud-stat">
-				<span class="hud-label">streak</span>
-				<span id="bz-streak" class="hud-value">x1</span>
-			</div>
-			<div class="hud-stat">
-				<span class="hud-label">prod health</span>
-				<span id="bz-lives" class="hud-value" aria-label="3 of 3 remaining">3 / 3</span>
-			</div>
-			<button id="bz-toggle-btn" type="button" class="neon-btn neon-btn-sm">pause</button>
-		</div>
-
-		<div class="game-stage">
-			<canvas id="bug-zapper-canvas" width="760" height="440" role="img" aria-label="Bug Zapper laser arcade game canvas"></canvas>
-			<div id="bz-overlay" class="game-overlay">
-				<h3 id="bz-overlay-title" class="game-overlay-title">ready to defend prod?</h3>
-				<p id="bz-overlay-msg" class="game-overlay-msg">
-					zap bugs before they cross the prod line. distinct shapes for color-blind friendly play:
-				</p>
-				<ul class="game-legend">
-					<li><span class="legend-shape legend-circle" aria-hidden="true"></span> standard bug (1 hit · 10 pts)</li>
-					<li><span class="legend-shape legend-diamond" aria-hidden="true"></span> flaky bug (zig-zags · 20 pts)</li>
-					<li><span class="legend-shape legend-hex" aria-hidden="true"></span> P0 blocker (2 hits · 35 pts)</li>
-				</ul>
-				<button id="bz-start-btn" type="button" class="neon-btn">start zapping</button>
-			</div>
-		</div>
+		{% include "arcade/partials/bug_zapper.html" %}
 	</section>
 
 	<section id="whats-new" class="content-block pane-red feed-section" aria-label="Latest site updates">

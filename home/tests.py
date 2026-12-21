@@ -52,13 +52,14 @@ class HomeTests(BaseTemplateTests):
         page1 = self.client.get(reverse("home"))
         self.assertEqual(page1.status_code, 200)
         self.assertContains(page1, "what's new:")
+        self.assertContains(page1, "opened laszer//cade")
         self.assertContains(page1, "qa_blog engine is live")
-        self.assertContains(page1, "first mini-game: bug zapper!")
         self.assertContains(page1, 'id="feed-load-more"')
 
         page2 = self.client.get(reverse("home_feed_items") + "?page=2")
         self.assertEqual(page2.status_code, 200)
         payload = page2.json()
+        self.assertIn("first mini-game: bug zapper!", payload["html"])
         self.assertIn("laszershow.com v1.0.0 relaunch", payload["html"])
         self.assertFalse(payload["has_next"])
 

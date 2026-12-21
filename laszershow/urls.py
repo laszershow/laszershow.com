@@ -9,6 +9,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("home.urls")),
     path("analytics/", include("analytics.urls")),
+    path("laszercade/", include("arcade.urls")),
     path("projects/", include("projects.urls")),
     path("qa_blog/", include("qa_blog.urls")),
     path("health/", health_check, name="health_check"),

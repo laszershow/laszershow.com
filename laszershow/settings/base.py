@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "laszershow",
     "home",
     "analytics",
+    "arcade",
     "projects",
     "qa_blog",
 ]

@@ -1,0 +1,97 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | laszer//cade{% endblock title %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=1">
+{% endblock extra_head %}
+
+{% block header_content %}
+<h1 class="header-title arcade-title">laszer<span class="arcade-slash">//</span>cade</h1>
+<div class="typewriter-container typewriter-compact">
+	<h2 class="typewriter">
+		free play —<br>
+		<span class="txt-rotate" data-period="2000" data-rotate='["insert coin.", "zap bugs.", "chase high scores.", "no quarters required."]'></span>
+	</h2>
+</div>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-indigo arcade-lobby-banner" aria-label="laszer//cade overview">
+		<div class="arcade-marquee-bar">
+			<span class="arcade-led" aria-hidden="true"></span>
+			<span class="arcade-mono">ARCADE FLOOR // {{ playable_count }} CABINET{{ playable_count|pluralize|upper }} ONLINE</span>
+			<span class="arcade-mono arcade-marquee-credit">FREE PLAY</span>
+		</div>
+		<p class="arcade-lobby-copy">
+			welcome to <strong>laszer//cade</strong> — a growing collection of bite-sized browser games and interactive experiments.
+			every cabinet is built for desktop &amp; mobile play with color-blind friendly visuals.
+			curious how it's built? check out the <a href="/projects/laszercade/">laszercade project page</a>.
+		</p>
+	</section>
+
+	<section class="arcade-grid" aria-label="Playable arcade cabinets">
+		{% for game in games %}
+		<article class="content-block {% cycle 'pane-red' 'pane-indigo' %} arcade-cabinet">
+			<div class="arcade-cabinet-scanlines" aria-hidden="true"></div>
+			<div class="arcade-cabinet-inner">
+				<div class="arcade-cabinet-top">
+					<span class="arcade-cabinet-slot arcade-mono">CABINET // {{ forloop.counter|stringformat:"02d" }}</span>
+					<div class="arcade-badges">
+						<span class="arcade-genre-chip arcade-mono">{{ game.genre|lower }}</span>
+						<span class="status-badge arcade-status-{{ game.status }}">{{ game.get_status_display|lower }}</span>
+					</div>
+				</div>
+
+				<h2 class="arcade-cabinet-title">
+					<a href="{{ game.get_absolute_url }}" class="project-title-link">{{ game.title }}</a>
+				</h2>
+
+				<p class="arcade-cabinet-tagline">{{ game.tagline }}</p>
+
+				{% if game.controls_hint %}
+				<p class="arcade-controls arcade-mono">
+					<span class="arcade-controls-label">controls:</span> {{ game.controls_hint }}
+				</p>
+				{% endif %}
+
+				<div class="arcade-cabinet-actions">
+					{% if game.is_playable %}
+						<a href="{{ game.get_absolute_url }}" class="neon-btn neon-btn-sm">play cabinet &rarr;</a>
+					{% else %}
+						<a href="{{ game.get_absolute_url }}" class="neon-link-btn">preview cabinet &rarr;</a>
+					{% endif %}
+				</div>
+			</div>
+		</article>
+		{% empty %}
+		<section class="content-block pane-red arcade-cabinet">
+			<div class="arcade-cabinet-inner">
+				<h2 class="arcade-cabinet-title">cabinets powering up</h2>
+				<p class="arcade-cabinet-tagline">no games are live on the floor just yet — check back soon.</p>
+			</div>
+		</section>
+		{% endfor %}
+
+		<article class="content-block pane-yellow arcade-cabinet arcade-cabinet-placeholder">
+			<div class="arcade-cabinet-scanlines" aria-hidden="true"></div>
+			<div class="arcade-cabinet-inner">
+				<div class="arcade-cabinet-top">
+					<span class="arcade-cabinet-slot arcade-mono">CABINET // NEXT</span>
+					<span class="status-badge arcade-status-coming_soon">in the workshop</span>
+				</div>
+				<h2 class="arcade-cabinet-title">more cabinets incoming</h2>
+				<p class="arcade-cabinet-tagline">
+					new mini-games and weird web experiments are on the workbench — testing new mechanics,
+					audio, and game loops as laszer//cade grows.
+				</p>
+				<div class="arcade-cabinet-actions">
+					<a href="/projects/laszercade/" class="neon-link-btn">follow the build &rarr;</a>
+				</div>
+			</div>
+		</article>
+	</section>
+</div>
+{% endblock page_content %}

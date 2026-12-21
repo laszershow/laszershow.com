@@ -1,0 +1,70 @@
+{% for update in updates %}
+	{% if update.is_major %}
+	<article class="feed-item feed-card-major{% if update.is_pinned %} is-pinned{% endif %}" data-significance="major" data-category="{{ update.category }}">
+		<div class="feed-card-top">
+			<div class="feed-badges">
+				{% if update.is_pinned %}
+					<span class="status-badge badge-featured">pinned</span>
+				{% endif %}
+				<span class="status-badge feed-badge-category feed-cat-{{ update.category }}">{{ update.get_category_display|lower }}</span>
+			</div>
+			<time class="feed-date" datetime="{{ update.published_at|date:'c' }}">{{ update.published_at|date:"M j, Y" }}</time>
+		</div>
+
+		<h3 class="feed-card-title">
+			{% if update.url %}
+				<a href="{{ update.url }}" class="project-title-link"{% if update.is_external_url %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ update.title }}</a>
+			{% else %}
+				{{ update.title }}
+			{% endif %}
+		</h3>
+
+		{% if update.image_src %}
+			{% if update.url %}
+				<a href="{{ update.url }}" class="feed-thumb-link"{% if update.is_external_url %} target="_blank" rel="noopener noreferrer"{% endif %}>
+					<img src="{{ update.image_src }}" alt="{{ update.title }}" class="feed-thumb" loading="lazy">
+				</a>
+			{% else %}
+				<div class="feed-thumb-link">
+					<img src="{{ update.image_src }}" alt="{{ update.title }}" class="feed-thumb" loading="lazy">
+				</div>
+			{% endif %}
+		{% endif %}
+
+		{% if update.summary %}
+			<p class="feed-summary">{{ update.summary }}</p>
+		{% endif %}
+
+		{% if update.url %}
+			<div class="feed-card-actions">
+				<a href="{{ update.url }}" class="neon-btn neon-btn-sm"{% if update.is_external_url %} target="_blank" rel="noopener noreferrer"{% endif %}>
+					{{ update.cta_label }}{% if update.is_external_url %} &#8599;{% else %} &rarr;{% endif %}
+				</a>
+			</div>
+		{% endif %}
+	</article>
+	{% else %}
+	<article class="feed-item feed-row-minor{% if update.is_pinned %} is-pinned{% endif %}" data-significance="minor" data-category="{{ update.category }}">
+		<span class="feed-minor-marker" aria-hidden="true"></span>
+		<div class="feed-minor-main">
+			<div class="feed-minor-header">
+				<time class="feed-date feed-date-minor" datetime="{{ update.published_at|date:'c' }}">{{ update.published_at|date:"M j, Y" }}</time>
+				{% if update.is_pinned %}
+					<span class="feed-minor-pill feed-minor-pinned">pinned</span>
+				{% endif %}
+				<span class="feed-minor-pill">{{ update.get_category_display|lower }}</span>
+				<span class="feed-minor-title">
+					{% if update.url %}
+						<a href="{{ update.url }}" class="feed-minor-link"{% if update.is_external_url %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ update.title }}{% if update.is_external_url %} &#8599;{% endif %}</a>
+					{% else %}
+						{{ update.title }}
+					{% endif %}
+				</span>
+			</div>
+			{% if update.summary %}
+				<p class="feed-minor-summary">{{ update.summary }}</p>
+			{% endif %}
+		</div>
+	</article>
+	{% endif %}
+{% endfor %}

@@ -1,6 +1,7 @@
 """Views for the projects showcase app."""
 import logging
 from django.shortcuts import get_object_or_404, render
+from analytics.models import DailyMetric
 from projects.models import Project, Technology
 
 logger = logging.getLogger(__name__)
@@ -48,4 +49,7 @@ def project_detail(request, slug):
         is_published=True,
     )
     logger.info("Viewing project detail: %s", project.title)
-    return render(request, "projects/project_detail.html", {"project": project})
+    context = {"project": project}
+    if project.slug == "laszershow-com":
+        context["site_stats"] = DailyMetric.get_public_summary(days=30)
+    return render(request, "projects/project_detail.html", context)

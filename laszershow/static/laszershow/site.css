@@ -1195,6 +1195,145 @@ a.status-badge:hover {
     line-height: 1.55;
 }
 
+/* Footer Legal Links */
+.footer-legal {
+    margin-top: 0.45rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88em;
+}
+
+/* Legal Pages (Privacy Policy & Terms of Use) */
+.legal-updated {
+    margin: 0.15rem 0 0;
+    font-size: 0.92rem;
+    color: var(--color-light-gray);
+    text-shadow: 0 0 0.5rem black;
+}
+
+.legal-block code {
+    color: var(--color-cyan);
+    background: rgba(0, 0, 0, 0.55);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+}
+
+/* Live Zero-PII Site Telemetry Card (Projects Detail) */
+.stats-section {
+    gap: 0.95rem;
+}
+
+.stats-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.stats-header .content-header {
+    margin-bottom: 0;
+}
+
+.stats-note {
+    margin: 0 !important;
+    font-size: clamp(0.92rem, 1.4vmax, 1.1rem) !important;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.stats-note code {
+    color: var(--color-cyan);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.85rem;
+}
+
+.stat-tile {
+    background: var(--color-black-transparent);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 0.5rem;
+    padding: 0.8rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.78rem;
+    color: var(--color-light-gray);
+    letter-spacing: 0.04em;
+}
+
+.stat-value {
+    font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+    font-weight: 900;
+    color: var(--color-cyan);
+}
+
+.stats-top-pages {
+    background: rgba(0, 0, 0, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.5rem;
+    padding: 0.85rem 1rem;
+}
+
+.stats-subheading {
+    margin: 0 0 0.55rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-yellow);
+}
+
+.stats-path-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.stats-path-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+}
+
+.stats-path-list code {
+    color: var(--color-white);
+}
+
+.stats-path-list span {
+    color: var(--color-cyan);
+    font-weight: 700;
+}
+
+/* Optional AdSense Slot Container (only rendered when enabled) */
+.ad-slot-wrapper {
+    background: var(--color-black-transparent);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.65rem;
+    padding: 0.75rem 1rem 1rem;
+    text-align: center;
+}
+
+.ad-slot-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-light-gray);
+    margin-bottom: 0.5rem;
+}
+
 /* Mobile Optimizations */
 @media (max-width: 768px) {
     .img-header {

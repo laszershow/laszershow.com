@@ -305,6 +305,9 @@
     state.popups = [];
     overlayEl.classList.add('is-hidden');
     updateHud();
+    if (typeof window.laszerTrack === 'function') {
+      window.laszerTrack('game_start', 'bug_zapper');
+    }
     state.lastFrame = performance.now();
     requestAnimationFrame(loop);
   }
@@ -313,6 +316,9 @@
     state.running = false;
     state.paused = false;
     updateHud();
+    if (typeof window.laszerTrack === 'function') {
+      window.laszerTrack('game_over', 'bug_zapper');
+    }
 
     var quip = GAME_OVER_QUIPS[Math.floor(Math.random() * GAME_OVER_QUIPS.length)];
     overlayTitleEl.textContent = 'deployment halted!';

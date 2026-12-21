@@ -97,3 +97,15 @@ def about(request):
     """Render the dedicated about page."""
     logger.info("About page accessed")
     return render(request, "home/about.html")
+
+
+def privacy(request):
+    """Render the site privacy policy page."""
+    logger.info("Privacy policy page accessed")
+    return render(request, "home/privacy.html")
+
+
+def terms(request):
+    """Render the site terms of use page."""
+    logger.info("Terms of use page accessed")
+    return render(request, "home/terms.html")

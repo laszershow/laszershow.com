@@ -12,7 +12,11 @@
 		<base href="/">
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
-		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=7">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=8">
+		{% if adsense.enabled %}
+		<meta name="google-adsense-account" content="{{ adsense.client_id }}">
+		<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense.client_id }}" crossorigin="anonymous"></script>
+		{% endif %}
 		<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
 		<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
@@ -72,12 +76,20 @@
 
 		<footer class="footer">
 			<div class="container">
-				<a href="https://laszershow.com">laszershow.com</a> &copy; {% now "Y" %} by Laszlo Fodor is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
-				<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC" class="img-footer">
-				<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY" class="img-footer">
-				<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="SA" class="img-footer">
+				<div class="footer-license">
+					<a href="https://laszershow.com">laszershow.com</a> &copy; {% now "Y" %} by Laszlo Fodor is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+					<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC" class="img-footer">
+					<img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY" class="img-footer">
+					<img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="SA" class="img-footer">
+				</div>
+				<nav class="footer-legal" aria-label="Legal links">
+					<a href="{% url 'privacy' %}">privacy policy</a>
+					<span aria-hidden="true">&middot;</span>
+					<a href="{% url 'terms' %}">terms of use</a>
+				</nav>
 			</div>
 		</footer>
+		<script src="{% static 'laszershow/analytics.js' %}" defer></script>
 		{% block extra_scripts %}{% endblock extra_scripts %}
 	</body>
 </html>

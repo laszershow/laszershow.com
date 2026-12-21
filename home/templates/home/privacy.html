@@ -1,0 +1,81 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | Privacy Policy{% endblock title %}
+
+{% block header_content %}
+<h1 class="header-title">privacy policy</h1>
+<p class="legal-updated">last updated: december 21, 2026</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-indigo legal-block">
+		<h2 class="content-header">1. overview &amp; zero-pii analytics</h2>
+		<p>
+			<strong>laszershow.com</strong> is a personal portfolio, qa blog, and experimental web sandbox.
+			we aim to collect as little data as possible.
+		</p>
+		<p>
+			to understand which pages and interactive features are actually used, this site runs a simple,
+			self-hosted daily counter that records only aggregate counts — specifically a date, a generic event
+			name (such as a page view, mini-game run, feed expansion, or outbound domain click), and a total count.
+		</p>
+		<ul>
+			<li>we do <strong>not</strong> store ip addresses, browser fingerprints, user agents, or cross-site tracking ids in our analytics database.</li>
+			<li>our first-party analytics do <strong>not</strong> set tracking cookies.</li>
+			<li>public aggregate totals are visible via <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a> and on the <a href="/projects/laszershow-com/">laszershow.com project page</a>.</li>
+		</ul>
+	</section>
+
+	<section class="content-block pane-red legal-block">
+		<h2 class="content-header">2. browser local storage</h2>
+		<p>
+			interactive mini-games (such as bug zapper) may save non-personal preferences or your personal best
+			score in your browser's <code>localStorage</code> (for example, <code>laszershow_bug_zapper_best</code>).
+			this value stays strictly on your device and is never transmitted to our servers. you can clear it at
+			any time through your browser settings.
+		</p>
+	</section>
+
+	<section class="content-block pane-indigo legal-block">
+		<h2 class="content-header">3. advertising &amp; third-party cookies (google adsense)</h2>
+		<p>
+			to help offset hosting costs, this site may display advertisements served by third-party ad networks,
+			including <strong>google adsense</strong>. when advertising is active:
+		</p>
+		<ul>
+			<li>third-party vendors, including google, may use cookies or similar technologies to serve ads based on a visitor's prior visits to this site or other websites.</li>
+			<li>google's use of advertising cookies enables it and its partners to serve ads to visitors based on their visits to this site and/or other sites on the internet.</li>
+			<li>you may opt out of personalized advertising at any time by visiting <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">google ads settings</a> or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.</li>
+			<li>you can learn more about how google uses information from sites that use its services at <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">google's advertising policies</a>.</li>
+			<li>where required (such as for visitors in the eea, uk, or switzerland), ad consent choices are presented through google's consent management tools before personalized ads are served.</li>
+		</ul>
+	</section>
+
+	<section class="content-block pane-red legal-block">
+		<h2 class="content-header">4. hosting, cdn &amp; external links</h2>
+		<p>
+			this site is hosted on aws lightsail behind caddy (https) with static assets delivered via aws s3
+			and cloudfront. standard, short-lived server and network access logs may be processed by our hosting
+			and cdn providers strictly to keep the site reliable and secure.
+		</p>
+		<p>
+			pages on laszershow.com link to external sites (such as github or documentation). we are not
+			responsible for the privacy practices or content of third-party websites.
+		</p>
+	</section>
+
+	<section class="content-block pane-indigo legal-block">
+		<h2 class="content-header">5. changes &amp; contact</h2>
+		<p>
+			we may update this policy as new features (such as games, photo galleries, or user accounts) are
+			added. changes take effect when posted on this page with an updated date above.
+		</p>
+		<p>
+			questions or privacy concerns? please open an issue or reach out via our
+			<a href="https://github.com/laszershow/laszershow.com" target="_blank" rel="noopener noreferrer">github repository</a>
+			(or <a href="https://github.com/laszershow/laszershow.com/issues" target="_blank" rel="noopener noreferrer">github issues</a>).
+		</p>
+	</section>
+</div>
+{% endblock page_content %}

@@ -99,6 +99,54 @@
 	</section>
 	{% endif %}
 
+	{% if site_stats %}
+	<section class="content-block pane-indigo stats-section" aria-label="Live zero-PII site telemetry">
+		<div class="stats-header">
+			<h2 class="content-header">live site stats (zero-pii):</h2>
+			<button
+				type="button"
+				id="stats-refresh-btn"
+				class="neon-btn neon-btn-sm"
+				data-summary-url="{% url 'analytics_summary' %}"
+			>
+				refresh
+			</button>
+		</div>
+		<p class="stats-note">
+			generic daily counters polled from <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a> —
+			no cookies, no ip addresses, and no user tracking.
+		</p>
+		<div class="stats-grid" aria-live="polite">
+			<div class="stat-tile">
+				<span class="stat-label">total pageviews</span>
+				<span id="stat-total-views" class="stat-value">{{ site_stats.total_pageviews }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">last {{ site_stats.window_days }} days</span>
+				<span id="stat-recent-views" class="stat-value">{{ site_stats.recent_pageviews }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">bug zapper runs</span>
+				<span id="stat-games-started" class="stat-value">{{ site_stats.games_started }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">feed load-mores</span>
+				<span id="stat-feed-loads" class="stat-value">{{ site_stats.feed_load_more }}</span>
+			</div>
+		</div>
+		{% if site_stats.top_pages %}
+		<div class="stats-top-pages">
+			<h3 class="stats-subheading">most visited paths:</h3>
+			<ul id="stat-top-pages" class="stats-path-list">
+				{% for page in site_stats.top_pages %}
+					<li><code>{{ page.path }}</code> <span>{{ page.views }}</span></li>
+				{% endfor %}
+			</ul>
+		</div>
+		{% endif %}
+	</section>
+	{% endif %}
+
 	{% if project.updates.all %}
 	<section class="content-block pane-indigo">
 		<h2 class="content-header">recent changes &amp; notes:</h2>
@@ -161,6 +209,56 @@
 		if (evt.target === dialog) {
 			dialog.close();
 		}
+	});
+})();
+
+(function () {
+	var refreshBtn = document.getElementById('stats-refresh-btn');
+	if (!refreshBtn || !window.fetch) {
+		return;
+	}
+	var summaryUrl = refreshBtn.getAttribute('data-summary-url');
+	var totalEl = document.getElementById('stat-total-views');
+	var recentEl = document.getElementById('stat-recent-views');
+	var gamesEl = document.getElementById('stat-games-started');
+	var feedEl = document.getElementById('stat-feed-loads');
+	var topPagesEl = document.getElementById('stat-top-pages');
+
+	refreshBtn.addEventListener('click', function () {
+		refreshBtn.disabled = true;
+		refreshBtn.textContent = 'polling...';
+		fetch(summaryUrl, { headers: { Accept: 'application/json' } })
+			.then(function (resp) {
+				if (!resp.ok) {
+					throw new Error('Summary fetch failed');
+				}
+				return resp.json();
+			})
+			.then(function (data) {
+				if (totalEl) totalEl.textContent = data.total_pageviews;
+				if (recentEl) recentEl.textContent = data.recent_pageviews;
+				if (gamesEl) gamesEl.textContent = data.games_started;
+				if (feedEl) feedEl.textContent = data.feed_load_more;
+				if (topPagesEl && Array.isArray(data.top_pages)) {
+					topPagesEl.innerHTML = '';
+					data.top_pages.forEach(function (item) {
+						var li = document.createElement('li');
+						var code = document.createElement('code');
+						code.textContent = item.path;
+						var span = document.createElement('span');
+						span.textContent = item.views;
+						li.appendChild(code);
+						li.appendChild(document.createTextNode(' '));
+						li.appendChild(span);
+						topPagesEl.appendChild(li);
+					});
+				}
+			})
+			.catch(function () {})
+			.finally(function () {
+				refreshBtn.disabled = false;
+				refreshBtn.textContent = 'refresh';
+			});
 	});
 })();
 </script>

@@ -126,6 +126,12 @@ jobs:
           CDN_DOMAIN: ${{ secrets.CDN_DOMAIN }}
           S3_STORAGE_BUCKET: ${{ secrets.S3_STORAGE_BUCKET }}
           S3_REGION: ${{ secrets.S3_REGION || 'us-west-2' }}
+          ADSENSE_CLIENT_ID: ${{ secrets.ADSENSE_CLIENT_ID }}
+          ADSENSE_PUBLISHER_ID: ${{ secrets.ADSENSE_PUBLISHER_ID }}
+          ADSENSE_SLOT_HOME: ${{ secrets.ADSENSE_SLOT_HOME }}
+          ADSENSE_SLOT_BLOG: ${{ secrets.ADSENSE_SLOT_BLOG }}
+          ADSENSE_SLOT_PROJECTS: ${{ secrets.ADSENSE_SLOT_PROJECTS }}
+          ADSENSE_SLOT_ARCADE: ${{ secrets.ADSENSE_SLOT_ARCADE }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
@@ -152,6 +158,12 @@ jobs:
           CDN_DOMAIN=${CDN_DOMAIN}
           S3_STORAGE_BUCKET=${S3_STORAGE_BUCKET}
           S3_REGION=${S3_REGION}
+          ADSENSE_CLIENT_ID=${ADSENSE_CLIENT_ID}
+          ADSENSE_PUBLISHER_ID=${ADSENSE_PUBLISHER_ID}
+          ADSENSE_SLOT_HOME=${ADSENSE_SLOT_HOME}
+          ADSENSE_SLOT_BLOG=${ADSENSE_SLOT_BLOG}
+          ADSENSE_SLOT_PROJECTS=${ADSENSE_SLOT_PROJECTS}
+          ADSENSE_SLOT_ARCADE=${ADSENSE_SLOT_ARCADE}
           EOF
 
           # Pull new image, restart web (leaving persistent postgres_data volume untouched), and migrate

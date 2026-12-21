@@ -87,6 +87,34 @@ class AboutTests(BaseTemplateTests):
         self.assertIn("notes on the creator:", soup.get_text())
 
 
+class PrivacyPolicyTests(BaseTemplateTests):
+    url_path = "/privacy/"
+    template_name = "home/privacy.html"
+
+    def test_privacy_policy_content_and_github_contact(self):
+        response = self.client.get(reverse("privacy"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "privacy policy")
+        self.assertContains(response, "google adsense")
+        self.assertContains(response, "localStorage")
+        self.assertContains(response, "https://github.com/laszershow/laszershow.com")
+        self.assertNotContains(response, "mailto:")
+
+
+class TermsOfUseTests(BaseTemplateTests):
+    url_path = "/terms/"
+    template_name = "home/terms.html"
+
+    def test_terms_of_use_content_and_footer_links(self):
+        response = self.client.get(reverse("terms"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "terms of use")
+        self.assertContains(response, "cc by-sa 4.0")
+        self.assertContains(response, 'href="/privacy/"')
+        self.assertContains(response, 'href="/terms/"')
+        self.assertNotContains(response, "mailto:")
+
+
 class SiteUpdateFeedTests(TestCase):
     def setUp(self):
         SiteUpdate.objects.all().delete()

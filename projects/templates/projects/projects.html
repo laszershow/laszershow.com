@@ -74,5 +74,7 @@
 			<p>no published projects use that tag right now — <a href="{% url 'projects' %}">show all projects</a>.</p>
 		</section>
 	{% endif %}
+
+	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.projects %}
 </div>
 {% endblock page_content %}

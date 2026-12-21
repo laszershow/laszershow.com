@@ -25,6 +25,9 @@
     loadMoreBtn.textContent = 'loading...';
     loadMoreBtn.setAttribute('aria-busy', 'true');
     loadMoreBtn.classList.add('is-loading');
+    if (typeof window.laszerTrack === 'function') {
+      window.laszerTrack('feed_load_more', 'home');
+    }
 
     fetch(apiUrl, {
       headers: {

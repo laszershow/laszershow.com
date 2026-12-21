@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     # Project apps
     "laszershow",
     "home",
+    "analytics",
     "projects",
     "qa_blog",
 ]
@@ -35,6 +36,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "analytics.middleware.PageViewMiddleware",
 ]
 
 ROOT_URLCONF = "laszershow.urls"
@@ -52,6 +54,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.static",
+                "laszershow.context_processors.adsense_config",
             ],
         },
     },
@@ -87,6 +90,15 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "mediafiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Optional Google AdSense configuration (dormant until ADSENSE_CLIENT_ID is set)
+ADSENSE_CLIENT_ID = os.environ.get("ADSENSE_CLIENT_ID", "").strip()
+ADSENSE_PUBLISHER_ID = os.environ.get("ADSENSE_PUBLISHER_ID", "").strip()
+ADSENSE_ENABLE_IN_DEBUG = os.environ.get("ADSENSE_ENABLE_IN_DEBUG", "false").lower() == "true"
+ADSENSE_SLOT_HOME = os.environ.get("ADSENSE_SLOT_HOME", "").strip()
+ADSENSE_SLOT_BLOG = os.environ.get("ADSENSE_SLOT_BLOG", "").strip()
+ADSENSE_SLOT_PROJECTS = os.environ.get("ADSENSE_SLOT_PROJECTS", "").strip()
+ADSENSE_SLOT_ARCADE = os.environ.get("ADSENSE_SLOT_ARCADE", "").strip()
 
 # Container-friendly 12-factor logging to stdout/stderr
 LOGGING = {

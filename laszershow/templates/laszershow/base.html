@@ -12,35 +12,14 @@
 		<base href="/">
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
-		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=5">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=6">
 		<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
 		<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script>
 		<script src="{% static 'laszershow/scripts.js' %}"></script>
-		<style>
-			.transparent {
-				background-image: url("{% static 'laszershow/assets/bg_images/base.png' %}");
-			}
-
-			.pink {
-				background-image: url("{% static 'laszershow/assets/bg_images/indigo.png' %}");
-			}
-
-			.red {
-				background-image: url("{% static 'laszershow/assets/bg_images/red.png' %}");
-			}
-
-			.yellow {
-				background-image: url("{% static 'laszershow/assets/bg_images/yellow.png' %}");
-			}
-
-			.navbar-toggler-icon {
-				background-image: url("{% static 'laszershow/assets/icons/hamburger.svg' %}?v=3") !important;
-			}
-		</style>
 	</head>
 	<body>
-		<div class="bg-backdrop transparent" aria-hidden="true"></div>
+		<div class="bg-backdrop" style="background-image: url('{% static 'laszershow/assets/bg_images/base.png' %}');" aria-hidden="true"></div>
 
 		<header class="site-banner">
 			<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner">
@@ -49,7 +28,19 @@
 		<nav id="navbar" class="navbar sticky-top navbar-expand-lg navbar-dark">
 			<div class="container">
 				<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-					<span class="navbar-toggler-icon toggler"></span>
+					<svg class="toggler" xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 600 600" aria-hidden="true">
+						<defs>
+							<linearGradient id="menu-neon-rainbow" x1="0%" y1="0%" x2="100%" y2="100%">
+								<stop offset="0%" stop-color="#ff00cc" />
+								<stop offset="38%" stop-color="#ff0000" />
+								<stop offset="72%" stop-color="#ffff00" />
+								<stop offset="100%" stop-color="#00e5ff" />
+							</linearGradient>
+						</defs>
+						<path d="M 86,246 L 40,300 L 86,354" fill="none" stroke="url(#menu-neon-rainbow)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
+						<circle cx="300" cy="300" r="185" fill="rgba(0,0,0,0.78)" stroke="url(#menu-neon-rainbow)" stroke-width="32" />
+						<path d="M 205,228 H 395 M 205,300 H 395 M 205,372 H 395" fill="none" stroke="url(#menu-neon-rainbow)" stroke-width="32" stroke-linecap="round" />
+					</svg>
 				</button>
 				<div class="collapse navbar-collapse" id="navbarSupportedContent">
 					<ul class="navbar-nav ml-auto">

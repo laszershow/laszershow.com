@@ -26,7 +26,7 @@
 
 	{% if projects %}
 		{% for project in projects %}
-		<article class="shadow-lg parallax {% cycle 'pink' 'red' %} content-block content-container project-card">
+		<article class="content-block {% cycle 'pane-indigo' 'pane-red' %} project-card">
 			<div class="project-card-header">
 				<h2 class="content-header project-title">
 					<a href="{{ project.get_absolute_url }}" class="project-title-link">{{ project.title }}</a>
@@ -69,7 +69,7 @@
 		</article>
 		{% endfor %}
 	{% else %}
-		<section class="shadow-lg parallax pink content-block content-container">
+		<section class="content-block pane-indigo">
 			<h2 class="content-header">nothing matches that filter yet:</h2>
 			<p>no published projects use that tag right now — <a href="{% url 'projects' %}">show all projects</a>.</p>
 		</section>

@@ -13,6 +13,7 @@
 		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css" integrity="sha384-MCw98/SFnGE8fJT3GXwEOngsV7Zt27NXFoaoApmYm81iuXoPkFOJwJ8ERdknLPMO" crossorigin="anonymous">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
 		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=8">
+		{% block extra_head %}{% endblock extra_head %}
 		{% if adsense.enabled %}
 		<meta name="google-adsense-account" content="{{ adsense.client_id }}">
 		<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ adsense.client_id }}" crossorigin="anonymous"></script>
@@ -51,7 +52,7 @@
 						{% for link in nav_links %}
 							<li class="nav-item">
 								<div>
-									{% if request.path == link.url %}
+									{% if link.active %}
 										<a class="nav-link active" aria-current="page" href="{{ link.url }}">{{ link.name }}</a>
 									{% else %}
 										<a class="nav-link" href="{{ link.url }}">{{ link.name }}</a>

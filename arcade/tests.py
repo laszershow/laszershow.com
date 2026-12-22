@@ -1,0 +1,327 @@
+"""Tests for laszer//cade models, views, Cipher Score daily engine, leaderboards, and all 4 cabinets."""
+from datetime import date
+import json
+
+from django.contrib.admin.sites import AdminSite
+from django.contrib.auth import get_user_model
+from django.test import RequestFactory, TestCase
+from django.urls import reverse
+
+from arcade.admin import ArcadeGameAdmin
+from arcade.cipher_score import (
+    VOWELS,
+    get_daily_hints,
+    get_daily_letter_values,
+    is_valid_word,
+    score_word,
+)
+from arcade.models import (
+    CALLSIGN_PATTERN,
+    ArcadeGame,
+    ArcadeScore,
+)
+from home.models import SiteUpdate
+from laszershow.base_tests import BaseTemplateTests
+
+
+class ArcadeLobbyTests(BaseTemplateTests):
+    url_path = "/laszercade/"
+    template_name = "arcade/arcade.html"
+
+    def test_arcade_header_and_stylesheet_appear(self):
+        soup = self.get_soup()
+        header = soup.find("h1", class_="arcade-title")
+        self.assertIsNotNone(header, "laszer//cade title missing")
+        self.assertEqual(header.get_text(), "laszer//cade")
+
+        arcade_css = soup.find("link", href=lambda h: h and "arcade.css" in h)
+        self.assertIsNotNone(arcade_css, "arcade.css stylesheet should load on /laszercade/")
+
+    def test_all_four_seeded_cabinets_appear_in_lobby(self):
+        response = self.client.get(reverse("arcade"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "4 CABINETS ONLINE")
+        for slug in ("bug-zapper", "cipher-score", "signal-lock", "packet-rush"):
+            self.assertContains(response, f"/laszercade/{slug}/")
+
+
+class ArcadeCabinetAndAdminTests(TestCase):
+    def test_all_four_cabinet_pages_render_playable_widgets_and_leaderboard(self):
+        expected = {
+            "bug-zapper": ('id="bug-zapper-canvas"', "bug_zapper.js"),
+            "cipher-score": ('id="cipher-score-app"', "cipher_score.js"),
+            "signal-lock": ('id="signal-lock-app"', "signal_lock.js"),
+            "packet-rush": ('id="packet-rush-canvas"', "packet_rush.js"),
+        }
+        for slug, (marker, script_name) in expected.items():
+            game = ArcadeGame.objects.get(slug=slug)
+            response = self.client.get(game.get_absolute_url())
+            self.assertEqual(response.status_code, 200)
+            self.assertTemplateUsed(response, "arcade/game_detail.html")
+            self.assertContains(response, marker)
+            self.assertContains(response, script_name)
+            self.assertContains(response, "leaderboard.js")
+            self.assertContains(response, 'id="arcade-leaderboard"')
+            self.assertContains(response, "arcade.css")
+            self.assertContains(response, "back to laszer//cade")
+            self.assertContains(
+                response,
+                'class="nav-link active" aria-current="page" href="/laszercade/"',
+            )
+
+    def test_coming_soon_and_unpublished_cabinets(self):
+        coming_soon = ArcadeGame.objects.create(
+            title="Laser Pong",
+            slug="laser-pong",
+            tagline="Neon reflex paddle duel.",
+            genre="Reflex",
+            status=ArcadeGame.Status.COMING_SOON,
+            is_published=True,
+        )
+        draft = ArcadeGame.objects.create(
+            title="Secret Prototype",
+            slug="secret-prototype",
+            tagline="Not ready yet.",
+            status=ArcadeGame.Status.BETA,
+            is_published=False,
+        )
+
+        self.assertFalse(coming_soon.is_playable)
+        self.assertEqual(str(coming_soon), "Laser Pong")
+
+        lobby_resp = self.client.get(reverse("arcade"))
+        self.assertContains(lobby_resp, "Laser Pong")
+        self.assertNotContains(lobby_resp, "Secret Prototype")
+
+        preview_resp = self.client.get(coming_soon.get_absolute_url())
+        self.assertEqual(preview_resp.status_code, 200)
+        self.assertContains(preview_resp, "UNDER CONSTRUCTION")
+
+        draft_resp = self.client.get(draft.get_absolute_url())
+        self.assertEqual(draft_resp.status_code, 404)
+
+    def test_arcade_admin_can_opt_in_to_home_feed(self):
+        SiteUpdate.objects.all().delete()
+        site = AdminSite()
+        game_admin = ArcadeGameAdmin(ArcadeGame, site)
+        User = get_user_model()
+        staff_user = User.objects.create_superuser(
+            username="arcade_admin",
+            email="arcade@example.com",
+            password="password123",
+        )
+        request = RequestFactory().post("/admin/")
+        request.user = staff_user
+
+        game = ArcadeGame(
+            title="Neon Snake",
+            slug="neon-snake",
+            tagline="Classic grid snake with laser trails.",
+            genre="Classic",
+            status=ArcadeGame.Status.PLAYABLE,
+            is_published=True,
+        )
+        FormClass = game_admin.get_form(request)
+        form = FormClass(
+            data={
+                "title": game.title,
+                "slug": game.slug,
+                "tagline": game.tagline,
+                "genre": game.genre,
+                "status": game.status,
+                "description": "",
+                "controls_hint": "Arrow keys or swipe",
+                "cabinet_template": "",
+                "script_path": "",
+                "is_featured": False,
+                "is_published": True,
+                "display_order": 5,
+                "feed_announcement": SiteUpdate.Significance.MAJOR,
+            },
+            instance=game,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        game_admin.save_model(request, form.instance, form, change=False)
+
+        linked = SiteUpdate.for_source(form.instance)
+        self.assertIsNotNone(linked)
+        self.assertEqual(linked.category, SiteUpdate.Category.GAME)
+        self.assertEqual(linked.significance, SiteUpdate.Significance.MAJOR)
+        self.assertEqual(linked.url, "/laszercade/neon-snake/")
+
+
+class CipherScoreEngineAndApiTests(TestCase):
+    def test_three_separate_daily_ciphers_and_hints(self):
+        day = date(2026, 12, 21)
+        easy_vals = get_daily_letter_values(day, "easy")
+        normal_vals = get_daily_letter_values(day, "normal")
+        hard_vals = get_daily_letter_values(day, "hard")
+
+        self.assertEqual(sorted(easy_vals.values()), list(range(1, 27)))
+        self.assertEqual(sorted(normal_vals.values()), list(range(1, 27)))
+        # All 3 difficulties have distinct daily ciphers
+        self.assertNotEqual(easy_vals, normal_vals)
+        self.assertNotEqual(easy_vals, hard_vals)
+        self.assertNotEqual(normal_vals, hard_vals)
+
+        # Hard mode has negative trap letters and +25 jackpot
+        self.assertEqual(min(hard_vals.values()), -10)
+        self.assertEqual(max(hard_vals.values()), 25)
+        self.assertEqual(len([v for v in hard_vals.values() if v < 0]), 6)
+
+        # Easy reveals 1 vowel + 1 consonant; normal & hard reveal none
+        easy_hints = get_daily_hints(day, "easy")
+        self.assertEqual(len(easy_hints), 2)
+        self.assertEqual(sum(1 for k in easy_hints if k in VOWELS), 1)
+        self.assertEqual(get_daily_hints(day, "normal"), {})
+        self.assertEqual(get_daily_hints(day, "hard"), {})
+
+        self.assertTrue(is_valid_word("SASSY"))
+        self.assertTrue(is_valid_word("GAMES"))
+        self.assertFalse(is_valid_word("ZZZZZ"))
+
+    def test_daily_metadata_endpoint_has_five_attempts_and_no_table_leak(self):
+        easy_resp = self.client.get(reverse("cipher_score_daily") + "?difficulty=easy")
+        self.assertEqual(easy_resp.status_code, 200)
+        easy_data = easy_resp.json()
+        self.assertEqual(easy_data["max_attempts"], 5)
+        self.assertEqual(len(easy_data["hints"]), 2)
+        self.assertNotIn("letter_values", easy_data)
+        self.assertNotIn("reveal", easy_data)
+
+        normal_resp = self.client.get(reverse("cipher_score_daily") + "?difficulty=normal")
+        self.assertEqual(normal_resp.status_code, 200)
+        self.assertEqual(normal_resp.json()["hints"], {})
+
+    def test_submit_five_guesses_hides_values_until_fifth_then_records_leaderboard(self):
+        submit_url = reverse("cipher_score_submit")
+
+        # Try 1 & 4: still incomplete, no reveal
+        resp1 = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["SASSY"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp1.status_code, 200)
+        data1 = resp1.json()
+        self.assertFalse(data1["completed"])
+        self.assertEqual(data1["attempts_left"], 4)
+        self.assertNotIn("reveal", data1)
+
+        # Try 5: completes puzzle, reveals A-Z values, and records score with fake callsign
+        five_words = ["SASSY", "CRANE", "GAMES", "LASER", "PIXEL"]
+        resp5 = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": five_words}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp5.status_code, 200)
+        data5 = resp5.json()
+        self.assertTrue(data5["completed"])
+        self.assertEqual(data5["attempts_left"], 0)
+        self.assertEqual(
+            data5["total_score"],
+            sum(r["score"] for r in data5["results"]),
+        )
+        self.assertIn("reveal", data5)
+        letter_values = data5["reveal"]["letter_values"]
+        self.assertEqual(len(letter_values), 26)
+        self.assertEqual(
+            data5["results"][0]["score"],
+            score_word("SASSY", letter_values),
+        )
+        self.assertEqual(len(data5["reveal"]["best_word"]["word"]), 5)
+
+        # Guest receives a valid retro callsign and appears on today's normal leaderboard
+        self.assertRegex(data5["player_name"], CALLSIGN_PATTERN)
+        self.assertEqual(len(data5["leaderboard"]), 1)
+        self.assertEqual(data5["leaderboard"][0]["player_name"], data5["player_name"])
+        self.assertEqual(data5["leaderboard"][0]["score"], data5["total_score"])
+
+    def test_submit_rejects_repeat_words_invalid_words_and_sixth_guess(self):
+        submit_url = reverse("cipher_score_submit")
+
+        dup_resp = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["APPLE", "apple"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(dup_resp.status_code, 400)
+
+        invalid_resp = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["ZZZZZ"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(invalid_resp.status_code, 400)
+
+        too_many_resp = self.client.post(
+            submit_url,
+            data=json.dumps(
+                {
+                    "difficulty": "normal",
+                    "guesses": ["APPLE", "CRANE", "GAMES", "LASER", "PIXEL", "SCORE"],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(too_many_resp.status_code, 400)
+
+
+class ArcadeLeaderboardTests(TestCase):
+    def test_guest_scores_get_fake_callsigns_and_reject_arbitrary_names(self):
+        url = reverse("arcade_leaderboard", kwargs={"slug": "bug-zapper"})
+
+        # Guest trying to inject an arbitrary custom name gets a server-generated callsign instead
+        resp1 = self.client.post(
+            url,
+            data=json.dumps({"score": 250, "player_name": "evil@email.com"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp1.status_code, 201)
+        data1 = resp1.json()
+        self.assertRegex(data1["player_name"], CALLSIGN_PATTERN)
+        self.assertNotEqual(data1["player_name"], "evil@email.com")
+
+        # Guest passing back their valid callsign keeps it
+        valid_callsign = data1["player_name"]
+        resp2 = self.client.post(
+            url,
+            data=json.dumps({"score": 410, "player_name": valid_callsign}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp2.status_code, 201)
+        data2 = resp2.json()
+        self.assertEqual(data2["player_name"], valid_callsign)
+        self.assertEqual(data2["entries"][0]["score"], 410)
+        self.assertEqual(data2["entries"][1]["score"], 250)
+
+        # Direct POST to cipher-score leaderboard is blocked (server-side verified only)
+        cs_url = reverse("arcade_leaderboard", kwargs={"slug": "cipher-score"})
+        spoof_resp = self.client.post(
+            cs_url,
+            data=json.dumps({"score": 9999, "mode": "normal"}),
+            content_type="application/json",
+        )
+        self.assertEqual(spoof_resp.status_code, 400)
+
+    def test_signed_in_user_uses_registered_username(self):
+        User = get_user_model()
+        user = User.objects.create_user(username="laszlo", password="password123")
+        self.client.force_login(user)
+
+        url = reverse("arcade_leaderboard", kwargs={"slug": "packet-rush"})
+        resp = self.client.post(
+            url,
+            data=json.dumps({"score": 525}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 201)
+        data = resp.json()
+        self.assertEqual(data["player_name"], "laszlo")
+        self.assertTrue(data["entries"][0]["is_registered"])
+
+        get_resp = self.client.get(url)
+        self.assertEqual(get_resp.status_code, 200)
+        self.assertEqual(get_resp.json()["entries"][0]["player_name"], "laszlo")
+        self.assertEqual(ArcadeScore.objects.filter(user=user).count(), 1)

@@ -1,0 +1,89 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | laszer//cade — {{ game.title }}{% endblock title %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=3">
+{% endblock extra_head %}
+
+{% block header_content %}
+<a href="{% url 'arcade' %}" class="back-link">&larr; back to laszer//cade</a>
+<div class="project-detail-hero">
+	<h1 class="arcade-detail-title">{{ game.title }}</h1>
+	<div class="arcade-badges">
+		<span class="arcade-genre-chip arcade-mono">{{ game.genre|lower }}</span>
+		<span class="status-badge arcade-status-{{ game.status }}">{{ game.get_status_display|lower }}</span>
+	</div>
+</div>
+<p class="project-detail-tagline">{{ game.tagline }}</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-indigo game-section arcade-bezel" aria-label="{{ game.title }} arcade cabinet">
+		<div class="arcade-marquee-bar">
+			<span class="arcade-led" aria-hidden="true"></span>
+			<span class="arcade-mono">LASZER//CADE // {{ game.title|upper }}</span>
+			<span class="arcade-mono arcade-marquee-credit">{{ game.get_status_display|upper }}</span>
+		</div>
+
+		{% if game.is_playable %}
+			{% include game.cabinet_template %}
+		{% else %}
+		<div class="arcade-coming-soon-stage">
+			<p class="arcade-mono arcade-coming-soon-heading">UNDER CONSTRUCTION</p>
+			<p>this cabinet is still being wired up — check back soon for a playable build.</p>
+		</div>
+		{% endif %}
+	</section>
+
+	{% if game.is_playable %}
+		{% include "arcade/partials/leaderboard.html" %}
+	{% endif %}
+
+	{% if game.description or game.controls_hint %}
+	<section class="content-block pane-red arcade-notes-block" aria-label="About {{ game.title }}">
+		<h2 class="content-header">cabinet notes:</h2>
+		{% if game.controls_hint %}
+		<p class="arcade-controls arcade-mono">
+			<span class="arcade-controls-label">controls:</span> {{ game.controls_hint }}
+		</p>
+		{% endif %}
+		{% if game.description %}
+			{% for paragraph in game.description.splitlines %}
+				{% if paragraph %}
+					<p>{{ paragraph }}</p>
+				{% endif %}
+			{% endfor %}
+		{% endif %}
+		<p>
+			want to see how the arcade is built? visit the <a href="/projects/laszercade/">laszercade project page</a>
+			or return to the <a href="{% url 'arcade' %}">laszer//cade floor</a>.
+		</p>
+	</section>
+	{% endif %}
+
+	{% if other_games %}
+	<section class="content-block pane-indigo" aria-label="More games in laszer//cade">
+		<h2 class="content-header">more cabinets:</h2>
+		<div class="arcade-switcher">
+			{% for other in other_games %}
+				<a href="{{ other.get_absolute_url }}" class="neon-link-btn">{{ other.title }} &rarr;</a>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.arcade %}
+</div>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+	{% if game.is_playable %}
+		<script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
+		{% if game.script_path %}
+			<script src="{% static game.script_path %}" defer></script>
+		{% endif %}
+	{% endif %}
+{% endblock extra_scripts %}

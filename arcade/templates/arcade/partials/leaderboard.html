@@ -1,0 +1,47 @@
+<section
+	id="arcade-leaderboard"
+	class="content-block pane-indigo arcade-leaderboard"
+	data-game-slug="{{ game.slug }}"
+	data-mode="{{ leaderboard_mode }}"
+	data-date="{{ leaderboard_date }}"
+	data-api-url="{% url 'arcade_leaderboard' slug=game.slug %}"
+	aria-label="{{ game.title }} high scores"
+>
+	<div class="lb-header">
+		<div>
+			<h2 class="content-header lb-title">high scores:</h2>
+			<p id="lb-scope" class="lb-scope arcade-mono">
+				{% if leaderboard_is_daily %}
+					DAILY BOARD // {{ leaderboard_mode|upper }} // {{ leaderboard_date }}
+				{% elif leaderboard_mode != "default" %}
+					ALL-TIME BOARD // {{ leaderboard_mode|upper }}
+				{% else %}
+					ALL-TIME HIGH SCORES
+				{% endif %}
+			</p>
+		</div>
+		<div class="lb-callsign-box arcade-mono">
+			<span class="lb-callsign-label">your callsign:</span>
+			<span id="lb-callsign" class="lb-callsign-value">
+				{% if request.user.is_authenticated %}{{ request.user.username }}{% else %}assigned on first run{% endif %}
+			</span>
+		</div>
+	</div>
+
+	<p class="lb-guest-note">
+		guest players automatically receive a random retro callsign until user accounts launch.
+	</p>
+
+	<ol id="lb-list" class="lb-list" aria-live="polite">
+		{% for row in initial_leaderboard %}
+		<li class="lb-row{% if row.rank <= 3 %} lb-rank-{{ row.rank }}{% endif %}">
+			<span class="lb-rank arcade-mono">#{{ row.rank }}</span>
+			<span class="lb-player arcade-mono">{{ row.player_name }}</span>
+			<span class="lb-date arcade-mono">{{ row.recorded_at }}</span>
+			<span class="lb-score arcade-mono">{{ row.score }}</span>
+		</li>
+		{% empty %}
+		<li class="lb-empty arcade-mono">no scores on the board yet — claim #1!</li>
+		{% endfor %}
+	</ol>
+</section>

@@ -1,0 +1,41 @@
+<div id="packet-rush-app" class="pr-app">
+	<div class="game-hud" aria-live="polite">
+		<div class="hud-stat">
+			<span class="hud-label">score</span>
+			<span id="pr-score" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">best</span>
+			<span id="pr-best" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">bits</span>
+			<span id="pr-bits" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">clock</span>
+			<span id="pr-speed" class="hud-value">1.0x</span>
+		</div>
+		<button id="pr-toggle-btn" type="button" class="neon-btn neon-btn-sm">pause</button>
+	</div>
+
+	<div class="game-stage">
+		<canvas id="packet-rush-canvas" width="760" height="440" role="img" aria-label="Packet Rush 3-lane neon dodger canvas"></canvas>
+		<div id="pr-overlay" class="game-overlay">
+			<h3 id="pr-overlay-title" class="game-overlay-title">route the packet!</h3>
+			<p id="pr-overlay-msg" class="game-overlay-msg">
+				switch lanes with arrow keys, a/d, or tapping a lane. distinct shapes for color-blind friendly play:
+			</p>
+			<ul class="game-legend">
+				<li><span class="legend-shape legend-hex" aria-hidden="true"></span> firewall X-block (dodge!)</li>
+				<li><span class="legend-shape legend-diamond" aria-hidden="true"></span> data bit (+25 pts)</li>
+			</ul>
+			<button id="pr-start-btn" type="button" class="neon-btn">launch packet</button>
+		</div>
+	</div>
+
+	<div class="pr-touch-controls" aria-label="Lane steering buttons">
+		<button type="button" id="pr-left-btn" class="neon-btn neon-btn-sm arcade-mono">&larr; left</button>
+		<button type="button" id="pr-right-btn" class="neon-btn neon-btn-sm arcade-mono">right &rarr;</button>
+	</div>
+</div>

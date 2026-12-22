@@ -9,6 +9,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from arcade.models import ArcadeGame
 from home.models import SiteUpdate
 
 logger = logging.getLogger(__name__)
@@ -60,9 +61,21 @@ def _get_feed_context(request) -> dict:
     }
 
 
+def _get_featured_game():
+    """Return the currently featured playable laszer//cade game for the home page."""
+    return (
+        ArcadeGame.objects.filter(is_published=True, is_featured=True)
+        .exclude(cabinet_template="")
+        .exclude(status=ArcadeGame.Status.COMING_SOON)
+        .order_by("display_order", "id")
+        .first()
+    )
+
+
 def home(request):
-    """Render the site landing page with Bug Zapper and the paginated updates feed."""
+    """Render the site landing page with the featured arcade game and updates feed."""
     context = _get_feed_context(request)
+    context["featured_game"] = _get_featured_game()
     logger.info("Home page accessed (page=%s)", context["feed_page"].number)
     return render(request, "home/home.html", context)
 

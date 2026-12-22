@@ -3,6 +3,12 @@
 
 {% block title %}laszershow.com | Home{% endblock title %}
 
+{% block extra_head %}
+{% if featured_game %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=3">
+{% endif %}
+{% endblock extra_head %}
+
 {% block header_content %}
 <h1 class="header-title">laszershow.com</h1>
 <div class="typewriter-container typewriter-compact">
@@ -15,20 +21,24 @@
 
 {% block page_content %}
 <div class="content">
-	<section class="content-block pane-indigo game-section" aria-label="Bug Zapper mini-game">
-		<h2 class="content-header">bug zapper:</h2>
+	{% if featured_game %}
+	<section class="content-block pane-indigo game-section" aria-label="Featured laszer//cade game: {{ featured_game.title }}">
+		<div class="home-featured-header">
+			<h2 class="content-header">{{ featured_game.title }}:</h2>
+			<a href="{{ featured_game.get_absolute_url }}" class="neon-link-btn arcade-mono">full cabinet &amp; high scores &rarr;</a>
+		</div>
 		<p class="game-intro">
-			help squash a few bugs before they ship to prod — tap or click anywhere on the grid to fire the laser.
-			you can also play it on its own cabinet inside <a href="{% url 'arcade' %}">laszer//cade</a>.
+			featured from <a href="{% url 'arcade' %}">laszer//cade</a> — {{ featured_game.tagline }}
 		</p>
 
-		{% include "arcade/partials/bug_zapper.html" %}
+		{% include featured_game.cabinet_template %}
 	</section>
+	{% endif %}
 
 	<section id="whats-new" class="content-block pane-red feed-section" aria-label="Latest site updates">
 		<h2 class="content-header">what's new:</h2>
 		<p class="feed-intro">
-			fresh <a href="{% url 'qa_blog' %}">qa_blog</a> posts, <a href="{% url 'projects' %}">projects</a>, games, and notable site updates —
+			fresh <a href="{% url 'qa_blog' %}">qa_blog</a> posts, <a href="{% url 'projects' %}">projects</a>, games in <a href="{% url 'arcade' %}">laszer//cade</a>, and notable site updates —
 			or head over to <a href="{% url 'about' %}">about</a> for the story behind the site.
 		</p>
 
@@ -76,6 +86,11 @@
 {% endblock page_content %}
 
 {% block extra_scripts %}
-<script src="{% static 'laszershow/bug_zapper.js' %}" defer></script>
+{% if featured_game %}
+<script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
+{% if featured_game.script_path %}
+<script src="{% static featured_game.script_path %}" defer></script>
+{% endif %}
+{% endif %}
 <script src="{% static 'laszershow/feed.js' %}" defer></script>
 {% endblock extra_scripts %}

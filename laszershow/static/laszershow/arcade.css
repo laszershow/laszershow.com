@@ -234,6 +234,18 @@
 }
 
 /* Shared Arcade Game Helpers */
+.home-featured-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.home-featured-header .content-header {
+    margin-bottom: 0;
+}
+
 .is-hidden {
     display: none !important;
 }

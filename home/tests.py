@@ -7,6 +7,7 @@ from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from arcade.models import ArcadeGame
 from home.models import SiteUpdate
 from home.views import FEED_PAGE_SIZE
 from laszershow.base_tests import BaseTemplateTests
@@ -37,11 +38,17 @@ class HomeTests(BaseTemplateTests):
         content_blocks = soup.find_all(class_="content-block")
         self.assertGreaterEqual(len(content_blocks), 2, "Expected at least 2 content blocks on home page")
 
-    def test_bug_zapper_game_elements_exist(self):
+    def test_featured_arcade_game_renders_and_rotates_on_home(self):
         soup = self.get_soup()
-        self.assertIsNotNone(soup.find("canvas", id="bug-zapper-canvas"), "Game canvas missing")
-        self.assertIsNotNone(soup.find("button", id="bz-start-btn"), "Start button missing")
-        self.assertIsNotNone(soup.find(id="bz-score"), "Score HUD missing")
+        self.assertIsNotNone(soup.find(id="cipher-score-app"), "Featured Cipher Score widget missing")
+        self.assertIsNotNone(soup.find(id="cs-board"), "Cipher Score board missing")
+        self.assertIsNotNone(soup.find(id="cs-form"), "Cipher Score form missing")
+
+        # Rotating the featured flag swaps the homepage game without template edits
+        ArcadeGame.objects.filter(slug="cipher-score").update(is_featured=False)
+        ArcadeGame.objects.filter(slug="bug-zapper").update(is_featured=True)
+        rotated_soup = self.get_soup()
+        self.assertIsNotNone(rotated_soup.find("canvas", id="bug-zapper-canvas"), "Rotated Bug Zapper canvas missing")
 
     def test_links_to_about_page(self):
         soup = self.get_soup()

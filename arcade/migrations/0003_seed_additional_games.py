@@ -71,6 +71,8 @@ ADDITIONAL_GAMES = [
 
 def seed_additional_games(apps, schema_editor):
     ArcadeGame = apps.get_model("arcade", "ArcadeGame")
+    # Feature Cipher Score on the home page by default (easy to rotate via is_featured in admin)
+    ArcadeGame.objects.filter(slug="bug-zapper").update(is_featured=False)
     for item in ADDITIONAL_GAMES:
         slug = item["slug"]
         defaults = {k: v for k, v in item.items() if k != "slug"}
@@ -81,6 +83,7 @@ def unseed_additional_games(apps, schema_editor):
     ArcadeGame = apps.get_model("arcade", "ArcadeGame")
     slugs = [item["slug"] for item in ADDITIONAL_GAMES]
     ArcadeGame.objects.filter(slug__in=slugs).delete()
+    ArcadeGame.objects.filter(slug="bug-zapper").update(is_featured=True)
 
 
 class Migration(migrations.Migration):

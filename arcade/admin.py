@@ -1,6 +1,6 @@
 """Django admin configuration for laszer//cade."""
 from django.contrib import admin
-from arcade.models import ArcadeGame
+from arcade.models import ArcadeGame, ArcadeScore
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
 
@@ -43,3 +43,11 @@ class ArcadeGameAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
             "url": obj.get_absolute_url(),
             "is_published": obj.is_published,
         }
+
+
+@admin.register(ArcadeScore)
+class ArcadeScoreAdmin(admin.ModelAdmin):
+    list_display = ("game", "mode", "puzzle_date", "player_name", "score", "user", "created_at")
+    list_filter = ("game", "mode", "puzzle_date")
+    search_fields = ("player_name", "game__title")
+    readonly_fields = ("created_at",)

@@ -1,0 +1,93 @@
+<div
+	id="cipher-score-app"
+	class="cs-app"
+	data-daily-url="{% url 'cipher_score_daily' %}"
+	data-submit-url="{% url 'cipher_score_submit' %}"
+>
+	<div class="cs-topbar">
+		<div class="cs-difficulty-tabs" role="tablist" aria-label="Cipher Score difficulty">
+			<button type="button" class="cs-tab arcade-mono" role="tab" data-difficulty="easy" aria-selected="false">easy</button>
+			<button type="button" class="cs-tab arcade-mono is-active" role="tab" data-difficulty="normal" aria-selected="true">normal</button>
+			<button type="button" class="cs-tab arcade-mono" role="tab" data-difficulty="hard" aria-selected="false">hard</button>
+		</div>
+		<span id="cs-puzzle-meta" class="cs-puzzle-meta arcade-mono">loading daily cipher...</span>
+	</div>
+
+	<p id="cs-mode-desc" class="cs-mode-desc">
+		each difficulty has its own separate daily cipher. submit 5 different 5-letter words to maximize your combined score — only the word total is shown until try #5!
+	</p>
+
+	<div id="cs-hints-bar" class="cs-hints-bar is-hidden" aria-live="polite">
+		<span class="arcade-mono cs-hints-label">anchor hints:</span>
+		<div id="cs-hints-list" class="cs-hints-list"></div>
+	</div>
+
+	<div class="game-hud cs-hud" aria-live="polite">
+		<div class="hud-stat">
+			<span class="hud-label">total score</span>
+			<span id="cs-total-score" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">tries left</span>
+			<span id="cs-tries-left" class="hud-value">5 / 5</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">point range</span>
+			<span id="cs-point-range" class="hud-value">1 to 26</span>
+		</div>
+	</div>
+
+	<div id="cs-board" class="cs-board" aria-label="Cipher Score guesses">
+		{% for row in "12345" %}
+		<div class="cs-row" data-row="{{ forloop.counter0 }}">
+			<div class="cs-tiles">
+				{% for col in "12345" %}
+				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
+					<span class="cs-tile-letter"></span>
+					<span class="cs-tile-pts"></span>
+				</div>
+				{% endfor %}
+			</div>
+			<div class="cs-row-score arcade-mono">
+				<span class="cs-row-score-label">word pts</span>
+				<span class="cs-row-score-val">—</span>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
+	<form id="cs-form" class="cs-form" autocomplete="off" novalidate>
+		<label for="cs-input" class="sr-only">Enter a 5-letter English word</label>
+		<input
+			id="cs-input"
+			type="text"
+			maxlength="5"
+			minlength="5"
+			inputmode="text"
+			autocapitalize="characters"
+			spellcheck="false"
+			placeholder="ENTER 5-LETTER WORD"
+			class="cs-input arcade-mono"
+		>
+		<button id="cs-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
+	</form>
+
+	<p id="cs-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
+
+	<div id="cs-reveal" class="cs-reveal is-hidden" aria-live="polite">
+		<div class="cs-reveal-header">
+			<div>
+				<h3 class="cs-reveal-title arcade-mono">DAILY CIPHER UNLOCKED</h3>
+				<p id="cs-reveal-summary" class="cs-reveal-summary"></p>
+			</div>
+			<button id="cs-share-btn" type="button" class="neon-btn neon-btn-sm">copy share card</button>
+		</div>
+
+		<pre id="cs-share-preview" class="cs-share-preview arcade-mono" aria-label="Spoiler-free share card preview"></pre>
+
+		<div id="cs-best-word" class="cs-best-word arcade-mono"></div>
+
+		<div class="cs-alphabet-header arcade-mono">today's secret a–z point table:</div>
+		<div id="cs-alphabet-grid" class="cs-alphabet-grid"></div>
+	</div>
+</div>

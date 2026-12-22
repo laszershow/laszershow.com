@@ -319,6 +319,9 @@
     if (typeof window.laszerTrack === 'function') {
       window.laszerTrack('game_over', 'bug_zapper');
     }
+    if (state.score > 0 && window.laszerLeaderboard && typeof window.laszerLeaderboard.submit === 'function') {
+      window.laszerLeaderboard.submit('bug-zapper', state.score, 'default');
+    }
 
     var quip = GAME_OVER_QUIPS[Math.floor(Math.random() * GAME_OVER_QUIPS.length)];
     overlayTitleEl.textContent = 'deployment halted!';

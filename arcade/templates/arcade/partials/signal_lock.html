@@ -1,0 +1,63 @@
+<div id="signal-lock-app" class="sl-app">
+	<div class="sl-topbar">
+		<div class="cs-difficulty-tabs" role="tablist" aria-label="Signal Lock mode">
+			<button type="button" class="cs-tab sl-mode-tab arcade-mono is-active" role="tab" data-mode="endless" aria-selected="true">endless</button>
+			<button type="button" class="cs-tab sl-mode-tab arcade-mono" role="tab" data-mode="daily" aria-selected="false">daily signal</button>
+		</div>
+		<button id="sl-sound-btn" type="button" class="neon-link-btn arcade-mono" aria-pressed="true">sound: on</button>
+	</div>
+
+	<div class="game-hud" aria-live="polite">
+		<div class="hud-stat">
+			<span class="hud-label">round</span>
+			<span id="sl-round" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">best</span>
+			<span id="sl-best" class="hud-value">0</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">status</span>
+			<span id="sl-status" class="hud-value sl-status-val">standby</span>
+		</div>
+		<button id="sl-start-btn" type="button" class="neon-btn neon-btn-sm">start signal</button>
+	</div>
+
+	<div class="sl-grid" role="group" aria-label="Signal Lock synth pads">
+		<button type="button" class="sl-pad sl-pad-0" data-pad="0" aria-label="Pad 1: Circle">
+			<span class="sl-pad-key arcade-mono">1</span>
+			<svg viewBox="0 0 80 80" class="sl-shape" aria-hidden="true">
+				<circle cx="40" cy="40" r="24" fill="none" stroke="currentColor" stroke-width="5" />
+			</svg>
+			<span class="sl-pad-name arcade-mono">pulse</span>
+		</button>
+
+		<button type="button" class="sl-pad sl-pad-1" data-pad="1" aria-label="Pad 2: Triangle">
+			<span class="sl-pad-key arcade-mono">2</span>
+			<svg viewBox="0 0 80 80" class="sl-shape" aria-hidden="true">
+				<polygon points="40,14 66,62 14,62" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+			</svg>
+			<span class="sl-pad-name arcade-mono">delta</span>
+		</button>
+
+		<button type="button" class="sl-pad sl-pad-2" data-pad="2" aria-label="Pad 3: Square">
+			<span class="sl-pad-key arcade-mono">3</span>
+			<svg viewBox="0 0 80 80" class="sl-shape" aria-hidden="true">
+				<rect x="18" y="18" width="44" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="5" />
+			</svg>
+			<span class="sl-pad-name arcade-mono">block</span>
+		</button>
+
+		<button type="button" class="sl-pad sl-pad-3" data-pad="3" aria-label="Pad 4: Diamond">
+			<span class="sl-pad-key arcade-mono">4</span>
+			<svg viewBox="0 0 80 80" class="sl-shape" aria-hidden="true">
+				<polygon points="40,12 68,40 40,68 12,40" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+			</svg>
+			<span class="sl-pad-name arcade-mono">prism</span>
+		</button>
+	</div>
+
+	<p id="sl-message" class="sl-message arcade-mono" aria-live="polite">
+		press start — watch the geometric signal, then repeat it with taps or keys 1–4.
+	</p>
+</div>

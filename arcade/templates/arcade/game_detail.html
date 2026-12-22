@@ -4,7 +4,7 @@
 {% block title %}laszershow.com | laszer//cade — {{ game.title }}{% endblock title %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=3">
 {% endblock extra_head %}
 
 {% block header_content %}
@@ -38,6 +38,10 @@
 		{% endif %}
 	</section>
 
+	{% if game.is_playable %}
+		{% include "arcade/partials/leaderboard.html" %}
+	{% endif %}
+
 	{% if game.description or game.controls_hint %}
 	<section class="content-block pane-red arcade-notes-block" aria-label="About {{ game.title }}">
 		<h2 class="content-header">cabinet notes:</h2>
@@ -70,11 +74,16 @@
 		</div>
 	</section>
 	{% endif %}
+
+	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.arcade %}
 </div>
 {% endblock page_content %}
 
 {% block extra_scripts %}
-	{% if game.is_playable and game.script_path %}
-		<script src="{% static game.script_path %}" defer></script>
+	{% if game.is_playable %}
+		<script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
+		{% if game.script_path %}
+			<script src="{% static game.script_path %}" defer></script>
+		{% endif %}
 	{% endif %}
 {% endblock extra_scripts %}

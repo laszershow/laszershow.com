@@ -4,5 +4,8 @@ from arcade import views
 
 urlpatterns = [
     path("", views.arcade_home, name="arcade"),
+    path("api/cipher-score/daily/", views.cipher_score_daily, name="cipher_score_daily"),
+    path("api/cipher-score/submit/", views.cipher_score_submit, name="cipher_score_submit"),
+    path("api/leaderboard/<slug:slug>/", views.leaderboard, name="arcade_leaderboard"),
     path("<slug:slug>/", views.play_game, name="arcade_game"),
 ]

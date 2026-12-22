@@ -4,7 +4,7 @@
 {% block title %}laszershow.com | laszer//cade{% endblock title %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=3">
 {% endblock extra_head %}
 
 {% block header_content %}
@@ -12,7 +12,7 @@
 <div class="typewriter-container typewriter-compact">
 	<h2 class="typewriter">
 		free play —<br>
-		<span class="txt-rotate" data-period="2000" data-rotate='["insert coin.", "zap bugs.", "chase high scores.", "no quarters required."]'></span>
+		<span class="txt-rotate" data-period="1600" data-rotate='["time to zap bugs.", "chase that high score.", "no quarters required.", "player 1 press start."]'></span>
 	</h2>
 </div>
 {% endblock header_content %}
@@ -93,5 +93,7 @@
 			</div>
 		</article>
 	</section>
+
+	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.arcade %}
 </div>
 {% endblock page_content %}

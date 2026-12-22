@@ -19,10 +19,11 @@ def update_laszercade_project(apps, schema_editor):
         version="v0.2.0",
         defaults={
             "date": date(2026, 12, 21),
-            "title": "launched the dedicated laszer//cade hub at /laszercade/",
+            "title": "launched laszer//cade at /laszercade/ with 4 playable cabinets",
             "notes": (
-                "built a dedicated django app and retro cabinet floor for laszer//cade with its own "
-                "neon-arcade stylesheet and individual cabinet pages, starting with bug zapper."
+                "built a dedicated django app and retro cabinet floor for laszer//cade with bug zapper, "
+                "cipher score (daily server-scored 5-letter word puzzle with easy/normal/hard modes), "
+                "signal lock (web audio memory synth), and packet rush (3-lane canvas dodger)."
             ),
         },
     )

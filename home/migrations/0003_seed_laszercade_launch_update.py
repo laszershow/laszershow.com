@@ -14,8 +14,8 @@ def seed_laszercade_launch(apps, schema_editor):
         published_at=LAUNCH_TIME,
         defaults={
             "summary": (
-                "laszer//cade now has its own retro-styled arcade floor and cabinet pages — "
-                "kicking off with bug zapper and room to grow for new mini-games."
+                "laszer//cade now has its own retro arcade floor with 4 playable cabinets: "
+                "bug zapper, the daily word deduction puzzle cipher score, signal lock, and packet rush!"
             ),
             "category": "game",
             "significance": "major",

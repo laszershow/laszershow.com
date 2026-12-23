@@ -40,12 +40,12 @@ class HomeTests(BaseTemplateTests):
 
     def test_featured_arcade_game_renders_and_rotates_on_home(self):
         soup = self.get_soup()
-        self.assertIsNotNone(soup.find(id="cipher-score-app"), "Featured Cipher Score widget missing")
-        self.assertIsNotNone(soup.find(id="cs-board"), "Cipher Score board missing")
-        self.assertIsNotNone(soup.find(id="cs-form"), "Cipher Score form missing")
+        self.assertIsNotNone(soup.find(id="cipher-shift-app"), "Featured Cipher Shift widget missing")
+        self.assertIsNotNone(soup.find(id="csh-board"), "Cipher Shift board missing")
+        self.assertIsNotNone(soup.find(id="csh-form"), "Cipher Shift form missing")
 
         # Rotating the featured flag swaps the homepage game without template edits
-        ArcadeGame.objects.filter(slug="cipher-score").update(is_featured=False)
+        ArcadeGame.objects.filter(slug="cipher-shift").update(is_featured=False)
         ArcadeGame.objects.filter(slug="bug-zapper").update(is_featured=True)
         rotated_soup = self.get_soup()
         self.assertIsNotNone(rotated_soup.find("canvas", id="bug-zapper-canvas"), "Rotated Bug Zapper canvas missing")

@@ -71,19 +71,28 @@ def get_puzzle_number(puzzle_date: date) -> int:
     return max(1, (puzzle_date - EPOCH_DATE).days + 1)
 
 
-def _daily_rng(puzzle_date: date, difficulty: str, salt: str = "values") -> random.Random:
-    seed_input = f"laszercade:cipher-score:{puzzle_date.isoformat()}:{difficulty}:{salt}"
+def _daily_rng(
+    puzzle_date: date,
+    difficulty: str,
+    salt: str = "values",
+    game_key: str = "cipher-score",
+) -> random.Random:
+    seed_input = f"laszercade:{game_key}:{puzzle_date.isoformat()}:{difficulty}:{salt}"
     digest = hashlib.sha256(seed_input.encode("utf-8")).hexdigest()
     return random.Random(int(digest, 16))
 
 
-@lru_cache(maxsize=64)
-def get_daily_letter_values(puzzle_date: date, difficulty: str) -> dict:
-    """Return the deterministic A–Z score mapping for a given date and difficulty."""
+@lru_cache(maxsize=128)
+def get_daily_letter_values(
+    puzzle_date: date,
+    difficulty: str,
+    game_key: str = "cipher-score",
+) -> dict:
+    """Return the deterministic A–Z score mapping for a given date, difficulty, and game."""
     if difficulty not in DIFFICULTIES:
         raise ValueError(f"Unknown difficulty: {difficulty}")
 
-    rng = _daily_rng(puzzle_date, difficulty, salt="values")
+    rng = _daily_rng(puzzle_date, difficulty, salt="values", game_key=game_key)
     if difficulty == "hard":
         pool = list(HARD_VALUE_POOL)
     else:
@@ -93,14 +102,18 @@ def get_daily_letter_values(puzzle_date: date, difficulty: str) -> dict:
     return dict(zip(ALPHABET, pool))
 
 
-@lru_cache(maxsize=64)
-def get_daily_hints(puzzle_date: date, difficulty: str) -> dict:
+@lru_cache(maxsize=128)
+def get_daily_hints(
+    puzzle_date: date,
+    difficulty: str,
+    game_key: str = "cipher-score",
+) -> dict:
     """Return upfront revealed anchor letters (1 vowel + 1 consonant on Easy, empty otherwise)."""
     if difficulty != "easy":
         return {}
 
-    values = get_daily_letter_values(puzzle_date, difficulty)
-    rng = _daily_rng(puzzle_date, difficulty, salt="hints")
+    values = get_daily_letter_values(puzzle_date, difficulty, game_key=game_key)
+    rng = _daily_rng(puzzle_date, difficulty, salt="hints", game_key=game_key)
     vowel = rng.choice(VOWELS)
     consonant = rng.choice(CONSONANTS)
     return {vowel: values[vowel], consonant: values[consonant]}
@@ -111,10 +124,14 @@ def score_word(word: str, letter_values: dict) -> int:
     return sum(letter_values[ch] for ch in word.upper())
 
 
-@lru_cache(maxsize=64)
-def get_best_daily_word(puzzle_date: date, difficulty: str) -> dict:
+@lru_cache(maxsize=128)
+def get_best_daily_word(
+    puzzle_date: date,
+    difficulty: str,
+    game_key: str = "cipher-score",
+) -> dict:
     """Find the highest-scoring valid 5-letter word for today's letter values."""
-    values = get_daily_letter_values(puzzle_date, difficulty)
+    values = get_daily_letter_values(puzzle_date, difficulty, game_key=game_key)
     best_word = ""
     best_score = -10**9
     for word in load_word_set():

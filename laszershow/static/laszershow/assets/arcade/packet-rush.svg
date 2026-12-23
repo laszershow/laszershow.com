@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Packet Rush neon cabinet preview">
+  <defs>
+    <linearGradient id="bg-pr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070a1c"/>
+      <stop offset="100%" stop-color="#04050a"/>
+    </linearGradient>
+    <filter id="glow-pr" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="320" height="200" rx="12" fill="url(#bg-pr)"/>
+
+  <!-- 3 Cyber Lanes -->
+  <line x1="115" y1="16" x2="115" y2="188" stroke="#00e5ff" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.45"/>
+  <line x1="205" y1="16" x2="205" y2="188" stroke="#00e5ff" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.45"/>
+  <rect x="25" y="16" width="270" height="170" rx="8" fill="none" stroke="rgba(0,229,255,0.35)" stroke-width="1.5"/>
+
+  <!-- Speed HUD -->
+  <text x="36" y="34" fill="#00e5ff" font-family="monospace" font-size="10" font-weight="700">CLK 2.1x</text>
+  <text x="284" y="34" text-anchor="end" fill="#ffff00" font-family="monospace" font-size="10" font-weight="700">+25 BITS</text>
+
+  <!-- Firewall X-Block (Lane 1) -->
+  <g transform="translate(46, 52)">
+    <rect x="0" y="0" width="48" height="34" rx="5" fill="#2c051f" stroke="#ff00cc" stroke-width="2.2" filter="url(#glow-pr)"/>
+    <line x1="12" y1="8" x2="36" y2="26" stroke="#ff00cc" stroke-width="3" stroke-linecap="round"/>
+    <line x1="36" y1="8" x2="12" y2="26" stroke="#ff00cc" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Firewall X-Block (Lane 3) -->
+  <g transform="translate(226, 86)">
+    <rect x="0" y="0" width="48" height="34" rx="5" fill="#2c051f" stroke="#ff00cc" stroke-width="2.2" filter="url(#glow-pr)"/>
+    <line x1="12" y1="8" x2="36" y2="26" stroke="#ff00cc" stroke-width="3" stroke-linecap="round"/>
+    <line x1="36" y1="8" x2="12" y2="26" stroke="#ff00cc" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Bonus Data Bit Diamond (Lane 2) -->
+  <g transform="translate(160, 66)" filter="url(#glow-pr)">
+    <polygon points="0,-14 14,0 0,14 -14,0" fill="rgba(255,255,0,0.22)" stroke="#ffff00" stroke-width="2.4"/>
+    <circle cx="0" cy="0" r="3" fill="#ffff00"/>
+  </g>
+
+  <!-- Speed trail + Player Neon Packet (Lane 2) -->
+  <line x1="160" y1="158" x2="160" y2="180" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+  <line x1="150" y1="162" x2="150" y2="176" stroke="#39ff14" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+  <line x1="170" y1="162" x2="170" y2="176" stroke="#39ff14" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+  <g transform="translate(160, 140)" filter="url(#glow-pr)">
+    <polygon points="0,-20 18,14 0,6 -18,14" fill="rgba(0,229,255,0.24)" stroke="#00e5ff" stroke-width="2.6" stroke-linejoin="round"/>
+    <circle cx="0" cy="-2" r="3.5" fill="#39ff14"/>
+  </g>
+</svg>

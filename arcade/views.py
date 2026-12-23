@@ -17,23 +17,29 @@ from arcade.cipher_score import (
     evaluate_guesses,
     get_puzzle_date,
 )
+from arcade import cipher_shift
 from arcade.models import ArcadeGame, ArcadeScore, resolve_player_name
 
 logger = logging.getLogger(__name__)
 
+SERVER_SCORED_GAMES = {"cipher-score", "cipher-shift"}
+
 DAILY_GAME_MODES = {
     "cipher-score": {"easy", "normal", "hard"},
+    "cipher-shift": {"easy", "normal", "hard"},
     "signal-lock": {"daily"},
 }
 
 DEFAULT_MODES = {
     "cipher-score": "normal",
+    "cipher-shift": "normal",
     "signal-lock": "endless",
 }
 
 ALLOWED_MODES_BY_GAME = {
     "bug-zapper": {"default"},
     "cipher-score": {"easy", "normal", "hard"},
+    "cipher-shift": {"easy", "normal", "hard"},
     "signal-lock": {"endless", "daily"},
     "packet-rush": {"default"},
 }
@@ -119,10 +125,8 @@ def cipher_score_daily(request):
     return JsonResponse(build_daily_metadata(difficulty))
 
 
-@csrf_exempt
-@require_POST
-def cipher_score_submit(request):
-    """Validate and score 1..5 guesses for today's Cipher Score puzzle and record final score."""
+def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key: str):
+    """Shared JSON parsing, validation, and daily leaderboard recording for server-scored word games."""
     if len(request.body or b"") > 1024:
         return JsonResponse({"error": "payload too large"}, status=400)
 
@@ -139,16 +143,17 @@ def cipher_score_submit(request):
     record_score = bool(payload.get("record_score", True))
 
     try:
-        result = evaluate_guesses(guesses, difficulty)
+        result = evaluator(guesses, difficulty)
     except ValueError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
 
     if result["completed"]:
-        game = ArcadeGame.objects.filter(slug="cipher-score", is_published=True).first()
+        game = ArcadeGame.objects.filter(slug=game_slug, is_published=True).first()
         if game:
             puzzle_day = date.fromisoformat(result["date"])
             player_name = resolve_player_name(request, payload.get("player_name", ""))
             user = request.user if getattr(request, "user", None) and request.user.is_authenticated else None
+            final_score = result[score_key]
 
             if record_score and not is_bot_request(request):
                 already_recorded = ArcadeScore.objects.filter(
@@ -156,7 +161,7 @@ def cipher_score_submit(request):
                     mode=difficulty,
                     puzzle_date=puzzle_day,
                     player_name=player_name,
-                    score=result["total_score"],
+                    score=final_score,
                 ).exists()
                 if not already_recorded:
                     ArcadeScore.objects.create(
@@ -165,7 +170,7 @@ def cipher_score_submit(request):
                         puzzle_date=puzzle_day,
                         user=user,
                         player_name=player_name,
-                        score=result["total_score"],
+                        score=final_score,
                     )
 
             result["player_name"] = player_name
@@ -176,6 +181,39 @@ def cipher_score_submit(request):
             )
 
     return JsonResponse(result)
+
+
+@csrf_exempt
+@require_POST
+def cipher_score_submit(request):
+    """Validate and score 1..5 guesses for today's Cipher Score puzzle and record final score."""
+    return _handle_daily_cipher_submit(
+        request,
+        game_slug="cipher-score",
+        evaluator=evaluate_guesses,
+        score_key="total_score",
+    )
+
+
+@require_GET
+def cipher_shift_daily(request):
+    """Return spoiler-free metadata (and Easy anchor hints) for today's Cipher Shift puzzle."""
+    difficulty = request.GET.get("difficulty", "normal").strip().lower()
+    if difficulty not in cipher_shift.DIFFICULTIES:
+        difficulty = "normal"
+    return JsonResponse(cipher_shift.build_daily_metadata(difficulty))
+
+
+@csrf_exempt
+@require_POST
+def cipher_shift_submit(request):
+    """Validate and score 1..5 guesses for today's Cipher Shift puzzle and record peak word score."""
+    return _handle_daily_cipher_submit(
+        request,
+        game_slug="cipher-shift",
+        evaluator=cipher_shift.evaluate_guesses,
+        score_key="peak_score",
+    )
 
 
 @csrf_exempt
@@ -201,10 +239,10 @@ def leaderboard(request, slug):
             }
         )
 
-    # POST: record score for client-side cabinets (Cipher Score records server-side on try #5)
-    if game.slug == "cipher-score":
+    # POST: record score for client-side cabinets (server-scored word puzzles record on try #5)
+    if game.slug in SERVER_SCORED_GAMES:
         return JsonResponse(
-            {"error": "cipher score records scores automatically on completion"},
+            {"error": f"{game.title} records scores automatically on completion"},
             status=400,
         )
 

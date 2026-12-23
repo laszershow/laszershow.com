@@ -1,13 +1,18 @@
 {% extends "laszershow/base.html" %}
+{% load static %}
 
-{% block title %}laszershow.com | QA Blog{% endblock title %}
+{% block title %}laszershow.com | laszer//focus{% endblock title %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=5">
+{% endblock extra_head %}
 
 {% block header_content %}
-<h1 class="header-title">qa_blog</h1>
+<h1 class="header-title arcade-title">laszer<span class="arcade-slash">//</span>focus</h1>
 <div class="typewriter-container typewriter-compact">
 	<h2 class="typewriter">
-		notes on<br>
-		<span class="txt-rotate" data-period="2200" data-rotate='["quabity assurance", "test strategies.", "automation.", "edge cases."]'></span>
+		deep dives on<br>
+		<span class="txt-rotate" data-period="2200" data-rotate='["qa &amp; testing.", "game design.", "web engineering.", "weird experiments."]'></span>
 	</h2>
 </div>
 {% endblock header_content %}
@@ -15,11 +20,11 @@
 {% block page_content %}
 <div class="content">
 	{% if categories %}
-	<nav class="tech-filter-bar" aria-label="Filter blog posts by category">
+	<nav class="tech-filter-bar" aria-label="Filter posts by topic">
 		<span class="filter-label">filter by topic:</span>
-		<a href="{% url 'qa_blog' %}" class="tech-pill {% if not active_category and not active_tag %}is-active{% endif %}">all</a>
+		<a href="{% url 'focus' %}" class="tech-pill {% if not active_category and not active_tag %}is-active{% endif %}">all</a>
 		{% for cat in categories %}
-			<a href="{% url 'qa_blog' %}?category={{ cat.slug }}" class="tech-pill {% if active_category == cat.slug %}is-active{% endif %}">{{ cat.title }}</a>
+			<a href="{% url 'focus' %}?category={{ cat.slug }}" class="tech-pill {% if active_category == cat.slug %}is-active{% endif %}">{{ cat.title }}</a>
 		{% endfor %}
 		{% if active_tag %}
 			<span class="tech-pill is-active">#{{ active_tag }}</span>
@@ -48,7 +53,7 @@
 			{% if entry.tags.all %}
 			<div class="tech-pill-list" aria-label="Post tags">
 				{% for tag in entry.tags.all %}
-					<a href="{% url 'qa_blog' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
+					<a href="{% url 'focus' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
 				{% endfor %}
 			</div>
 			{% endif %}
@@ -61,17 +66,17 @@
 	{% elif active_category or active_tag %}
 		<section class="content-block pane-indigo">
 			<h2 class="content-header">nothing matches that filter yet:</h2>
-			<p>no published posts match that filter right now — <a href="{% url 'qa_blog' %}">show all posts</a>.</p>
+			<p>no published posts match that filter right now — <a href="{% url 'focus' %}">show all posts</a>.</p>
 		</section>
 	{% else %}
 		<section class="content-block pane-indigo">
 			<h2 class="content-header">first posts brewing:</h2>
 			<p>
-				the blog engine is wired up and ready to go — first write-ups on qa workflows,
-				test automation, and breaking software in creative ways are coming soon.
+				laszer//focus is wired up and ready to go — first deep dives on qa workflows,
+				game development, infrastructure, and breaking software in creative ways are coming soon.
 			</p>
 			<p>
-				in the meantime, check out the <a href="{% url 'projects' %}">projects</a> page or squash a few bugs on the <a href="{% url 'home' %}">home</a> page.
+				in the meantime, check out the <a href="{% url 'projects' %}">projects</a> page or drop into <a href="{% url 'arcade' %}">laszer//cade</a>.
 			</p>
 		</section>
 	{% endif %}

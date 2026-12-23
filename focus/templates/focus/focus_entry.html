@@ -3,7 +3,7 @@
 {% block title %}laszershow.com | {{ entry.title }}{% endblock title %}
 
 {% block header_content %}
-<a href="{% url 'qa_blog' %}" class="back-link">&larr; back to qa_blog</a>
+<a href="{% url 'focus' %}" class="back-link">&larr; back to laszer//focus</a>
 <div class="project-detail-hero">
 	<h1 class="header-title project-detail-title">{{ entry.title }}</h1>
 	<div class="project-badges">
@@ -17,7 +17,7 @@
 {% if entry.tags.all %}
 <div class="tech-pill-list project-hero-tech" aria-label="Post tags">
 	{% for tag in entry.tags.all %}
-		<a href="{% url 'qa_blog' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
+		<a href="{% url 'focus' %}?tag={{ tag.slug }}" class="tech-pill tech-pill-sm">#{{ tag.name }}</a>
 	{% endfor %}
 </div>
 {% endif %}

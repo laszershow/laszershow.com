@@ -1,18 +1,18 @@
-"""Views for the QA blog app."""
+"""Views for the laszer//focus app."""
 import logging
 from django.shortcuts import get_object_or_404, render
-from qa_blog.models import BlogCategory, BlogEntry
+from focus.models import FocusCategory, FocusEntry
 
 logger = logging.getLogger(__name__)
 
 
-def qa_blog(request):
-    """Render the QA blog index with optional category or tag filtering."""
+def focus_index(request):
+    """Render the laszer//focus index with optional category or tag filtering."""
     active_category = request.GET.get("category", "").strip()
     active_tag = request.GET.get("tag", "").strip()
 
     entries = (
-        BlogEntry.objects.filter(is_published=True)
+        FocusEntry.objects.filter(is_published=True)
         .select_related("category")
         .prefetch_related("tags")
     )
@@ -23,19 +23,19 @@ def qa_blog(request):
         entries = entries.filter(tags__slug=active_tag).distinct()
 
     categories = (
-        BlogCategory.objects.filter(blogentry__is_published=True)
+        FocusCategory.objects.filter(focusentry__is_published=True)
         .distinct()
         .order_by("title")
     )
 
     logger.info(
-        "QA Blog page accessed (category=%s, tag=%s)",
+        "laszer//focus page accessed (category=%s, tag=%s)",
         active_category or "all",
         active_tag or "all",
     )
     return render(
         request,
-        "qa_blog/qa_blog.html",
+        "focus/focus.html",
         {
             "entries": entries,
             "categories": categories,
@@ -45,12 +45,12 @@ def qa_blog(request):
     )
 
 
-def view_blog_entry(request, slug):
-    """Render a single published QA blog entry by slug."""
+def view_focus_entry(request, slug):
+    """Render a single published laszer//focus entry by slug."""
     entry = get_object_or_404(
-        BlogEntry.objects.select_related("category").prefetch_related("tags"),
+        FocusEntry.objects.select_related("category").prefetch_related("tags"),
         slug=slug,
         is_published=True,
     )
-    logger.info("Viewing blog entry: %s", entry.title)
-    return render(request, "qa_blog/blog_entry.html", {"entry": entry})
+    logger.info("Viewing focus entry: %s", entry.title)
+    return render(request, "focus/focus_entry.html", {"entry": entry})

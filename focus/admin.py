@@ -1,26 +1,26 @@
-"""Django admin configuration for the QA blog app."""
+"""Django admin configuration for laszer//focus."""
 from django.contrib import admin
+from focus.models import FocusCategory, FocusEntry
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
-from qa_blog.models import BlogCategory, BlogEntry
 
 
-class BlogEntryAdminForm(FeedAnnouncementFormMixin):
+class FocusEntryAdminForm(FeedAnnouncementFormMixin):
     class Meta:
-        model = BlogEntry
+        model = FocusEntry
         exclude = ("posted",)
 
 
-@admin.register(BlogCategory)
-class BlogCategoryAdmin(admin.ModelAdmin):
+@admin.register(FocusCategory)
+class FocusCategoryAdmin(admin.ModelAdmin):
     list_display = ("title", "slug")
     prepopulated_fields = {"slug": ("title",)}
     search_fields = ("title",)
 
 
-@admin.register(BlogEntry)
-class BlogEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
-    form = BlogEntryAdminForm
+@admin.register(FocusEntry)
+class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
+    form = FocusEntryAdminForm
     list_display = ("title", "category", "is_published", "posted", "updated_at")
     list_editable = ("is_published",)
     list_filter = ("is_published", "category", "posted")

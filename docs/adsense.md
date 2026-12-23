@@ -8,7 +8,7 @@
 - **Auto-optimization:** **OFF** at launch (revisit only after steady traffic if you want to A/B test).
 - **Ad units:** Create 4 manual **Responsive Display** ad units in AdSense:
   1. `laszershow-home` → bottom of `/`
-  2. `laszershow-blog` → bottom of `/qa_blog/<slug>/`
+  2. `laszershow-blog` → bottom of `/focus/<slug>/`
   3. `laszershow-projects` → bottom of `/projects/`
   4. `laszershow-arcade` → bottom of `/laszercade/` and `/laszercade/<slug>/`
 - **Privacy & messaging (CMP):** Configure Google's certified consent message for EEA, UK, and Switzerland visitors before enabling personalized ads.
@@ -22,7 +22,7 @@ In **GitHub → Settings → Secrets and variables → Actions**, add these 6 re
 | `ADSENSE_CLIENT_ID` | `ca-pub-1234567890123456` | Enables the AdSense meta tag, loader script, and slots |
 | `ADSENSE_PUBLISHER_ID` | `pub-1234567890123456` | Serves `/ads.txt` (falls back to stripping `ca-` from client ID) |
 | `ADSENSE_SLOT_HOME` | `1234567890` | Slot ID for the homepage bottom ad |
-| `ADSENSE_SLOT_BLOG` | `2345678901` | Slot ID for `qa_blog` article bottom ads |
+| `ADSENSE_SLOT_BLOG` | `2345678901` | Slot ID for `laszer//focus` article bottom ads |
 | `ADSENSE_SLOT_PROJECTS` | `3456789012` | Slot ID for the projects index bottom ad |
 | `ADSENSE_SLOT_ARCADE` | `4567890123` | Slot ID for `laszer//cade` lobby & cabinet bottom ads |
 
@@ -32,5 +32,5 @@ In **GitHub → Settings → Secrets and variables → Actions**, add these 6 re
 
 1. Push to `main` (or trigger **Actions → Deploy laszershow.com → Run workflow**) so the Lightsail `.env` picks up the new secrets.
 2. Verify `https://laszershow.com/ads.txt` returns HTTP `200` with `google.com, pub-..., DIRECT, f08c47fec0942fa0`.
-3. Confirm desktop & mobile layout stability (CLS) on `/`, `/laszercade/`, `/projects/`, and a `/qa_blog/` post.
+3. Confirm desktop & mobile layout stability (CLS) on `/`, `/laszercade/`, `/projects/`, and a `/focus/` post.
 4. For local smoke testing, set `ADSENSE_CLIENT_ID`, slot IDs, and `ADSENSE_ENABLE_IN_DEBUG=true` in your local `.env` (never commit `.env`).

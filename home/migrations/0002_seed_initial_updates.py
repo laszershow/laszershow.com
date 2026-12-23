@@ -19,15 +19,15 @@ SEEDED_UPDATES = [
         "published_at": datetime(2026, 12, 21, 5, 30, tzinfo=timezone.utc),
     },
     {
-        "title": "qa_blog engine is live & repo went public (v1.3.0)",
+        "title": "laszer//focus engine is live & repo went public (v1.3.0)",
         "summary": (
-            "wired up the database-backed qa_blog with category & tag filtering and draft support, "
+            "wired up the database-backed laszer//focus blog with category & tag filtering and draft support, "
             "refreshed the tinted glass panes, and opened up the repository with contributing & security docs."
         ),
         "category": "blog",
         "significance": "major",
-        "url": "/qa_blog/",
-        "link_label": "visit qa_blog",
+        "url": "/focus/",
+        "link_label": "visit laszer//focus",
         "published_at": datetime(2026, 12, 21, 1, 11, tzinfo=timezone.utc),
     },
     {

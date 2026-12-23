@@ -70,7 +70,7 @@ def update_projects_catalog(apps, schema_editor):
     site_project = Project.objects.filter(slug="laszershow-com").first()
     if site_project:
         site_project.tagline = (
-            "this very site — a django portfolio, qa blog, zero-pii analytics sandbox, and 5-cabinet neon arcade "
+            "this very site — a django portfolio, laszer//focus blog, zero-pii analytics sandbox, and 5-cabinet neon arcade "
             "deployed with docker compose on aws lightsail and cloudfront."
         )
         site_project.save(update_fields=["tagline"])
@@ -106,10 +106,10 @@ def update_projects_catalog(apps, schema_editor):
             (
                 "v1.4.0",
                 date(2026, 12, 21),
-                "launched homepage \"what's new\" activity feed & qa_blog engine",
+                "launched homepage \"what's new\" activity feed & laszer//focus engine",
                 (
                     "added a unified major/minor homepage feed with ajax load-more pagination, admin auto-sync "
-                    "for blog posts and projects, and the database-backed qa_blog engine."
+                    "for blog posts and projects, and the database-backed laszer//focus engine."
                 ),
             ),
         ]

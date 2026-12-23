@@ -4,7 +4,7 @@
 [![Deploy laszershow.com](https://github.com/laszershow/laszershow.com/actions/workflows/merge_into_main.yaml/badge.svg)](https://github.com/laszershow/laszershow.com/actions/workflows/merge_into_main.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
-Source code and infrastructure for **[laszershow.com](https://laszershow.com)** — a personal portfolio, engineering sandbox, and QA blog built with **Django**, **Docker Compose**, **PostgreSQL**, **Caddy**, **AWS Lightsail**, **S3 + CloudFront**, and **GitHub Actions**.
+Source code and infrastructure for **[laszershow.com](https://laszershow.com)** — a personal portfolio, engineering sandbox, `laszer//cade` arcade, and `laszer//focus` blog built with **Django**, **Docker Compose**, **PostgreSQL**, **Caddy**, **AWS Lightsail**, **S3 + CloudFront**, and **GitHub Actions**.
 
 Engineered to run **24/7 on AWS for ~$7/month** with automated HTTPS, CI/CD deployments, and a persistent PostgreSQL database that survives every container redeploy.
 
@@ -65,7 +65,7 @@ flowchart LR
 │       └── merge_into_main.yaml # Main deploy: test -> GHCR -> S3/CDN -> Lightsail SSH -> SemVer release
 ├── home/                        # Home page (with Bug Zapper canvas mini-game) & About page
 ├── projects/                    # Database-backed projects showcase (stack filter, screenshots, devlog)
-├── qa_blog/                     # QA blog (drafts, categories, tags, detail view)
+├── focus/                       # laszer//focus blog (drafts, categories, tags, detail view)
 ├── laszershow/                  # Core Django project
 │   ├── settings/
 │   │   ├── base.py              # Shared Django settings & logging

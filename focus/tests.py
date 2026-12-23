@@ -16,9 +16,25 @@ class FocusIndexTests(BaseTemplateTests):
         self.assertEqual(header.get_text(), "laszer//focus")
 
     def test_empty_focus_shows_brewing_message(self):
+        FocusEntry.objects.all().delete()
         response = self.client.get(reverse("focus"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "first posts brewing")
+
+    def test_three_seeded_launch_posts_render_with_svg_graphics(self):
+        response = self.client.get(reverse("focus"))
+        self.assertEqual(response.status_code, 200)
+        expected = [
+            ("the-currency-of-qa", "currency-of-qa.svg"),
+            ("running-a-full-stack-django-site-on-aws-for-7-dollars", "seven-dollar-stack.svg"),
+            ("designing-color-blind-friendly-browser-games", "colorblind-games.svg"),
+        ]
+        for slug, svg_name in expected:
+            self.assertContains(response, f"/focus/{slug}/")
+            self.assertContains(response, f"assets/focus/{svg_name}")
+            detail = self.client.get(reverse("view_focus_entry", kwargs={"slug": slug}))
+            self.assertEqual(detail.status_code, 200)
+            self.assertContains(detail, f"assets/focus/{svg_name}")
 
 
 class FocusModelAndViewTests(TestCase):

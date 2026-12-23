@@ -50,6 +50,17 @@
 
 			<p>{{ entry.excerpt }}</p>
 
+			{% if entry.hero_image %}
+			<a href="{{ entry.get_absolute_url }}" class="focus-card-media" aria-label="Read {{ entry.title }}">
+				<img
+					src="{% static entry.hero_image %}"
+					alt="{{ entry.hero_alt|default:entry.title }}"
+					class="focus-hero-img"
+					loading="lazy"
+				>
+			</a>
+			{% endif %}
+
 			{% if entry.tags.all %}
 			<div class="tech-pill-list" aria-label="Post tags">
 				{% for tag in entry.tags.all %}

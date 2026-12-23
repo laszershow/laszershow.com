@@ -1,4 +1,5 @@
 {% extends "laszershow/base.html" %}
+{% load static %}
 
 {% block title %}laszershow.com | {{ entry.title }}{% endblock title %}
 
@@ -25,6 +26,19 @@
 
 {% block page_content %}
 <div class="content">
+	{% if entry.hero_image %}
+	<figure class="content-block pane-indigo focus-hero-figure">
+		<img
+			src="{% static entry.hero_image %}"
+			alt="{{ entry.hero_alt|default:entry.title }}"
+			class="focus-hero-img"
+		>
+		{% if entry.hero_alt %}
+		<figcaption class="focus-hero-caption">{{ entry.hero_alt }}</figcaption>
+		{% endif %}
+	</figure>
+	{% endif %}
+
 	<article class="content-block pane-indigo blog-body">
 		{{ entry.body|linebreaks }}
 	</article>

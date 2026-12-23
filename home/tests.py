@@ -13,8 +13,8 @@ from home.views import FEED_PAGE_SIZE
 from laszershow.base_tests import BaseTemplateTests
 from projects.admin import ProjectAdmin
 from projects.models import Project, ProjectUpdate
-from qa_blog.admin import BlogEntryAdmin
-from qa_blog.models import BlogCategory, BlogEntry
+from focus.admin import FocusEntryAdmin
+from focus.models import FocusCategory, FocusEntry
 
 
 class HomeTests(BaseTemplateTests):
@@ -60,7 +60,7 @@ class HomeTests(BaseTemplateTests):
         self.assertEqual(page1.status_code, 200)
         self.assertContains(page1, "what's new:")
         self.assertContains(page1, "opened laszer//cade")
-        self.assertContains(page1, "qa_blog engine is live")
+        self.assertContains(page1, "laszer//focus")
         self.assertContains(page1, 'id="feed-load-more"')
 
         page2 = self.client.get(reverse("home_feed_items") + "?page=2")
@@ -133,7 +133,7 @@ class SiteUpdateFeedTests(TestCase):
             title="New QA Post",
             category=SiteUpdate.Category.BLOG,
             significance=SiteUpdate.Significance.MAJOR,
-            url="/qa_blog/new-post/",
+            url="/focus/new-post/",
             image_url="https://example.com/thumb.png",
         )
         external = SiteUpdate.objects.create(
@@ -246,19 +246,19 @@ class FeedAdminOptInTests(TestCase):
             email="admin@example.com",
             password="password123",
         )
-        self.category = BlogCategory.objects.create(title="QA", slug="qa")
+        self.category = FocusCategory.objects.create(title="QA", slug="qa")
 
     def _make_request(self):
         request = self.factory.post("/admin/")
         request.user = self.staff_user
         return request
 
-    def test_blog_admin_opt_in_lifecycle(self):
-        blog_admin = BlogEntryAdmin(BlogEntry, self.site)
+    def test_focus_admin_opt_in_lifecycle(self):
+        focus_admin = FocusEntryAdmin(FocusEntry, self.site)
         request = self._make_request()
 
         # 1. Saving with feed_announcement="" creates no SiteUpdate
-        entry = BlogEntry(
+        entry = FocusEntry(
             title="Quiet Draft Note",
             slug="quiet-draft-note",
             summary="Not announced yet.",
@@ -266,7 +266,7 @@ class FeedAdminOptInTests(TestCase):
             category=self.category,
             is_published=True,
         )
-        FormClass = blog_admin.get_form(request)
+        FormClass = focus_admin.get_form(request)
         form = FormClass(
             data={
                 "title": entry.title,
@@ -281,7 +281,7 @@ class FeedAdminOptInTests(TestCase):
             instance=entry,
         )
         self.assertTrue(form.is_valid(), form.errors)
-        blog_admin.save_model(request, form.instance, form, change=False)
+        focus_admin.save_model(request, form.instance, form, change=False)
         self.assertIsNone(SiteUpdate.for_source(form.instance))
 
         # 2. Publishing as major creates a linked SiteUpdate
@@ -299,7 +299,7 @@ class FeedAdminOptInTests(TestCase):
             instance=form.instance,
         )
         self.assertTrue(form_major.is_valid(), form_major.errors)
-        blog_admin.save_model(request, form_major.instance, form_major, change=True)
+        focus_admin.save_model(request, form_major.instance, form_major, change=True)
 
         linked = SiteUpdate.for_source(form_major.instance)
         self.assertIsNotNone(linked)
@@ -308,7 +308,7 @@ class FeedAdminOptInTests(TestCase):
         self.assertEqual(linked.url, form_major.instance.get_absolute_url())
         self.assertTrue(linked.is_published)
 
-        # 3. Customizing feed summary is preserved on subsequent blog edits & level switches
+        # 3. Customizing feed summary is preserved on subsequent edits & level switches
         linked.summary = "Custom punchy feed summary!"
         linked.save()
 
@@ -316,7 +316,7 @@ class FeedAdminOptInTests(TestCase):
             data={
                 "title": entry.title,
                 "slug": entry.slug,
-                "summary": "Edited blog summary",
+                "summary": "Edited focus summary",
                 "body": "Typo fixed.",
                 "category": self.category.pk,
                 "tags": "",
@@ -326,19 +326,19 @@ class FeedAdminOptInTests(TestCase):
             instance=form_major.instance,
         )
         self.assertTrue(form_minor.is_valid(), form_minor.errors)
-        blog_admin.save_model(request, form_minor.instance, form_minor, change=True)
+        focus_admin.save_model(request, form_minor.instance, form_minor, change=True)
 
         linked.refresh_from_db()
         self.assertEqual(SiteUpdate.objects.count(), 1)
         self.assertEqual(linked.significance, SiteUpdate.Significance.MINOR)
         self.assertEqual(linked.summary, "Custom punchy feed summary!")
 
-        # 4. Unchecking is_published on BlogEntry hides the linked SiteUpdate
+        # 4. Unchecking is_published on FocusEntry hides the linked SiteUpdate
         form_unpub = FormClass(
             data={
                 "title": entry.title,
                 "slug": entry.slug,
-                "summary": "Edited blog summary",
+                "summary": "Edited focus summary",
                 "body": "Typo fixed.",
                 "category": self.category.pk,
                 "tags": "",
@@ -348,7 +348,7 @@ class FeedAdminOptInTests(TestCase):
             instance=form_minor.instance,
         )
         self.assertTrue(form_unpub.is_valid(), form_unpub.errors)
-        blog_admin.save_model(request, form_unpub.instance, form_unpub, change=True)
+        focus_admin.save_model(request, form_unpub.instance, form_unpub, change=True)
         linked.refresh_from_db()
         self.assertFalse(linked.is_published)
 

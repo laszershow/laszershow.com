@@ -11,7 +11,7 @@ urlpatterns = [
     path("analytics/", include("analytics.urls")),
     path("laszercade/", include("arcade.urls")),
     path("projects/", include("projects.urls")),
-    path("qa_blog/", include("qa_blog.urls")),
+    path("focus/", include("focus.urls")),
     path("health/", health_check, name="health_check"),
     path("ads.txt", ads_txt, name="ads_txt"),
 ]

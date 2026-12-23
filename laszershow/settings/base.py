@@ -25,7 +25,7 @@ INSTALLED_APPS = [
     "analytics",
     "arcade",
     "projects",
-    "qa_blog",
+    "focus",
 ]
 
 MIDDLEWARE = [

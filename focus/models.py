@@ -28,6 +28,16 @@ class FocusEntry(models.Model):
         blank=True,
         help_text="Optional short preview displayed on the laszer//focus index.",
     )
+    hero_image = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Optional static asset path (e.g. laszershow/assets/focus/currency-of-qa.svg).",
+    )
+    hero_alt = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Accessible alt text describing the post graphic.",
+    )
     body = models.TextField()
     posted = models.DateField(db_index=True, auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

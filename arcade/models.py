@@ -107,9 +107,23 @@ class ArcadeGame(models.Model):
     def get_absolute_url(self):
         return reverse("arcade_game", kwargs={"slug": self.slug})
 
+    PREVIEW_ART_BY_SLUG = {
+        "bug-zapper": "laszershow/assets/arcade/bug-zapper.svg",
+        "cipher-score": "laszershow/assets/arcade/cipher-score.svg",
+        "cipher-shift": "laszershow/assets/arcade/cipher-shift.svg",
+        "signal-lock": "laszershow/assets/arcade/signal-lock.svg",
+        "packet-rush": "laszershow/assets/arcade/packet-rush.svg",
+    }
+    DEFAULT_PREVIEW_ART = "laszershow/assets/arcade/default-cabinet.svg"
+
     @property
     def is_playable(self) -> bool:
         return bool(self.cabinet_template) and self.status != self.Status.COMING_SOON
+
+    @property
+    def preview_image_path(self) -> str:
+        """Return static asset path for this cabinet's arcade marquee preview art."""
+        return self.PREVIEW_ART_BY_SLUG.get(self.slug, self.DEFAULT_PREVIEW_ART)
 
 
 class ArcadeScore(models.Model):

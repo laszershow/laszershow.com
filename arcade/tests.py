@@ -1,4 +1,4 @@
-"""Tests for laszer//cade models, views, Cipher Score daily engine, leaderboards, and all 4 cabinets."""
+"""Tests for laszer//cade models, views, daily cipher engines, leaderboards, and all 5 cabinets."""
 from datetime import date
 import json
 
@@ -14,6 +14,11 @@ from arcade.cipher_score import (
     get_daily_letter_values,
     is_valid_word,
     score_word,
+)
+from arcade.cipher_shift import (
+    compute_row_shifts,
+    get_shift_hints,
+    get_shift_letter_values,
 )
 from arcade.models import (
     CALLSIGN_PATTERN,
@@ -37,19 +42,36 @@ class ArcadeLobbyTests(BaseTemplateTests):
         arcade_css = soup.find("link", href=lambda h: h and "arcade.css" in h)
         self.assertIsNotNone(arcade_css, "arcade.css stylesheet should load on /laszercade/")
 
-    def test_all_four_seeded_cabinets_appear_in_lobby(self):
+    def test_all_five_seeded_cabinets_appear_newest_first_with_art_previews(self):
         response = self.client.get(reverse("arcade"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "4 CABINETS ONLINE")
-        for slug in ("bug-zapper", "cipher-score", "signal-lock", "packet-rush"):
-            self.assertContains(response, f"/laszercade/{slug}/")
+        self.assertContains(response, "5 CABINETS ONLINE")
+
+        expected_order = [
+            "cipher-shift",
+            "packet-rush",
+            "signal-lock",
+            "cipher-score",
+            "bug-zapper",
+        ]
+        self.assertEqual([g.slug for g in response.context["games"]], expected_order)
+
+        html = response.content.decode("utf-8")
+        positions = [html.index(f"/laszercade/{slug}/") for slug in expected_order]
+        self.assertEqual(positions, sorted(positions))
+
+        for slug in expected_order:
+            self.assertContains(response, f"assets/arcade/{slug}.svg")
+        self.assertContains(response, "CABINET // 05")
+        self.assertContains(response, "CABINET // 01")
 
 
 class ArcadeCabinetAndAdminTests(TestCase):
-    def test_all_four_cabinet_pages_render_playable_widgets_and_leaderboard(self):
+    def test_all_five_cabinet_pages_render_playable_widgets_and_leaderboard(self):
         expected = {
             "bug-zapper": ('id="bug-zapper-canvas"', "bug_zapper.js"),
             "cipher-score": ('id="cipher-score-app"', "cipher_score.js"),
+            "cipher-shift": ('id="cipher-shift-app"', "cipher_shift.js"),
             "signal-lock": ('id="signal-lock-app"', "signal_lock.js"),
             "packet-rush": ('id="packet-rush-canvas"', "packet_rush.js"),
         }
@@ -296,14 +318,15 @@ class ArcadeLeaderboardTests(TestCase):
         self.assertEqual(data2["entries"][0]["score"], 410)
         self.assertEqual(data2["entries"][1]["score"], 250)
 
-        # Direct POST to cipher-score leaderboard is blocked (server-side verified only)
-        cs_url = reverse("arcade_leaderboard", kwargs={"slug": "cipher-score"})
-        spoof_resp = self.client.post(
-            cs_url,
-            data=json.dumps({"score": 9999, "mode": "normal"}),
-            content_type="application/json",
-        )
-        self.assertEqual(spoof_resp.status_code, 400)
+        # Direct POST to cipher-score & cipher-shift leaderboards is blocked (server-side verified only)
+        for slug in ("cipher-score", "cipher-shift"):
+            cs_url = reverse("arcade_leaderboard", kwargs={"slug": slug})
+            spoof_resp = self.client.post(
+                cs_url,
+                data=json.dumps({"score": 9999, "mode": "normal"}),
+                content_type="application/json",
+            )
+            self.assertEqual(spoof_resp.status_code, 400)
 
     def test_signed_in_user_uses_registered_username(self):
         User = get_user_model()
@@ -325,3 +348,131 @@ class ArcadeLeaderboardTests(TestCase):
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(get_resp.json()["entries"][0]["player_name"], "laszlo")
         self.assertEqual(ArcadeScore.objects.filter(user=user).count(), 1)
+
+
+class CipherShiftEngineAndApiTests(TestCase):
+    def test_separate_daily_ciphers_from_cipher_score_and_across_difficulties(self):
+        day = date(2026, 12, 22)
+        shift_easy = get_shift_letter_values(day, "easy")
+        shift_normal = get_shift_letter_values(day, "normal")
+        shift_hard = get_shift_letter_values(day, "hard")
+        score_normal = get_daily_letter_values(day, "normal")
+
+        self.assertEqual(sorted(shift_easy.values()), list(range(1, 27)))
+        self.assertEqual(sorted(shift_normal.values()), list(range(1, 27)))
+        self.assertNotEqual(shift_easy, shift_normal)
+        self.assertNotEqual(shift_normal, shift_hard)
+        self.assertNotEqual(shift_normal, score_normal)
+
+        easy_hints = get_shift_hints(day, "easy")
+        self.assertEqual(len(easy_hints), 2)
+        self.assertEqual(sum(1 for k in easy_hints if k in VOWELS), 1)
+        self.assertEqual(get_shift_hints(day, "normal"), {})
+        self.assertEqual(get_shift_hints(day, "hard"), {})
+
+    def test_compute_row_shifts_compares_column_wise_against_previous_word(self):
+        values = {"A": 5, "B": 10, "C": 15, "D": 20, "E": 25}
+        # Row 1 has no previous word -> all neutral
+        self.assertEqual(
+            compute_row_shifts("ABCDE", None, values),
+            ["neutral", "neutral", "neutral", "neutral", "neutral"],
+        )
+        # Row 2 compares each column to Row 1:
+        # col0: C(15)>A(5) up, col1: B(10)==B(10) neutral, col2: A(5)<C(15) down,
+        # col3: E(25)>D(20) up, col4: D(20)<E(25) down
+        self.assertEqual(
+            compute_row_shifts("CBAED", "ABCDE", values),
+            ["up", "neutral", "down", "up", "down"],
+        )
+
+    def test_daily_metadata_endpoint_hides_values_and_provides_easy_hints(self):
+        easy_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=easy")
+        self.assertEqual(easy_resp.status_code, 200)
+        easy_data = easy_resp.json()
+        self.assertEqual(easy_data["max_attempts"], 5)
+        self.assertEqual(len(easy_data["hints"]), 2)
+        self.assertNotIn("letter_values", easy_data)
+        self.assertNotIn("reveal", easy_data)
+
+        normal_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=normal")
+        self.assertEqual(normal_resp.status_code, 200)
+        self.assertEqual(normal_resp.json()["hints"], {})
+
+    def test_submit_tracks_column_shifts_and_records_only_peak_word_score(self):
+        submit_url = reverse("cipher_shift_submit")
+
+        # Try 1: neutral row, no reveal
+        resp1 = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["CRANE"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp1.status_code, 200)
+        data1 = resp1.json()
+        self.assertFalse(data1["completed"])
+        self.assertNotIn("reveal", data1)
+        self.assertEqual(
+            data1["results"][0]["shifts"],
+            ["neutral", "neutral", "neutral", "neutral", "neutral"],
+        )
+        self.assertTrue(data1["results"][0]["is_peak"])
+        self.assertEqual(data1["peak_score"], data1["results"][0]["score"])
+
+        # Try 5: completes puzzle, verifies column shifts & peak-word leaderboard score
+        five_words = ["CRANE", "GAMES", "LASER", "PIXEL", "SASSY"]
+        resp5 = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": five_words}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp5.status_code, 200)
+        data5 = resp5.json()
+        self.assertTrue(data5["completed"])
+        self.assertIn("reveal", data5)
+
+        letter_values = data5["reveal"]["letter_values"]
+        expected_scores = [score_word(w, letter_values) for w in five_words]
+        expected_peak = max(expected_scores)
+
+        self.assertEqual(data5["peak_score"], expected_peak)
+        self.assertNotEqual(data5["peak_score"], sum(expected_scores))
+        self.assertEqual(
+            data5["results"][1]["shifts"],
+            compute_row_shifts(five_words[1], five_words[0], letter_values),
+        )
+        for row in data5["results"]:
+            self.assertEqual(row["is_peak"], row["score"] == expected_peak)
+
+        # Leaderboard records peak_score (not sum)
+        self.assertRegex(data5["player_name"], CALLSIGN_PATTERN)
+        self.assertEqual(len(data5["leaderboard"]), 1)
+        self.assertEqual(data5["leaderboard"][0]["score"], expected_peak)
+
+    def test_submit_rejects_duplicates_invalid_words_and_sixth_guess(self):
+        submit_url = reverse("cipher_shift_submit")
+
+        dup_resp = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["LASER", "laser"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(dup_resp.status_code, 400)
+
+        invalid_resp = self.client.post(
+            submit_url,
+            data=json.dumps({"difficulty": "normal", "guesses": ["QQQQQ"]}),
+            content_type="application/json",
+        )
+        self.assertEqual(invalid_resp.status_code, 400)
+
+        too_many_resp = self.client.post(
+            submit_url,
+            data=json.dumps(
+                {
+                    "difficulty": "normal",
+                    "guesses": ["APPLE", "CRANE", "GAMES", "LASER", "PIXEL", "SCORE"],
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(too_many_resp.status_code, 400)

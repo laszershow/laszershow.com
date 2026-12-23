@@ -1,0 +1,101 @@
+<div
+	id="cipher-shift-app"
+	class="cs-app csh-app"
+	data-daily-url="{% url 'cipher_shift_daily' %}"
+	data-submit-url="{% url 'cipher_shift_submit' %}"
+>
+	<div class="cs-topbar">
+		<div class="cs-difficulty-tabs" role="tablist" aria-label="Cipher Shift difficulty">
+			<button type="button" class="cs-tab arcade-mono" role="tab" data-difficulty="easy" aria-selected="false">easy</button>
+			<button type="button" class="cs-tab arcade-mono is-active" role="tab" data-difficulty="normal" aria-selected="true">normal</button>
+			<button type="button" class="cs-tab arcade-mono" role="tab" data-difficulty="hard" aria-selected="false">hard</button>
+		</div>
+		<span id="csh-puzzle-meta" class="cs-puzzle-meta arcade-mono">loading daily cipher...</span>
+	</div>
+
+	<p id="csh-mode-desc" class="cs-mode-desc">
+		each difficulty has its own separate daily cipher. use each word's total and column shift arrows (higher, lower, or equal vs. the tile directly above) — only your single highest-scoring word counts!
+	</p>
+
+	<div class="csh-legend arcade-mono" aria-label="Tile shift legend">
+		<span class="csh-legend-chip is-shift-up"><span aria-hidden="true">▲</span> higher than above</span>
+		<span class="csh-legend-chip is-shift-down"><span aria-hidden="true">▼</span> lower than above</span>
+		<span class="csh-legend-chip is-shift-neutral"><span aria-hidden="true">=</span> equal / row 1</span>
+		<span class="csh-legend-chip is-peak-chip"><span aria-hidden="true">★</span> best word counts</span>
+	</div>
+
+	<div id="csh-hints-bar" class="cs-hints-bar is-hidden" aria-live="polite">
+		<span class="arcade-mono cs-hints-label">anchor hints:</span>
+		<div id="csh-hints-list" class="cs-hints-list"></div>
+	</div>
+
+	<div class="game-hud cs-hud" aria-live="polite">
+		<div class="hud-stat">
+			<span class="hud-label">peak score</span>
+			<span id="csh-peak-score" class="hud-value">—</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">tries left</span>
+			<span id="csh-tries-left" class="hud-value">5 / 5</span>
+		</div>
+		<div class="hud-stat">
+			<span class="hud-label">point range</span>
+			<span id="csh-point-range" class="hud-value">1 to 26</span>
+		</div>
+	</div>
+
+	<div id="csh-board" class="cs-board" aria-label="Cipher Shift guesses">
+		{% for row in "12345" %}
+		<div class="cs-row" data-row="{{ forloop.counter0 }}">
+			<div class="cs-tiles">
+				{% for col in "12345" %}
+				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
+					<span class="cs-tile-letter"></span>
+					<span class="cs-tile-pts"></span>
+				</div>
+				{% endfor %}
+			</div>
+			<div class="cs-row-score arcade-mono">
+				<span class="cs-row-score-label">word pts</span>
+				<span class="cs-row-score-val">—</span>
+				<span class="csh-peak-tag is-hidden">★ PEAK</span>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
+	<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
+		<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
+		<input
+			id="csh-input"
+			type="text"
+			maxlength="5"
+			minlength="5"
+			inputmode="text"
+			autocapitalize="characters"
+			spellcheck="false"
+			placeholder="ENTER 5-LETTER WORD"
+			class="cs-input arcade-mono"
+		>
+		<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
+	</form>
+
+	<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
+
+	<div id="csh-reveal" class="cs-reveal is-hidden" aria-live="polite">
+		<div class="cs-reveal-header">
+			<div>
+				<h3 class="cs-reveal-title arcade-mono">DAILY CIPHER UNLOCKED</h3>
+				<p id="csh-reveal-summary" class="cs-reveal-summary"></p>
+			</div>
+			<button id="csh-share-btn" type="button" class="neon-btn neon-btn-sm">copy share card</button>
+		</div>
+
+		<pre id="csh-share-preview" class="cs-share-preview arcade-mono" aria-label="Spoiler-free share card preview"></pre>
+
+		<div id="csh-best-word" class="cs-best-word arcade-mono"></div>
+
+		<div class="cs-alphabet-header arcade-mono">today's secret a–z point table:</div>
+		<div id="csh-alphabet-grid" class="cs-alphabet-grid"></div>
+	</div>
+</div>

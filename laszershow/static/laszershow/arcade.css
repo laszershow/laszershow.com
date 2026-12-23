@@ -69,14 +69,14 @@
 
 .arcade-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
+    grid-template-columns: 1fr;
+    gap: 1.65rem;
     width: 100%;
 }
 
 .arcade-cabinet {
     justify-content: flex-start;
-    padding: clamp(1.25rem, 3vmax, 2.25rem);
+    padding: clamp(1.2rem, 2.6vmax, 2rem);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -105,6 +105,58 @@
     flex-direction: column;
     gap: 0.85rem;
     height: 100%;
+}
+
+.arcade-cabinet-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 310px) minmax(0, 1fr);
+    gap: clamp(1rem, 2.4vw, 1.85rem);
+    align-items: center;
+}
+
+.arcade-cabinet-media {
+    display: block;
+    position: relative;
+    border-radius: 0.65rem;
+    overflow: hidden;
+    background: #05060c;
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.arcade-cabinet-media:hover,
+.arcade-cabinet-media:focus-visible {
+    border-color: var(--color-yellow);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    transform: scale(1.015);
+}
+
+.arcade-cabinet-thumb {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+.arcade-cabinet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.arcade-new-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.55rem;
+    border-radius: 0.3rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    background: rgba(255, 255, 0, 0.16);
+    border: 1px solid var(--color-yellow);
+    color: var(--color-yellow);
 }
 
 .arcade-cabinet-top {
@@ -369,6 +421,93 @@
 
 .cs-row.is-filled {
     border-color: rgba(255, 0, 204, 0.45);
+}
+
+.cs-row.is-peak {
+    border-color: var(--color-yellow);
+    box-shadow: 0 0 14px rgba(255, 255, 0, 0.28);
+}
+
+/* Cipher Shift Legend & Column Trend Indicators */
+.csh-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+}
+
+.csh-legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 0.35rem;
+    background: rgba(7, 7, 13, 0.85);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.csh-legend-chip.is-shift-up {
+    border-color: var(--color-cyan);
+    color: var(--color-cyan);
+    background: rgba(0, 229, 255, 0.12);
+}
+
+.csh-legend-chip.is-shift-down {
+    border-style: dashed;
+    border-color: var(--color-pink);
+    color: var(--color-pink);
+    background: rgba(255, 0, 204, 0.12);
+}
+
+.csh-legend-chip.is-peak-chip {
+    border-color: var(--color-yellow);
+    color: var(--color-yellow);
+    background: rgba(255, 255, 0, 0.1);
+}
+
+.cs-tile.is-shift-up {
+    border-color: var(--color-cyan);
+    background: rgba(0, 229, 255, 0.13);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.24);
+}
+
+.cs-tile.is-shift-up .cs-tile-pts {
+    color: var(--color-cyan);
+    font-weight: 700;
+}
+
+.cs-tile.is-shift-down {
+    border-style: dashed;
+    border-color: var(--color-pink);
+    background: rgba(255, 0, 204, 0.12);
+}
+
+.cs-tile.is-shift-down .cs-tile-pts {
+    color: var(--color-pink);
+    font-weight: 700;
+}
+
+.cs-tile.is-shift-neutral {
+    border-color: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.cs-tile.is-shift-neutral .cs-tile-pts {
+    color: var(--color-light-gray);
+    font-weight: 700;
+}
+
+.csh-peak-tag {
+    margin-top: 0.2rem;
+    padding: 0.08rem 0.4rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--color-yellow);
+    background: rgba(255, 255, 0, 0.16);
+    color: var(--color-yellow);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
 }
 
 .cs-tiles {
@@ -839,6 +978,11 @@
     .arcade-grid {
         grid-template-columns: 1fr;
         gap: 1.5rem;
+    }
+
+    .arcade-cabinet-layout {
+        grid-template-columns: 1fr;
+        gap: 1rem;
     }
 
     .arcade-marquee-bar {

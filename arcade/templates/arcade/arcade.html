@@ -4,7 +4,7 @@
 {% block title %}laszershow.com | laszer//cade{% endblock title %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=5">
 {% endblock extra_head %}
 
 {% block header_content %}
@@ -26,7 +26,7 @@
 			<span class="arcade-mono arcade-marquee-credit">FREE PLAY</span>
 		</div>
 		<p class="arcade-lobby-copy">
-			welcome to <strong>laszer//cade</strong> — a growing collection of bite-sized browser games and interactive experiments.
+			welcome to <strong>laszer//cade</strong> — a growing collection of bite-sized browser games and interactive experiments, listed newest first.
 			every cabinet is built for desktop &amp; mobile play with color-blind friendly visuals.
 			curious how it's built? check out the <a href="/projects/laszercade/">laszercade project page</a>.
 		</p>
@@ -34,35 +34,51 @@
 
 	<section class="arcade-grid" aria-label="Playable arcade cabinets">
 		{% for game in games %}
-		<article class="content-block {% cycle 'pane-red' 'pane-indigo' %} arcade-cabinet">
+		<article class="content-block {% cycle 'pane-red' 'pane-indigo' %} arcade-cabinet arcade-cabinet-wide">
 			<div class="arcade-cabinet-scanlines" aria-hidden="true"></div>
-			<div class="arcade-cabinet-inner">
-				<div class="arcade-cabinet-top">
-					<span class="arcade-cabinet-slot arcade-mono">CABINET // {{ forloop.counter|stringformat:"02d" }}</span>
-					<div class="arcade-badges">
-						<span class="arcade-genre-chip arcade-mono">{{ game.genre|lower }}</span>
-						<span class="status-badge arcade-status-{{ game.status }}">{{ game.get_status_display|lower }}</span>
+			<div class="arcade-cabinet-inner arcade-cabinet-layout">
+				<a href="{{ game.get_absolute_url }}" class="arcade-cabinet-media" aria-label="Play {{ game.title }}">
+					<img
+						src="{% static game.preview_image_path %}"
+						alt="{{ game.title }} game preview"
+						class="arcade-cabinet-thumb"
+						width="320"
+						height="200"
+						loading="lazy"
+					>
+				</a>
+
+				<div class="arcade-cabinet-body">
+					<div class="arcade-cabinet-top">
+						<span class="arcade-cabinet-slot arcade-mono">
+							CABINET // {{ forloop.revcounter|stringformat:"02d" }}{% if game.is_featured %} · FEATURED ON HOME{% endif %}
+						</span>
+						<div class="arcade-badges">
+							{% if forloop.first %}<span class="arcade-new-chip arcade-mono">new</span>{% endif %}
+							<span class="arcade-genre-chip arcade-mono">{{ game.genre|lower }}</span>
+							<span class="status-badge arcade-status-{{ game.status }}">{{ game.get_status_display|lower }}</span>
+						</div>
 					</div>
-				</div>
 
-				<h2 class="arcade-cabinet-title">
-					<a href="{{ game.get_absolute_url }}" class="project-title-link">{{ game.title }}</a>
-				</h2>
+					<h2 class="arcade-cabinet-title">
+						<a href="{{ game.get_absolute_url }}" class="project-title-link">{{ game.title }}</a>
+					</h2>
 
-				<p class="arcade-cabinet-tagline">{{ game.tagline }}</p>
+					<p class="arcade-cabinet-tagline">{{ game.tagline }}</p>
 
-				{% if game.controls_hint %}
-				<p class="arcade-controls arcade-mono">
-					<span class="arcade-controls-label">controls:</span> {{ game.controls_hint }}
-				</p>
-				{% endif %}
-
-				<div class="arcade-cabinet-actions">
-					{% if game.is_playable %}
-						<a href="{{ game.get_absolute_url }}" class="neon-btn neon-btn-sm">play cabinet &rarr;</a>
-					{% else %}
-						<a href="{{ game.get_absolute_url }}" class="neon-link-btn">preview cabinet &rarr;</a>
+					{% if game.controls_hint %}
+					<p class="arcade-controls arcade-mono">
+						<span class="arcade-controls-label">controls:</span> {{ game.controls_hint }}
+					</p>
 					{% endif %}
+
+					<div class="arcade-cabinet-actions">
+						{% if game.is_playable %}
+							<a href="{{ game.get_absolute_url }}" class="neon-btn neon-btn-sm">play cabinet &rarr;</a>
+						{% else %}
+							<a href="{{ game.get_absolute_url }}" class="neon-link-btn">preview cabinet &rarr;</a>
+						{% endif %}
+					</div>
 				</div>
 			</div>
 		</article>

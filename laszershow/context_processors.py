@@ -2,6 +2,12 @@
 from django.conf import settings
 
 
+def _clean_slot_id(raw_value: str) -> str:
+    """Return a valid numeric AdSense slot ID, or empty string for unset/placeholder values."""
+    cleaned = str(raw_value or "").strip()
+    return cleaned if cleaned.isdigit() else ""
+
+
 def adsense_config(request) -> dict:
     """Expose optional, env-driven Google AdSense config (dormant unless configured)."""
     client_id = getattr(settings, "ADSENSE_CLIENT_ID", "").strip()
@@ -13,10 +19,10 @@ def adsense_config(request) -> dict:
             "enabled": enabled,
             "client_id": client_id,
             "slots": {
-                "home": getattr(settings, "ADSENSE_SLOT_HOME", "").strip(),
-                "blog": getattr(settings, "ADSENSE_SLOT_BLOG", "").strip(),
-                "projects": getattr(settings, "ADSENSE_SLOT_PROJECTS", "").strip(),
-                "arcade": getattr(settings, "ADSENSE_SLOT_ARCADE", "").strip(),
+                "home": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_HOME", "")),
+                "blog": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_BLOG", "")),
+                "projects": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_PROJECTS", "")),
+                "arcade": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_ARCADE", "")),
             },
         }
     }

@@ -1,9 +1,21 @@
-"""Tests for core project endpoints, AdSense groundwork, and release automation utilities."""
+"""Tests for core project endpoints, static SVGs, AdSense groundwork, and release automation utilities."""
+from pathlib import Path
+import xml.etree.ElementTree as ET
 from django.test import SimpleTestCase, TestCase, override_settings
 from scripts.compute_next_version import (
     compute_next_version,
     is_valid_conventional_title,
 )
+
+
+class StaticSvgValidityTests(SimpleTestCase):
+    def test_all_static_svgs_are_valid_xml(self):
+        assets_root = Path(__file__).resolve().parent / "static"
+        svg_files = sorted(assets_root.rglob("*.svg"))
+        self.assertGreater(len(svg_files), 0, "Expected at least one static SVG asset")
+        for svg_path in svg_files:
+            with self.subTest(svg=str(svg_path)):
+                ET.parse(svg_path)
 
 
 class HealthCheckTests(SimpleTestCase):
@@ -47,6 +59,18 @@ class AdSenseGroundworkTests(TestCase):
         self.assertContains(home_resp, 'class="adsbygoogle ad-slot-unit"')
         self.assertContains(home_resp, 'data-ad-slot="9876543210"')
         self.assertNotContains(home_resp, 'style="display:block"')
+
+    @override_settings(
+        DEBUG=False,
+        ADSENSE_CLIENT_ID="ca-pub-1234567890123456",
+        ADSENSE_PUBLISHER_ID="",
+        ADSENSE_SLOT_HOME="unset",
+    )
+    def test_adsense_ignores_non_numeric_placeholder_slot_ids(self):
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, "adsbygoogle.js?client=ca-pub-1234567890123456")
+        self.assertNotContains(home_resp, "ad-slot-wrapper")
 
 
 class VersionScriptTests(SimpleTestCase):

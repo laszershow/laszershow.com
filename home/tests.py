@@ -81,7 +81,7 @@ class HomeTests(BaseTemplateTests):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "what's new:")
-        self.assertContains(response, "the site feed is wired up and ready")
+        self.assertContains(response, "The site feed is wired up and ready")
 
 
 class AboutTests(BaseTemplateTests):
@@ -109,7 +109,7 @@ class PrivacyPolicyTests(BaseTemplateTests):
         response = self.client.get(reverse("privacy"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "privacy policy")
-        self.assertContains(response, "google adsense")
+        self.assertContains(response, "Google AdSense")
         self.assertContains(response, "localStorage")
         self.assertContains(response, "https://github.com/laszershow/laszershow.com")
         self.assertNotContains(response, "mailto:")
@@ -123,7 +123,7 @@ class TermsOfUseTests(BaseTemplateTests):
         response = self.client.get(reverse("terms"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "terms of use")
-        self.assertContains(response, "cc by-sa 4.0")
+        self.assertContains(response, "CC BY-SA 4.0")
         self.assertContains(response, 'href="/privacy/"')
         self.assertContains(response, 'href="/terms/"')
         self.assertNotContains(response, "mailto:")

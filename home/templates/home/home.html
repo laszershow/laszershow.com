@@ -28,7 +28,7 @@
 			<a href="{{ featured_game.get_absolute_url }}" class="neon-link-btn arcade-mono">full cabinet &amp; high scores &rarr;</a>
 		</div>
 		<p class="game-intro">
-			featured from <a href="{% url 'arcade' %}">laszer//cade</a> — {{ featured_game.tagline }}
+			Featured from <a href="{% url 'arcade' %}">laszer//cade</a> — {{ featured_game.tagline }}
 		</p>
 
 		{% include featured_game.cabinet_template %}
@@ -38,7 +38,7 @@
 	<section id="whats-new" class="content-block pane-red feed-section" aria-label="Latest site updates">
 		<h2 class="content-header">what's new:</h2>
 		<p class="feed-intro">
-			fresh <a href="{% url 'focus' %}">laszer//focus</a> posts, <a href="{% url 'projects' %}">projects</a>, games in <a href="{% url 'arcade' %}">laszer//cade</a>, and notable site updates —
+			Fresh <a href="{% url 'focus' %}">laszer//focus</a> posts, <a href="{% url 'projects' %}">projects</a>, games in <a href="{% url 'arcade' %}">laszer//cade</a>, and notable site updates —
 			or head over to <a href="{% url 'about' %}">about</a> for the story behind the site.
 		</p>
 
@@ -74,7 +74,7 @@
 		{% else %}
 		<div class="feed-empty">
 			<p>
-				the site feed is wired up and ready for new dispatches — check back soon for new blog write-ups,
+				The site feed is wired up and ready for new dispatches — check back soon for new blog write-ups,
 				projects, games, and future photo galleries.
 			</p>
 		</div>

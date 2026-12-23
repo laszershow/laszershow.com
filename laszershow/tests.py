@@ -1,9 +1,21 @@
-"""Tests for core project endpoints, AdSense groundwork, and release automation utilities."""
+"""Tests for core project endpoints, static SVGs, AdSense groundwork, and release automation utilities."""
+from pathlib import Path
+import xml.etree.ElementTree as ET
 from django.test import SimpleTestCase, TestCase, override_settings
 from scripts.compute_next_version import (
     compute_next_version,
     is_valid_conventional_title,
 )
+
+
+class StaticSvgValidityTests(SimpleTestCase):
+    def test_all_static_svgs_are_valid_xml(self):
+        assets_root = Path(__file__).resolve().parent / "static"
+        svg_files = sorted(assets_root.rglob("*.svg"))
+        self.assertGreater(len(svg_files), 0, "Expected at least one static SVG asset")
+        for svg_path in svg_files:
+            with self.subTest(svg=str(svg_path)):
+                ET.parse(svg_path)
 
 
 class HealthCheckTests(SimpleTestCase):

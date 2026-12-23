@@ -77,17 +77,17 @@
 	{% elif active_category or active_tag %}
 		<section class="content-block pane-indigo">
 			<h2 class="content-header">nothing matches that filter yet:</h2>
-			<p>no published posts match that filter right now — <a href="{% url 'focus' %}">show all posts</a>.</p>
+			<p>No published posts match that filter right now — <a href="{% url 'focus' %}">show all posts</a>.</p>
 		</section>
 	{% else %}
 		<section class="content-block pane-indigo">
 			<h2 class="content-header">first posts brewing:</h2>
 			<p>
-				laszer//focus is wired up and ready to go — first deep dives on qa workflows,
+				laszer//focus is wired up and ready to go — first deep dives on QA workflows,
 				game development, infrastructure, and breaking software in creative ways are coming soon.
 			</p>
 			<p>
-				in the meantime, check out the <a href="{% url 'projects' %}">projects</a> page or drop into <a href="{% url 'arcade' %}">laszer//cade</a>.
+				In the meantime, check out the <a href="{% url 'projects' %}">projects</a> page or drop into <a href="{% url 'arcade' %}">laszer//cade</a>.
 			</p>
 		</section>
 	{% endif %}

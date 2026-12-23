@@ -43,7 +43,10 @@ class AdSenseGroundworkTests(TestCase):
         self.assertEqual(home_resp.status_code, 200)
         self.assertContains(home_resp, 'name="google-adsense-account" content="ca-pub-1234567890123456"')
         self.assertContains(home_resp, "adsbygoogle.js?client=ca-pub-1234567890123456")
+        self.assertContains(home_resp, 'class="ad-slot-frame"')
+        self.assertContains(home_resp, 'class="adsbygoogle ad-slot-unit"')
         self.assertContains(home_resp, 'data-ad-slot="9876543210"')
+        self.assertNotContains(home_resp, 'style="display:block"')
 
 
 class VersionScriptTests(SimpleTestCase):

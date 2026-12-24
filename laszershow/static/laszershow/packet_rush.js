@@ -174,6 +174,9 @@
     if (typeof window.laszerTrack === 'function') {
       window.laszerTrack('game_start', 'packet_rush');
     }
+    if (window.laszerLeaderboard && typeof window.laszerLeaderboard.startRun === 'function') {
+      window.laszerLeaderboard.startRun('packet-rush', 'default');
+    }
     state.lastFrame = performance.now();
     requestAnimationFrame(loop);
   }

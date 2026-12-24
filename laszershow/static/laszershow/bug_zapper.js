@@ -308,6 +308,9 @@
     if (typeof window.laszerTrack === 'function') {
       window.laszerTrack('game_start', 'bug_zapper');
     }
+    if (window.laszerLeaderboard && typeof window.laszerLeaderboard.startRun === 'function') {
+      window.laszerLeaderboard.startRun('bug-zapper', 'default');
+    }
     state.lastFrame = performance.now();
     requestAnimationFrame(loop);
   }

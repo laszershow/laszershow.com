@@ -1,13 +1,17 @@
 """Tests for laszer//cade models, views, daily cipher engines, leaderboards, and all 5 cabinets."""
 from datetime import date
 import json
+import time
 
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.core.cache import cache
+from django.core.signing import TimestampSigner
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 
-from arcade.admin import ArcadeGameAdmin
+from arcade.admin import ArcadeGameAdmin, ArcadeScoreAdmin
 from arcade.cipher_score import (
     VOWELS,
     get_daily_hints,
@@ -293,13 +297,25 @@ class CipherScoreEngineAndApiTests(TestCase):
 
 
 class ArcadeLeaderboardTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.signer = TimestampSigner(salt="laszercade.play_token.v1")
+
+    def _make_token(self, slug: str, mode: str = "default", age_seconds: float = 10.0) -> str:
+        issued_at = f"{time.time() - age_seconds:.3f}"
+        return self.signer.sign(f"{slug}:{mode}:{issued_at}")
+
     def test_guest_scores_get_fake_callsigns_and_reject_arbitrary_names(self):
         url = reverse("arcade_leaderboard", kwargs={"slug": "bug-zapper"})
 
         # Guest trying to inject an arbitrary custom name gets a server-generated callsign instead
         resp1 = self.client.post(
             url,
-            data=json.dumps({"score": 250, "player_name": "evil@email.com"}),
+            data=json.dumps({
+                "score": 250,
+                "player_name": "evil@email.com",
+                "play_token": self._make_token("bug-zapper"),
+            }),
             content_type="application/json",
         )
         self.assertEqual(resp1.status_code, 201)
@@ -311,7 +327,11 @@ class ArcadeLeaderboardTests(TestCase):
         valid_callsign = data1["player_name"]
         resp2 = self.client.post(
             url,
-            data=json.dumps({"score": 410, "player_name": valid_callsign}),
+            data=json.dumps({
+                "score": 410,
+                "player_name": valid_callsign,
+                "play_token": self._make_token("bug-zapper"),
+            }),
             content_type="application/json",
         )
         self.assertEqual(resp2.status_code, 201)
@@ -338,7 +358,10 @@ class ArcadeLeaderboardTests(TestCase):
         url = reverse("arcade_leaderboard", kwargs={"slug": "packet-rush"})
         resp = self.client.post(
             url,
-            data=json.dumps({"score": 525}),
+            data=json.dumps({
+                "score": 525,
+                "play_token": self._make_token("packet-rush"),
+            }),
             content_type="application/json",
         )
         self.assertEqual(resp.status_code, 201)
@@ -350,6 +373,115 @@ class ArcadeLeaderboardTests(TestCase):
         self.assertEqual(get_resp.status_code, 200)
         self.assertEqual(get_resp.json()["entries"][0]["player_name"], "laszlo")
         self.assertEqual(ArcadeScore.objects.filter(user=user).count(), 1)
+
+    def test_play_token_validation_bounds_and_duplicate_dedupe(self):
+        token_url = reverse("arcade_play_token", kwargs={"slug": "signal-lock"})
+        token_resp = self.client.post(
+            token_url,
+            data=json.dumps({"mode": "endless"}),
+            content_type="application/json",
+        )
+        self.assertEqual(token_resp.status_code, 200)
+        fresh_token = token_resp.json()["token"]
+
+        # Play token endpoint rejects server-scored games
+        cs_token_resp = self.client.post(
+            reverse("arcade_play_token", kwargs={"slug": "cipher-score"}),
+            content_type="application/json",
+        )
+        self.assertEqual(cs_token_resp.status_code, 400)
+
+        lb_url = reverse("arcade_leaderboard", kwargs={"slug": "signal-lock"})
+
+        # Missing token rejected
+        missing_resp = self.client.post(
+            lb_url,
+            data=json.dumps({"score": 5, "mode": "endless"}),
+            content_type="application/json",
+        )
+        self.assertEqual(missing_resp.status_code, 400)
+
+        # Too-fast token rejected
+        fast_resp = self.client.post(
+            lb_url,
+            data=json.dumps({"score": 5, "mode": "endless", "play_token": fresh_token}),
+            content_type="application/json",
+        )
+        self.assertEqual(fast_resp.status_code, 400)
+
+        # Out-of-bounds score for signal-lock (> 200) rejected
+        bounds_resp = self.client.post(
+            lb_url,
+            data=json.dumps({
+                "score": 999,
+                "mode": "endless",
+                "play_token": self._make_token("signal-lock", "endless"),
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(bounds_resp.status_code, 400)
+
+        # Duplicate consecutive burst within 15s is deduplicated
+        valid_resp = self.client.post(
+            lb_url,
+            data=json.dumps({
+                "score": 12,
+                "mode": "endless",
+                "play_token": self._make_token("signal-lock", "endless"),
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(valid_resp.status_code, 201)
+        callsign = valid_resp.json()["player_name"]
+
+        dup_resp = self.client.post(
+            lb_url,
+            data=json.dumps({
+                "score": 12,
+                "mode": "endless",
+                "player_name": callsign,
+                "play_token": self._make_token("signal-lock", "endless"),
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertTrue(dup_resp.json()["duplicate"])
+        self.assertFalse(dup_resp.json()["recorded"])
+        self.assertEqual(ArcadeScore.objects.filter(player_name=callsign, score=12).count(), 1)
+
+    def test_leaderboard_rate_limit_returns_429(self):
+        lb_url = reverse("arcade_leaderboard", kwargs={"slug": "bug-zapper"})
+        statuses = []
+        for _ in range(21):
+            resp = self.client.post(
+                lb_url,
+                data=json.dumps({"score": 10}),
+                content_type="application/json",
+            )
+            statuses.append(resp.status_code)
+        self.assertEqual(statuses[-1], 429)
+
+    def test_admin_moderation_actions(self):
+        game = ArcadeGame.objects.get(slug="bug-zapper")
+        s1 = ArcadeScore.objects.create(game=game, mode="default", player_name="NEON-FOX-11", score=150)
+        ArcadeScore.objects.create(game=game, mode="default", player_name="NEON-FOX-11", score=250)
+        s3 = ArcadeScore.objects.create(game=game, mode="default", player_name="CYBER-OWL-22", score=50_000)
+        ArcadeScore.objects.create(game=game, mode="default", player_name="CYBER-OWL-22", score=300)
+
+        score_admin = ArcadeScoreAdmin(ArcadeScore, AdminSite())
+        request = RequestFactory().post("/admin/")
+        request.session = "session"
+        request._messages = FallbackStorage(request)
+
+        # Delete high scores above 10,000
+        score_admin.delete_high_scores(request, ArcadeScore.objects.filter(pk=s3.pk))
+        self.assertFalse(ArcadeScore.objects.filter(pk=s3.pk).exists())
+        self.assertEqual(ArcadeScore.objects.count(), 3)
+
+        # Delete all scores from selected callsign
+        score_admin.delete_by_callsign(request, ArcadeScore.objects.filter(pk=s1.pk))
+        self.assertEqual(ArcadeScore.objects.filter(player_name="NEON-FOX-11").count(), 0)
+        self.assertEqual(ArcadeScore.objects.count(), 1)
 
 
 class CipherShiftEngineAndApiTests(TestCase):

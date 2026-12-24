@@ -1,9 +1,13 @@
-"""Views for laszer//cade lobby, cabinets, Cipher Score daily API, and leaderboards."""
-from datetime import date
+"""Views for laszer//cade lobby, cabinets, daily cipher APIs, play tokens, and leaderboards."""
+from datetime import date, timedelta
+import hashlib
 import json
 import logging
+import time
 from urllib.parse import urlparse
 
+from django.core.cache import cache
+from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -11,13 +15,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from analytics.middleware import is_bot_request
+from arcade import cipher_shift
 from arcade.cipher_score import (
     DIFFICULTIES,
     build_daily_metadata,
     evaluate_guesses,
     get_puzzle_date,
 )
-from arcade import cipher_shift
 from arcade.models import ArcadeGame, ArcadeScore, resolve_player_name
 
 logger = logging.getLogger(__name__)
@@ -43,6 +47,76 @@ ALLOWED_MODES_BY_GAME = {
     "signal-lock": {"endless", "daily"},
     "packet-rush": {"default"},
 }
+
+SCORE_RULES_BY_GAME = {
+    "bug-zapper": {"max_score": 100_000, "min_seconds": 2.0},
+    "signal-lock": {"max_score": 200, "min_seconds": 1.0},
+    "packet-rush": {"max_score": 100_000, "min_seconds": 2.0},
+}
+DEFAULT_SCORE_RULE = {"max_score": 100_000, "min_seconds": 1.0}
+PLAY_TOKEN_MAX_AGE = 7200  # 2 hours
+DUPLICATE_WINDOW_SECONDS = 15
+
+_token_signer = TimestampSigner(salt="laszercade.play_token.v1")
+
+
+def _client_key(request) -> str:
+    """Return a non-reversible hashed client identifier for rate limiting (zero PII stored)."""
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    raw_ip = forwarded.split(",", 1)[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+    return hashlib.sha256(f"laszercade-rl:{raw_ip}".encode("utf-8")).hexdigest()[:16]
+
+
+def _check_rate_limit(request, bucket: str, *, limit: int, window_seconds: int = 60) -> bool:
+    """Return True if the request is within the allowed rate limit, False if throttled."""
+    window_id = int(time.time() // window_seconds)
+    cache_key = f"rl:{bucket}:{_client_key(request)}:{window_id}"
+    added = cache.add(cache_key, 1, timeout=window_seconds + 5)
+    if added:
+        return True
+    try:
+        count = cache.incr(cache_key)
+    except ValueError:
+        cache.set(cache_key, 1, timeout=window_seconds + 5)
+        return True
+    return count <= limit
+
+
+def _issue_play_token(slug: str, mode: str) -> str:
+    """Issue a signed play-start token embedding the game slug, mode, and server timestamp."""
+    issued_at = f"{time.time():.3f}"
+    return _token_signer.sign(f"{slug}:{mode}:{issued_at}")
+
+
+def _verify_play_token(token: str, slug: str, *, min_seconds: float) -> tuple[bool, str]:
+    """Validate a signed play-start token's authenticity, game slug, and elapsed duration."""
+    if not token or not isinstance(token, str):
+        return False, "missing play token"
+
+    try:
+        raw_value = _token_signer.unsign(token, max_age=PLAY_TOKEN_MAX_AGE)
+    except SignatureExpired:
+        return False, "play token expired"
+    except BadSignature:
+        return False, "invalid play token"
+
+    parts = raw_value.split(":", 2)
+    if len(parts) != 3:
+        return False, "invalid play token"
+
+    token_slug, _token_mode, issued_str = parts
+    if token_slug != slug:
+        return False, "play token game mismatch"
+
+    try:
+        elapsed = time.time() - float(issued_str)
+    except ValueError:
+        return False, "invalid play token"
+
+    if elapsed < min_seconds:
+        return False, "run completed too quickly"
+
+    return True, ""
 
 
 def _is_same_host_origin(request) -> bool:
@@ -116,6 +190,38 @@ def play_game(request, slug):
     )
 
 
+@csrf_exempt
+@require_POST
+def play_token(request, slug):
+    """Issue a signed play-start token for a client-side laszer//cade cabinet."""
+    game = get_object_or_404(ArcadeGame, slug=slug, is_published=True)
+    if game.slug in SERVER_SCORED_GAMES:
+        return JsonResponse({"error": "play tokens are only used for client-side cabinets"}, status=400)
+
+    if not _is_same_host_origin(request):
+        return JsonResponse({"error": "invalid origin"}, status=403)
+
+    if not _check_rate_limit(request, f"play_token:{slug}", limit=30, window_seconds=60):
+        return JsonResponse({"error": "rate limit exceeded"}, status=429)
+
+    mode = DEFAULT_MODES.get(game.slug, "default")
+    if request.body:
+        try:
+            payload = json.loads(request.body.decode("utf-8"))
+            if isinstance(payload, dict) and payload.get("mode"):
+                mode, _day, _is_daily = _resolve_mode_and_date(game.slug, str(payload.get("mode", "")))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            pass
+
+    return JsonResponse(
+        {
+            "game": game.slug,
+            "mode": mode,
+            "token": _issue_play_token(game.slug, mode),
+        }
+    )
+
+
 @require_GET
 def cipher_score_daily(request):
     """Return spoiler-free metadata (and Easy anchor hints) for today's Cipher Score puzzle."""
@@ -126,7 +232,10 @@ def cipher_score_daily(request):
 
 
 def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key: str):
-    """Shared JSON parsing, validation, and daily leaderboard recording for server-scored word games."""
+    """Shared JSON parsing, validation, rate limiting, and daily leaderboard recording."""
+    if not _check_rate_limit(request, f"cipher_submit:{game_slug}", limit=30, window_seconds=60):
+        return JsonResponse({"error": "rate limit exceeded"}, status=429)
+
     if len(request.body or b"") > 1024:
         return JsonResponse({"error": "payload too large"}, status=400)
 
@@ -197,7 +306,7 @@ def cipher_score_submit(request):
 
 @require_GET
 def cipher_shift_daily(request):
-    """Return spoiler-free metadata (and Easy anchor hints) for today's Cipher Shift puzzle."""
+    """Return spoiler-free metadata (and anchor hints) for today's Cipher Shift puzzle."""
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in cipher_shift.DIFFICULTIES:
         difficulty = "normal"
@@ -219,7 +328,7 @@ def cipher_shift_submit(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def leaderboard(request, slug):
-    """Fetch top scores (GET) or record a client-side cabinet score (POST)."""
+    """Fetch top scores (GET) or record a verified client-side cabinet score (POST)."""
     game = get_object_or_404(ArcadeGame, slug=slug, is_published=True)
 
     if request.method == "GET":
@@ -252,7 +361,10 @@ def leaderboard(request, slug):
     if not _is_same_host_origin(request):
         return JsonResponse({"error": "invalid origin"}, status=403)
 
-    if len(request.body or b"") > 512:
+    if not _check_rate_limit(request, f"leaderboard:{slug}", limit=20, window_seconds=60):
+        return JsonResponse({"error": "rate limit exceeded"}, status=429)
+
+    if len(request.body or b"") > 1024:
         return JsonResponse({"error": "payload too large"}, status=400)
 
     try:
@@ -263,12 +375,21 @@ def leaderboard(request, slug):
     if not isinstance(payload, dict):
         return JsonResponse({"error": "invalid payload"}, status=400)
 
+    rules = SCORE_RULES_BY_GAME.get(game.slug, DEFAULT_SCORE_RULE)
+    ok, token_error = _verify_play_token(
+        payload.get("play_token", ""),
+        game.slug,
+        min_seconds=rules["min_seconds"],
+    )
+    if not ok:
+        return JsonResponse({"error": token_error}, status=400)
+
     try:
         score = int(payload.get("score", 0))
     except (TypeError, ValueError):
         return JsonResponse({"error": "invalid score"}, status=400)
 
-    if score <= 0 or score > 1_000_000:
+    if score <= 0 or score > rules["max_score"]:
         return JsonResponse({"error": "score out of bounds"}, status=400)
 
     mode, puzzle_date, is_daily = _resolve_mode_and_date(
@@ -279,19 +400,31 @@ def leaderboard(request, slug):
     player_name = resolve_player_name(request, payload.get("player_name", ""))
     user = request.user if getattr(request, "user", None) and request.user.is_authenticated else None
 
-    ArcadeScore.objects.create(
+    recent_cutoff = timezone.now() - timedelta(seconds=DUPLICATE_WINDOW_SECONDS)
+    is_duplicate = ArcadeScore.objects.filter(
         game=game,
         mode=mode,
         puzzle_date=puzzle_date,
-        user=user,
         player_name=player_name,
         score=score,
-    )
+        created_at__gte=recent_cutoff,
+    ).exists()
+
+    if not is_duplicate:
+        ArcadeScore.objects.create(
+            game=game,
+            mode=mode,
+            puzzle_date=puzzle_date,
+            user=user,
+            player_name=player_name,
+            score=score,
+        )
 
     entries = ArcadeScore.top_scores(game, mode=mode, puzzle_date=puzzle_date)
     return JsonResponse(
         {
-            "recorded": True,
+            "recorded": not is_duplicate,
+            "duplicate": is_duplicate,
             "player_name": player_name,
             "score": score,
             "mode": mode,
@@ -299,5 +432,5 @@ def leaderboard(request, slug):
             "puzzle_date": puzzle_date.isoformat() if puzzle_date else "",
             "entries": entries,
         },
-        status=201,
+        status=200 if is_duplicate else 201,
     )

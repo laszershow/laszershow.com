@@ -50,4 +50,18 @@ class ArcadeScoreAdmin(admin.ModelAdmin):
     list_display = ("game", "mode", "puzzle_date", "player_name", "score", "user", "created_at")
     list_filter = ("game", "mode", "puzzle_date")
     search_fields = ("player_name", "game__title")
+    date_hierarchy = "created_at"
     readonly_fields = ("created_at",)
+    actions = ("delete_by_callsign", "delete_high_scores")
+
+    @admin.action(description="Delete all scores from selected callsigns")
+    def delete_by_callsign(self, request, queryset):
+        callsigns = list(queryset.values_list("player_name", flat=True).distinct())
+        if callsigns:
+            deleted, _ = ArcadeScore.objects.filter(player_name__in=callsigns).delete()
+            self.message_user(request, f"Deleted {deleted} score(s) across {len(callsigns)} callsign(s).")
+
+    @admin.action(description="Delete selected scores above 10,000")
+    def delete_high_scores(self, request, queryset):
+        deleted, _ = queryset.filter(score__gt=10_000).delete()
+        self.message_user(request, f"Deleted {deleted} suspicious high score(s).")

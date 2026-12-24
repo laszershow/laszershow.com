@@ -6,6 +6,7 @@
   var listEl = document.getElementById('lb-list');
   var scopeEl = document.getElementById('lb-scope');
   var callsignEl = document.getElementById('lb-callsign');
+  var activePlayTokens = {};
 
   function getCallsign() {
     try {
@@ -122,10 +123,36 @@
     renderEntries(entries);
   }
 
+  function startRun(slug, mode) {
+    if (!slug || !window.fetch) {
+      return Promise.resolve('');
+    }
+    var url = '/laszercade/api/play-token/' + encodeURIComponent(slug) + '/';
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({ mode: mode || 'default' })
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (data && data.token) {
+          activePlayTokens[slug] = data.token;
+          return data.token;
+        }
+        return '';
+      })
+      .catch(function () { return ''; });
+  }
+
   function submit(slug, score, mode) {
     if (!slug || !score || score <= 0 || !window.fetch) {
       return Promise.resolve();
     }
+    var token = activePlayTokens[slug] || '';
+    activePlayTokens[slug] = '';
     var url = buildApiUrl(slug);
     return fetch(url, {
       method: 'POST',
@@ -136,7 +163,8 @@
       body: JSON.stringify({
         score: score,
         mode: mode || 'default',
-        player_name: getCallsign()
+        player_name: getCallsign(),
+        play_token: token
       })
     })
       .then(function (resp) { return resp.ok ? resp.json() : null; })
@@ -158,6 +186,7 @@
     setCallsign: setCallsign,
     load: load,
     render: render,
+    startRun: startRun,
     submit: submit
   };
 

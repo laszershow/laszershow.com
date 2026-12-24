@@ -34,6 +34,7 @@
     difficulty: 'normal',
     date: '',
     puzzleNumber: 1,
+    seedRevision: 0,
     guesses: [],
     results: [],
     totalScore: 0,
@@ -42,13 +43,14 @@
     submitting: false
   };
 
-  function storageKey(dateStr, difficulty) {
-    return 'laszercade_cipher_score_v2_' + dateStr + '_' + difficulty;
+  function storageKey(dateStr, difficulty, seedRevision) {
+    var suffix = seedRevision ? '_r' + seedRevision : '';
+    return 'laszercade_cipher_score_v2_' + dateStr + '_' + difficulty + suffix;
   }
 
-  function loadSavedGuesses(dateStr, difficulty) {
+  function loadSavedGuesses(dateStr, difficulty, seedRevision) {
     try {
-      var raw = window.localStorage.getItem(storageKey(dateStr, difficulty));
+      var raw = window.localStorage.getItem(storageKey(dateStr, difficulty, seedRevision));
       if (!raw) return [];
       var parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? parsed.slice(0, MAX_ATTEMPTS) : [];
@@ -57,9 +59,9 @@
     }
   }
 
-  function saveGuesses(dateStr, difficulty, guesses) {
+  function saveGuesses(dateStr, difficulty, guesses, seedRevision) {
     try {
-      window.localStorage.setItem(storageKey(dateStr, difficulty), JSON.stringify(guesses));
+      window.localStorage.setItem(storageKey(dateStr, difficulty, seedRevision), JSON.stringify(guesses));
     } catch (e) {
       // Ignore storage errors in private browsing
     }
@@ -295,7 +297,7 @@
         state.completed = Boolean(data.completed);
         state.reveal = data.reveal || null;
 
-        saveGuesses(state.date, state.difficulty, state.guesses);
+        saveGuesses(state.date, state.difficulty, state.guesses, state.seedRevision);
         setFeedback('', false);
 
         if (data.player_name && window.laszerLeaderboard) {
@@ -354,6 +356,7 @@
       .then(function (data) {
         state.date = data.date;
         state.puzzleNumber = data.puzzle_number;
+        state.seedRevision = Number(data.seed_revision) || 0;
         metaEl.textContent = 'DAILY #' + data.puzzle_number + ' // ' + data.difficulty_label.toUpperCase() + ' // ' + data.date;
         descEl.textContent = data.description;
         pointRangeEl.textContent = data.range_label;
@@ -363,7 +366,7 @@
           window.laszerLeaderboard.load('cipher-score', difficulty, data.date);
         }
 
-        var saved = loadSavedGuesses(data.date, difficulty);
+        var saved = loadSavedGuesses(data.date, difficulty, state.seedRevision);
         if (saved.length > 0) {
           submitGuesses(saved, true);
         } else {
@@ -421,10 +424,10 @@
     var text = buildShareText();
     copyWithFallback(text)
       .then(function () {
-        shareBtn.textContent = 'copied!';
-        setFeedback('share card copied to clipboard!', false);
+        shareBtn.textContent = 'copied to clipboard!';
+        setFeedback('Share card copied to clipboard!', false);
         setTimeout(function () {
-          shareBtn.textContent = 'copy share card';
+          shareBtn.textContent = 'share results';
         }, 1800);
       })
       .catch(function () {

@@ -691,3 +691,34 @@ class CipherShiftEngineAndApiTests(TestCase):
             self.assertEqual(get_puzzle_date(), date(2026, 7, 9))
         with patch("arcade.cipher_score.timezone.now", return_value=at_pdt):
             self.assertEqual(get_puzzle_date(), date(2026, 7, 10))
+
+    def test_manual_seed_revision_rotates_cipher_shift_values_and_management_command(self):
+        from django.core.management import call_command
+
+        from arcade.cipher_shift import get_shift_letter_values
+
+        game = ArcadeGame.objects.get(slug="cipher-shift")
+        # Data migration 0008 already bumped cipher-shift from 0 -> 1
+        self.assertGreaterEqual(game.daily_seed_revision, 1)
+
+        day = date(2026, 12, 24)
+        rev0 = get_shift_letter_values(day, "normal", seed_revision=0)
+        rev1 = get_shift_letter_values(day, "normal", seed_revision=1)
+        self.assertNotEqual(rev0, rev1)
+
+        # Management command bumps revision further and changes API metadata seed_revision
+        before_rev = game.daily_seed_revision
+        call_command("refresh_daily_puzzles", "cipher-shift")
+        game.refresh_from_db()
+        self.assertEqual(game.daily_seed_revision, before_rev + 1)
+
+        meta_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=normal")
+        self.assertEqual(meta_resp.status_code, 200)
+        self.assertEqual(meta_resp.json()["seed_revision"], before_rev + 1)
+
+        # Full-width share button rendered in both Cipher Shift and Cipher Score templates
+        for slug in ("cipher-shift", "cipher-score"):
+            resp = self.client.get(reverse("arcade_game", kwargs={"slug": slug}))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "cs-share-cta")
+            self.assertContains(resp, "share results")

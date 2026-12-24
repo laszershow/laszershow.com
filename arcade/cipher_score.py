@@ -80,8 +80,10 @@ def _daily_rng(
     difficulty: str,
     salt: str = "values",
     game_key: str = "cipher-score",
+    seed_revision: int = 0,
 ) -> random.Random:
-    seed_input = f"laszercade:{game_key}:{puzzle_date.isoformat()}:{difficulty}:{salt}"
+    suffix = f":rev{seed_revision}" if seed_revision else ""
+    seed_input = f"laszercade:{game_key}:{puzzle_date.isoformat()}:{difficulty}:{salt}{suffix}"
     digest = hashlib.sha256(seed_input.encode("utf-8")).hexdigest()
     return random.Random(int(digest, 16))
 
@@ -91,12 +93,19 @@ def get_daily_letter_values(
     puzzle_date: date,
     difficulty: str,
     game_key: str = "cipher-score",
+    seed_revision: int = 0,
 ) -> dict:
     """Return the deterministic A–Z score mapping for a given date, difficulty, and game."""
     if difficulty not in DIFFICULTIES:
         raise ValueError(f"Unknown difficulty: {difficulty}")
 
-    rng = _daily_rng(puzzle_date, difficulty, salt="values", game_key=game_key)
+    rng = _daily_rng(
+        puzzle_date,
+        difficulty,
+        salt="values",
+        game_key=game_key,
+        seed_revision=seed_revision,
+    )
     if difficulty == "hard":
         pool = list(HARD_VALUE_POOL)
     else:
@@ -111,13 +120,25 @@ def get_daily_hints(
     puzzle_date: date,
     difficulty: str,
     game_key: str = "cipher-score",
+    seed_revision: int = 0,
 ) -> dict:
     """Return upfront revealed anchor letters (1 vowel + 1 consonant on Easy, empty otherwise)."""
     if difficulty != "easy":
         return {}
 
-    values = get_daily_letter_values(puzzle_date, difficulty, game_key=game_key)
-    rng = _daily_rng(puzzle_date, difficulty, salt="hints", game_key=game_key)
+    values = get_daily_letter_values(
+        puzzle_date,
+        difficulty,
+        game_key=game_key,
+        seed_revision=seed_revision,
+    )
+    rng = _daily_rng(
+        puzzle_date,
+        difficulty,
+        salt="hints",
+        game_key=game_key,
+        seed_revision=seed_revision,
+    )
     vowel = rng.choice(VOWELS)
     consonant = rng.choice(CONSONANTS)
     return {vowel: values[vowel], consonant: values[consonant]}
@@ -133,9 +154,15 @@ def get_best_daily_word(
     puzzle_date: date,
     difficulty: str,
     game_key: str = "cipher-score",
+    seed_revision: int = 0,
 ) -> dict:
     """Find the highest-scoring valid 5-letter word for today's letter values."""
-    values = get_daily_letter_values(puzzle_date, difficulty, game_key=game_key)
+    values = get_daily_letter_values(
+        puzzle_date,
+        difficulty,
+        game_key=game_key,
+        seed_revision=seed_revision,
+    )
     best_word = ""
     best_score = -10**9
     for word in load_word_set():
@@ -146,24 +173,34 @@ def get_best_daily_word(
     return {"word": best_word, "score": best_score}
 
 
-def build_daily_metadata(difficulty: str, puzzle_date: date = None) -> dict:
+def build_daily_metadata(
+    difficulty: str,
+    puzzle_date: date = None,
+    seed_revision: int = 0,
+) -> dict:
     """Return spoiler-free metadata for starting a Cipher Score puzzle."""
     day = get_puzzle_date(puzzle_date)
     meta = DIFFICULTIES[difficulty]
     return {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
+        "seed_revision": seed_revision,
         "difficulty": difficulty,
         "difficulty_label": meta["label"],
         "range_label": meta["range_label"],
         "description": meta["description"],
         "max_attempts": MAX_ATTEMPTS,
         "word_length": WORD_LENGTH,
-        "hints": get_daily_hints(day, difficulty),
+        "hints": get_daily_hints(day, difficulty, seed_revision=seed_revision),
     }
 
 
-def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -> dict:
+def evaluate_guesses(
+    guesses: list,
+    difficulty: str,
+    puzzle_date: date = None,
+    seed_revision: int = 0,
+) -> dict:
     """
     Validate and score 1..5 unique guesses for today's Cipher Score puzzle.
 
@@ -189,7 +226,7 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
         cleaned.append(word)
 
     day = get_puzzle_date(puzzle_date)
-    values = get_daily_letter_values(day, difficulty)
+    values = get_daily_letter_values(day, difficulty, seed_revision=seed_revision)
     results = [{"word": w, "score": score_word(w, values)} for w in cleaned]
     total_score = sum(item["score"] for item in results)
     completed = len(cleaned) == MAX_ATTEMPTS
@@ -197,6 +234,7 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
     response = {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
+        "seed_revision": seed_revision,
         "difficulty": difficulty,
         "difficulty_label": DIFFICULTIES[difficulty]["label"],
         "attempts_used": len(cleaned),
@@ -204,7 +242,7 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
         "completed": completed,
         "results": results,
         "total_score": total_score,
-        "hints": get_daily_hints(day, difficulty),
+        "hints": get_daily_hints(day, difficulty, seed_revision=seed_revision),
     }
 
     if completed:
@@ -227,7 +265,7 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
             "lowest_letters": [
                 {"letter": ch, "value": val} for ch, val in sorted_letters[-3:]
             ],
-            "best_word": get_best_daily_word(day, difficulty),
+            "best_word": get_best_daily_word(day, difficulty, seed_revision=seed_revision),
         }
 
     return response

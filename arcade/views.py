@@ -222,13 +222,25 @@ def play_token(request, slug):
     )
 
 
+def _get_seed_revision(game_slug: str) -> int:
+    """Return the active manual seed revision for a daily arcade cabinet."""
+    rev = (
+        ArcadeGame.objects.filter(slug=game_slug)
+        .values_list("daily_seed_revision", flat=True)
+        .first()
+    )
+    return int(rev or 0)
+
+
 @require_GET
 def cipher_score_daily(request):
     """Return spoiler-free metadata (and Easy anchor hints) for today's Cipher Score puzzle."""
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in DIFFICULTIES:
         difficulty = "normal"
-    return JsonResponse(build_daily_metadata(difficulty))
+    return JsonResponse(
+        build_daily_metadata(difficulty, seed_revision=_get_seed_revision("cipher-score"))
+    )
 
 
 def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key: str):
@@ -252,7 +264,7 @@ def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key
     record_score = bool(payload.get("record_score", True))
 
     try:
-        result = evaluator(guesses, difficulty)
+        result = evaluator(guesses, difficulty, seed_revision=_get_seed_revision(game_slug))
     except ValueError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
 
@@ -310,7 +322,12 @@ def cipher_shift_daily(request):
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in cipher_shift.DIFFICULTIES:
         difficulty = "normal"
-    return JsonResponse(cipher_shift.build_daily_metadata(difficulty))
+    return JsonResponse(
+        cipher_shift.build_daily_metadata(
+            difficulty,
+            seed_revision=_get_seed_revision("cipher-shift"),
+        )
+    )
 
 
 @csrf_exempt

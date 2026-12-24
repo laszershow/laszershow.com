@@ -1,5 +1,6 @@
 """Django admin configuration for laszer//cade."""
 from django.contrib import admin
+from django.db.models import F
 from django.templatetags.static import static
 from django.utils.html import format_html
 from arcade.models import ArcadeGame, ArcadeScore
@@ -23,19 +24,20 @@ class ArcadeGameAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
         "is_featured",
         "is_published",
         "display_order",
+        "daily_seed_revision",
         "updated_at",
     )
     list_editable = ("status", "is_featured", "is_published", "display_order")
     list_filter = ("status", "genre", "is_featured", "is_published")
     search_fields = ("title", "tagline", "description", "genre")
     prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("preview_thumb",)
-    actions = ("set_as_featured_on_home",)
+    readonly_fields = ("preview_thumb", "daily_seed_revision")
+    actions = ("set_as_featured_on_home", "refresh_daily_puzzle_values")
     fieldsets = (
         (None, {"fields": ("title", "slug", "tagline", "genre", "status", "preview_thumb")}),
         ("Cabinet Details", {"fields": ("description", "controls_hint")}),
         ("Game Assets", {"fields": ("cabinet_template", "script_path")}),
-        ("Display", {"fields": ("is_featured", "is_published", "display_order")}),
+        ("Display", {"fields": ("is_featured", "is_published", "display_order", "daily_seed_revision")}),
         ("Home Feed", {"fields": ("feed_announcement",)}),
     )
 
@@ -58,6 +60,14 @@ class ArcadeGameAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
         target.is_featured = True
         target.save(update_fields=["is_featured"])
         self.message_user(request, f"Featured '{target.title}' on the homepage.")
+
+    @admin.action(description="Refresh daily puzzle letter values (bump seed revision)")
+    def refresh_daily_puzzle_values(self, request, queryset):
+        updated = queryset.update(daily_seed_revision=F("daily_seed_revision") + 1)
+        self.message_user(
+            request,
+            f"Refreshed daily puzzle seed revision for {updated} game(s). New letter values are now live.",
+        )
 
     def get_feed_payload(self, obj) -> dict:
         return {

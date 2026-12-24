@@ -65,35 +65,59 @@ def get_puzzle_number(puzzle_date: date) -> int:
 
 
 @lru_cache(maxsize=128)
-def get_shift_letter_values(puzzle_date: date, difficulty: str) -> dict:
+def get_shift_letter_values(
+    puzzle_date: date,
+    difficulty: str,
+    seed_revision: int = 0,
+) -> dict:
     """Return Cipher Shift's deterministic A–Z point table (1–26 on all difficulties)."""
     if difficulty not in DIFFICULTIES:
         raise ValueError(f"Unknown difficulty: {difficulty}")
 
-    rng = _daily_rng(puzzle_date, difficulty, salt="values", game_key=GAME_KEY)
+    rng = _daily_rng(
+        puzzle_date,
+        difficulty,
+        salt="values",
+        game_key=GAME_KEY,
+        seed_revision=seed_revision,
+    )
     pool = list(range(1, 27))
     rng.shuffle(pool)
     return dict(zip(ALPHABET, pool))
 
 
 @lru_cache(maxsize=128)
-def get_shift_hints(puzzle_date: date, difficulty: str) -> dict:
+def get_shift_hints(
+    puzzle_date: date,
+    difficulty: str,
+    seed_revision: int = 0,
+) -> dict:
     """Return upfront revealed anchor letters (Easy: 4, Normal: 2, Hard: 0)."""
     meta = DIFFICULTIES[difficulty]
     if meta["hint_count"] <= 0:
         return {}
 
-    values = get_shift_letter_values(puzzle_date, difficulty)
-    rng = _daily_rng(puzzle_date, difficulty, salt="hints", game_key=GAME_KEY)
+    values = get_shift_letter_values(puzzle_date, difficulty, seed_revision=seed_revision)
+    rng = _daily_rng(
+        puzzle_date,
+        difficulty,
+        salt="hints",
+        game_key=GAME_KEY,
+        seed_revision=seed_revision,
+    )
     picked_vowels = rng.sample(VOWELS, meta["hint_vowels"])
     picked_consonants = rng.sample(CONSONANTS, meta["hint_consonants"])
     return {ch: values[ch] for ch in sorted(picked_vowels + picked_consonants)}
 
 
 @lru_cache(maxsize=64)
-def get_score_distribution(puzzle_date: date, difficulty: str) -> dict:
+def get_score_distribution(
+    puzzle_date: date,
+    difficulty: str,
+    seed_revision: int = 0,
+) -> dict:
     """Cache sorted dictionary scores and best word for exact percentile lookups (zero DB storage)."""
-    values = get_shift_letter_values(puzzle_date, difficulty)
+    values = get_shift_letter_values(puzzle_date, difficulty, seed_revision=seed_revision)
     scores = []
     best_word = ""
     best_score = -10**9
@@ -114,9 +138,14 @@ def get_score_distribution(puzzle_date: date, difficulty: str) -> dict:
     }
 
 
-def get_word_ranking(score: int, puzzle_date: date, difficulty: str) -> dict:
+def get_word_ranking(
+    score: int,
+    puzzle_date: date,
+    difficulty: str,
+    seed_revision: int = 0,
+) -> dict:
     """Compute exact rank and percentile for a word score against the full dictionary."""
-    dist = get_score_distribution(puzzle_date, difficulty)
+    dist = get_score_distribution(puzzle_date, difficulty, seed_revision=seed_revision)
     total = dist["total"]
     if total == 0:
         return {"rank": 1, "total_words": 0, "percentile": 100.0, "top_percent": 0.1}
@@ -247,25 +276,35 @@ def build_discovered_hierarchy(results: list[dict]) -> list[str]:
     return chains
 
 
-def build_daily_metadata(difficulty: str, puzzle_date: date = None) -> dict:
+def build_daily_metadata(
+    difficulty: str,
+    puzzle_date: date = None,
+    seed_revision: int = 0,
+) -> dict:
     """Return spoiler-free metadata for starting a Cipher Shift puzzle."""
     day = get_puzzle_date(puzzle_date)
     meta = DIFFICULTIES[difficulty]
     return {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
+        "seed_revision": seed_revision,
         "difficulty": difficulty,
         "difficulty_label": meta["label"],
         "range_label": meta["range_label"],
         "description": meta["description"],
         "max_attempts": MAX_ATTEMPTS,
         "word_length": WORD_LENGTH,
-        "hints": get_shift_hints(day, difficulty),
+        "hints": get_shift_hints(day, difficulty, seed_revision=seed_revision),
         "show_hierarchy": meta["show_hierarchy"],
     }
 
 
-def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -> dict:
+def evaluate_guesses(
+    guesses: list,
+    difficulty: str,
+    puzzle_date: date = None,
+    seed_revision: int = 0,
+) -> dict:
     """
     Validate and score 1..5 unique guesses for today's Cipher Shift puzzle.
 
@@ -294,15 +333,15 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
         cleaned.append(word)
 
     day = get_puzzle_date(puzzle_date)
-    values = get_shift_letter_values(day, difficulty)
+    values = get_shift_letter_values(day, difficulty, seed_revision=seed_revision)
     meta = DIFFICULTIES[difficulty]
-    dist = get_score_distribution(day, difficulty)
+    dist = get_score_distribution(day, difficulty, seed_revision=seed_revision)
 
     results = []
     prev_word = None
     for word in cleaned:
         pts = score_word(word, values)
-        ranking = get_word_ranking(pts, day, difficulty)
+        ranking = get_word_ranking(pts, day, difficulty, seed_revision=seed_revision)
         results.append(
             {
                 "word": word,
@@ -325,12 +364,13 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
             best_word_played = item["word"]
 
     completed = len(cleaned) == MAX_ATTEMPTS
-    peak_ranking = get_word_ranking(peak_score, day, difficulty)
+    peak_ranking = get_word_ranking(peak_score, day, difficulty, seed_revision=seed_revision)
     hierarchy = build_discovered_hierarchy(results) if meta["show_hierarchy"] else []
 
     response = {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
+        "seed_revision": seed_revision,
         "difficulty": difficulty,
         "difficulty_label": meta["label"],
         "attempts_used": len(cleaned),
@@ -343,7 +383,7 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
         "peak_top_percent": peak_ranking["top_percent"],
         "total_words": dist["total"],
         "best_word_played": best_word_played,
-        "hints": get_shift_hints(day, difficulty),
+        "hints": get_shift_hints(day, difficulty, seed_revision=seed_revision),
         "show_hierarchy": meta["show_hierarchy"],
         "hierarchy": hierarchy,
     }

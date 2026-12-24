@@ -43,6 +43,33 @@ class SeoEndpointsTests(TestCase):
         banner_path = Path(__file__).resolve().parent / "static" / "laszershow" / "assets" / "main_banner.svg"
         self.assertLess(banner_path.stat().st_size, 40_000)
 
+    def test_banner_and_title_gradient_stops_match(self):
+        base_dir = Path(__file__).resolve().parent / "static" / "laszershow"
+        css = (base_dir / "site.css").read_text(encoding="utf-8")
+        self.assertIn(
+            "--gradient-banner-beam: linear-gradient(90deg, var(--color-pink) 0%, #ff2d55 35%, var(--color-yellow) 68%, var(--color-cyan) 100%);",
+            css,
+        )
+        expected_stops = [
+            ("0%", "#ff00cc"),
+            ("35%", "#ff2d55"),
+            ("68%", "#ffff00"),
+            ("100%", "#00e5ff"),
+        ]
+        for filename, gradient_id in (
+            ("main_banner.svg", "ls-beam"),
+            ("main_banner_mobile.svg", "lsm-beam"),
+        ):
+            root = ET.parse(base_dir / "assets" / filename).getroot()
+            grad = root.find(f".//{{http://www.w3.org/2000/svg}}linearGradient[@id='{gradient_id}']")
+            self.assertIsNotNone(grad, f"Missing #{gradient_id} in {filename}")
+            stops = [
+                (s.attrib["offset"], s.attrib["stop-color"].lower())
+                for s in grad.findall("{http://www.w3.org/2000/svg}stop")
+            ]
+            self.assertEqual(stops, expected_stops, f"Gradient mismatch in {filename}")
+
+
 
 class ErrorPageTests(TestCase):
     def test_custom_404_template_renders(self):

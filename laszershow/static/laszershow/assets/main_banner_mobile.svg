@@ -7,7 +7,8 @@
     </linearGradient>
     <linearGradient id="lsm-beam" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#ff00cc"/>
-      <stop offset="50%" stop-color="#ffff00"/>
+      <stop offset="35%" stop-color="#ff2d55"/>
+      <stop offset="68%" stop-color="#ffff00"/>
       <stop offset="100%" stop-color="#00e5ff"/>
     </linearGradient>
     <filter id="lsm-glow" x="-10%" y="-30%" width="120%" height="160%">
@@ -21,8 +22,8 @@
 
   <rect width="600" height="160" rx="14" fill="url(#lsm-bg)" stroke="url(#lsm-beam)" stroke-width="2.5" stroke-opacity="0.8"/>
 
-  <text x="300" y="76" text-anchor="middle" fill="#ffffff" font-family="Roboto, 'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" letter-spacing="4" filter="url(#lsm-glow)">
-    laszer<tspan fill="#00e5ff">//</tspan>show
+  <text x="300" y="76" text-anchor="middle" fill="url(#lsm-beam)" font-family="Roboto, 'Segoe UI', Arial, sans-serif" font-size="56" font-weight="900" letter-spacing="4" filter="url(#lsm-glow)">
+    laszer//show
   </text>
 
   <line x1="76" y1="102" x2="524" y2="102" stroke="url(#lsm-beam)" stroke-width="3" stroke-linecap="round" filter="url(#lsm-glow)"/>

@@ -3,7 +3,10 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from laszershow.admin import configure_admin_site
 from laszershow.views import ads_txt, health_check
+
+configure_admin_site()
 
 urlpatterns = [
     path("admin/", admin.site.urls),

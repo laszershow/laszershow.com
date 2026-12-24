@@ -122,6 +122,7 @@ inv local.run         # Run local dev server
 inv local.test        # Run Django checks & test suite
 inv local.migrations  # Make and apply migrations
 inv local.init        # Copy .env.example -> .env
+inv local.superuser   # Create a local Django Admin superuser
 inv docker.build      # Build production Docker image locally
 inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
 inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)
@@ -181,6 +182,26 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
    | `S3_USER_SECRET` | For CDN | IAM secret key for the CDN user |
 
 4. **Deploy:** Merge to `main` (or trigger **Actions → Deploy laszershow.com → Run workflow**).
+
+---
+
+## Django Admin Access & Superuser Runbook
+
+- **Local dev:** Run `inv local.superuser` (or `python manage.py createsuperuser`), then visit `http://localhost:8000/admin/`.
+- **Production (AWS Lightsail):**
+  ```bash
+  ssh -i /path/to/lightsail.pem ubuntu@<STATIC_IP>
+  cd /opt/laszershow
+
+  # List existing superusers
+  docker compose exec web python manage.py shell -c "from django.contrib.auth import get_user_model; print(list(get_user_model().objects.filter(is_superuser=True).values_list('username', flat=True)))"
+
+  # Create a new superuser
+  docker compose exec web python manage.py createsuperuser
+
+  # Reset an existing password
+  docker compose exec web python manage.py changepassword <username>
+  ```
 
 ---
 

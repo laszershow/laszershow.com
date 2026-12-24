@@ -1,11 +1,37 @@
-"""Tests for core project endpoints, static SVGs, AdSense groundwork, and release automation utilities."""
+"""Tests for core project endpoints, admin branding, static SVGs, AdSense groundwork, and release utilities."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 from scripts.compute_next_version import (
     compute_next_version,
     is_valid_conventional_title,
 )
+
+
+class AdminAndChromeTests(TestCase):
+    def test_mobile_menu_icon_uses_white_chevron_in_circle(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'stroke="#ffffff"')
+        self.assertContains(resp, 'M 352,158 L 208,300 L 352,442')
+        self.assertNotContains(resp, "menu-neon-rainbow")
+
+    def test_branded_admin_index_renders_live_overview_for_superuser(self):
+        User = get_user_model()
+        admin_user = User.objects.create_superuser(
+            username="site_owner",
+            email="owner@example.com",
+            password="password123",
+        )
+        self.client.force_login(admin_user)
+        resp = self.client.get(reverse("admin:index"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "laszershow.com // admin")
+        self.assertContains(resp, "admin-overview-grid")
+        self.assertContains(resp, "laszer//focus")
+        self.assertContains(resp, "featured game")
 
 
 class StaticSvgValidityTests(SimpleTestCase):

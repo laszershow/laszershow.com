@@ -1,5 +1,7 @@
 """Django admin configuration for laszer//cade."""
 from django.contrib import admin
+from django.templatetags.static import static
+from django.utils.html import format_html
 from arcade.models import ArcadeGame, ArcadeScore
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
@@ -27,13 +29,35 @@ class ArcadeGameAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
     list_filter = ("status", "genre", "is_featured", "is_published")
     search_fields = ("title", "tagline", "description", "genre")
     prepopulated_fields = {"slug": ("title",)}
+    readonly_fields = ("preview_thumb",)
+    actions = ("set_as_featured_on_home",)
     fieldsets = (
-        (None, {"fields": ("title", "slug", "tagline", "genre", "status")}),
+        (None, {"fields": ("title", "slug", "tagline", "genre", "status", "preview_thumb")}),
         ("Cabinet Details", {"fields": ("description", "controls_hint")}),
         ("Game Assets", {"fields": ("cabinet_template", "script_path")}),
         ("Display", {"fields": ("is_featured", "is_published", "display_order")}),
         ("Home Feed", {"fields": ("feed_announcement",)}),
     )
+
+    @admin.display(description="Preview")
+    def preview_thumb(self, obj):
+        if not obj or not obj.pk:
+            return "Save to preview cabinet art."
+        return format_html(
+            '<img src="{}" alt="{}" class="admin-thumb-preview">',
+            static(obj.preview_image_path),
+            obj.title,
+        )
+
+    @admin.action(description="Set selected game as featured on homepage")
+    def set_as_featured_on_home(self, request, queryset):
+        target = queryset.first()
+        if not target:
+            return
+        ArcadeGame.objects.filter(is_featured=True).exclude(pk=target.pk).update(is_featured=False)
+        target.is_featured = True
+        target.save(update_fields=["is_featured"])
+        self.message_user(request, f"Featured '{target.title}' on the homepage.")
 
     def get_feed_payload(self, obj) -> dict:
         return {

@@ -120,6 +120,12 @@ def init_local_env(c):
     print("Created .env from .env.example. Fill in secrets as needed.")
 
 
+@task
+def superuser(c):
+    """Create a local Django Admin superuser interactively."""
+    c.run("python manage.py createsuperuser", pty=True)
+
+
 # =============================================================================
 # DOCKER TASKS
 # =============================================================================
@@ -245,6 +251,7 @@ local_ns.add_task(run_local, "run")
 local_ns.add_task(migrations, "migrations")
 local_ns.add_task(test, "test")
 local_ns.add_task(init_local_env, "init")
+local_ns.add_task(superuser, "superuser")
 
 docker_ns = Collection("docker")
 docker_ns.add_task(build_image, "build")

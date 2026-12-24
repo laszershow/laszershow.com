@@ -1,0 +1,34 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+{% if admin_overview %}
+<section class="admin-overview-grid" aria-label="Site overview">
+  <div class="admin-overview-card">
+    <span class="admin-overview-label">laszer//focus</span>
+    <span class="admin-overview-value">{{ admin_overview.focus_published }} live / {{ admin_overview.focus_drafts }} draft</span>
+    <a class="admin-overview-link" href="{% url 'admin:focus_focusentry_changelist' %}">manage posts &rarr;</a>
+  </div>
+  <div class="admin-overview-card">
+    <span class="admin-overview-label">featured game</span>
+    <span class="admin-overview-value">{{ admin_overview.featured_game|default:"none" }}</span>
+    <a class="admin-overview-link" href="{% url 'admin:arcade_arcadegame_changelist' %}">manage cabinets &rarr;</a>
+  </div>
+  <div class="admin-overview-card">
+    <span class="admin-overview-label">arcade scores</span>
+    <span class="admin-overview-value">{{ admin_overview.total_scores }}</span>
+    <a class="admin-overview-link" href="{% url 'admin:arcade_arcadescore_changelist' %}">moderate scores &rarr;</a>
+  </div>
+  <div class="admin-overview-card">
+    <span class="admin-overview-label">what's new feed</span>
+    <span class="admin-overview-value">{{ admin_overview.site_updates }}</span>
+    <a class="admin-overview-link" href="{% url 'admin:home_siteupdate_changelist' %}">manage feed &rarr;</a>
+  </div>
+  <div class="admin-overview-card">
+    <span class="admin-overview-label">30d pageviews</span>
+    <span class="admin-overview-value">{{ admin_overview.recent_pageviews }}</span>
+    <a class="admin-overview-link" href="{% url 'admin:analytics_dailymetric_changelist' %}">view metrics &rarr;</a>
+  </div>
+</section>
+{% endif %}
+{{ block.super }}
+{% endblock %}

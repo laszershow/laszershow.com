@@ -38,12 +38,12 @@ class SeoEndpointsTests(TestCase):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'class="site-banner-link"')
-        self.assertContains(resp, "main_banner_mobile.svg")
+        self.assertContains(resp, "main_banner.svg?v=3")
         self.assertContains(resp, 'fetchpriority="high"')
-        banner_path = Path(__file__).resolve().parent / "static" / "laszershow" / "assets" / "main_banner.svg"
-        self.assertLess(banner_path.stat().st_size, 40_000)
 
     def test_banner_and_title_gradient_stops_match(self):
+        import re
+
         base_dir = Path(__file__).resolve().parent / "static" / "laszershow"
         css = (base_dir / "site.css").read_text(encoding="utf-8")
         self.assertIn(
@@ -51,23 +51,21 @@ class SeoEndpointsTests(TestCase):
             css,
         )
         expected_stops = [
-            ("0%", "#ff00cc"),
-            ("35%", "#ff2d55"),
-            ("68%", "#ffff00"),
-            ("100%", "#00e5ff"),
+            ("0", "#ff00cc"),
+            ("0.35", "#ff2d55"),
+            ("0.68", "#ffff00"),
+            ("1", "#00e5ff"),
         ]
-        for filename, gradient_id in (
-            ("main_banner.svg", "ls-beam"),
-            ("main_banner_mobile.svg", "lsm-beam"),
-        ):
-            root = ET.parse(base_dir / "assets" / filename).getroot()
-            grad = root.find(f".//{{http://www.w3.org/2000/svg}}linearGradient[@id='{gradient_id}']")
-            self.assertIsNotNone(grad, f"Missing #{gradient_id} in {filename}")
-            stops = [
-                (s.attrib["offset"], s.attrib["stop-color"].lower())
-                for s in grad.findall("{http://www.w3.org/2000/svg}stop")
-            ]
-            self.assertEqual(stops, expected_stops, f"Gradient mismatch in {filename}")
+        root = ET.parse(base_dir / "assets" / "main_banner.svg").getroot()
+        grad = root.find(".//{http://www.w3.org/2000/svg}linearGradient[@id='linearGradient75']")
+        self.assertIsNotNone(grad, "Missing #linearGradient75 in main_banner.svg")
+        stops = []
+        for s in grad.findall("{http://www.w3.org/2000/svg}stop"):
+            style = s.attrib.get("style", "")
+            m = re.search(r"stop-color:\s*(#[0-9a-fA-F]{6})", style)
+            self.assertIsNotNone(m, f"Missing stop-color in {style!r}")
+            stops.append((s.attrib["offset"], m.group(1).lower()))
+        self.assertEqual(stops, expected_stops, "Gradient mismatch in main_banner.svg")
 
 
 

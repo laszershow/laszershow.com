@@ -510,6 +510,101 @@
     letter-spacing: 0.06em;
 }
 
+.csh-details {
+    background: rgba(0, 0, 0, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.45rem;
+    padding: 0.45rem 0.85rem;
+}
+
+.csh-details-summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--color-cyan);
+    user-select: none;
+}
+
+.csh-details-body {
+    margin-top: 0.55rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.csh-details-body p {
+    margin: 0 0 0.45rem;
+}
+
+.csh-details-body ul {
+    margin: 0.3rem 0 0.5rem;
+    padding-left: 1.25rem;
+}
+
+.csh-form-top {
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.5rem;
+    background: rgba(7, 7, 13, 0.75);
+    border: 1px solid rgba(0, 229, 255, 0.32);
+}
+
+.csh-hierarchy-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.42);
+    border-radius: 0.45rem;
+    padding: 0.5rem 0.8rem;
+}
+
+.csh-hierarchy-label {
+    font-size: 0.78rem;
+    color: var(--color-cyan);
+    font-weight: 700;
+}
+
+.csh-hierarchy-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    font-size: 0.88rem;
+    color: var(--color-white);
+}
+
+.csh-hierarchy-chain {
+    padding: 0.14rem 0.45rem;
+    border-radius: 0.3rem;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-weight: 700;
+}
+
+.csh-hierarchy-sep {
+    color: var(--color-light-gray);
+}
+
+.csh-row-rank {
+    font-size: 0.72rem;
+    color: var(--color-cyan);
+    min-height: 0.9em;
+}
+
+.csh-alpha-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.csh-sort-btn {
+    padding: 0.28rem 0.65rem;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
 .cs-tiles {
     display: grid;
     grid-template-columns: repeat(5, minmax(42px, 60px));

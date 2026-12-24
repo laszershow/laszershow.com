@@ -14,8 +14,21 @@
 	</div>
 
 	<p id="csh-mode-desc" class="cs-mode-desc">
-		Each difficulty has its own separate daily cipher. Use each word's total and column shift arrows (higher, lower, or equal vs. the tile directly above) — only your single highest-scoring word counts!
+		Submit 5 words; each tile compares higher (▲), lower (▼), or equal (=) to the tile directly above. Only your highest word counts.
 	</p>
+
+	<details class="csh-details">
+		<summary class="csh-details-summary arcade-mono">how to play</summary>
+		<div class="csh-details-body">
+			<p>Every day, letters A–Z get secret point values from <strong>1 to 26</strong>. Each difficulty generates its own separate daily cipher.</p>
+			<ul>
+				<li><strong>Easy:</strong> 4 starting anchor hints + live discovered letter hierarchy.</li>
+				<li><strong>Normal:</strong> 2 starting anchor hints + live discovered letter hierarchy.</li>
+				<li><strong>Hard:</strong> 0 hints and no hierarchy tracker — pure deduction.</li>
+			</ul>
+			<p>Repeat words are disabled, while repeated letters inside a single word are allowed. Read the word totals, percentile rank, and column arrows (▲/▼/=) to climb toward your single highest-scoring peak word.</p>
+		</div>
+	</details>
 
 	<div class="csh-legend arcade-mono" aria-label="Tile shift legend">
 		<span class="csh-legend-chip is-shift-up"><span aria-hidden="true">▲</span> higher than above</span>
@@ -35,36 +48,16 @@
 			<span id="csh-peak-score" class="hud-value">—</span>
 		</div>
 		<div class="hud-stat">
+			<span class="hud-label">peak rank</span>
+			<span id="csh-peak-rank" class="hud-value">—</span>
+		</div>
+		<div class="hud-stat">
 			<span class="hud-label">tries left</span>
 			<span id="csh-tries-left" class="hud-value">5 / 5</span>
 		</div>
-		<div class="hud-stat">
-			<span class="hud-label">point range</span>
-			<span id="csh-point-range" class="hud-value">1 to 26</span>
-		</div>
 	</div>
 
-	<div id="csh-board" class="cs-board" aria-label="Cipher Shift guesses">
-		{% for row in "12345" %}
-		<div class="cs-row" data-row="{{ forloop.counter0 }}">
-			<div class="cs-tiles">
-				{% for col in "12345" %}
-				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
-					<span class="cs-tile-letter"></span>
-					<span class="cs-tile-pts"></span>
-				</div>
-				{% endfor %}
-			</div>
-			<div class="cs-row-score arcade-mono">
-				<span class="cs-row-score-label">word pts</span>
-				<span class="cs-row-score-val">—</span>
-				<span class="csh-peak-tag is-hidden">★ PEAK</span>
-			</div>
-		</div>
-		{% endfor %}
-	</div>
-
-	<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
+	<form id="csh-form" class="cs-form csh-form-top" autocomplete="off" novalidate>
 		<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
 		<input
 			id="csh-input"
@@ -82,6 +75,32 @@
 
 	<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
 
+	<div id="csh-hierarchy-bar" class="csh-hierarchy-bar is-hidden" aria-live="polite">
+		<span class="arcade-mono csh-hierarchy-label">discovered hierarchy:</span>
+		<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
+	</div>
+
+	<div id="csh-board" class="cs-board" aria-label="Cipher Shift guesses">
+		{% for row in "12345" %}
+		<div class="cs-row" data-row="{{ forloop.counter0 }}">
+			<div class="cs-tiles">
+				{% for col in "12345" %}
+				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
+					<span class="cs-tile-letter"></span>
+					<span class="cs-tile-pts"></span>
+				</div>
+				{% endfor %}
+			</div>
+			<div class="cs-row-score arcade-mono">
+				<span class="cs-row-score-label">word pts</span>
+				<span class="cs-row-score-val">—</span>
+				<span class="csh-row-rank"></span>
+				<span class="csh-peak-tag is-hidden">★ PEAK</span>
+			</div>
+		</div>
+		{% endfor %}
+	</div>
+
 	<div id="csh-reveal" class="cs-reveal is-hidden" aria-live="polite">
 		<div class="cs-reveal-header">
 			<div>
@@ -95,7 +114,10 @@
 
 		<div id="csh-best-word" class="cs-best-word arcade-mono"></div>
 
-		<div class="cs-alphabet-header arcade-mono">today's secret a–z point table:</div>
+		<div class="csh-alpha-topbar">
+			<div class="cs-alphabet-header arcade-mono">today's secret a–z point table (1–26):</div>
+			<button id="csh-sort-btn" type="button" class="neon-link-btn arcade-mono csh-sort-btn">sort: value &darr;</button>
+		</div>
 		<div id="csh-alphabet-grid" class="cs-alphabet-grid"></div>
 	</div>
 </div>

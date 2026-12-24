@@ -16,9 +16,11 @@ from arcade.cipher_score import (
     score_word,
 )
 from arcade.cipher_shift import (
+    build_discovered_hierarchy,
     compute_row_shifts,
     get_shift_hints,
     get_shift_letter_values,
+    get_word_ranking,
 )
 from arcade.models import (
     CALLSIGN_PATTERN,
@@ -351,52 +353,99 @@ class ArcadeLeaderboardTests(TestCase):
 
 
 class CipherShiftEngineAndApiTests(TestCase):
-    def test_separate_daily_ciphers_from_cipher_score_and_across_difficulties(self):
+    def test_separate_daily_ciphers_all_1_to_26_and_rebalanced_hints(self):
         day = date(2026, 12, 22)
         shift_easy = get_shift_letter_values(day, "easy")
         shift_normal = get_shift_letter_values(day, "normal")
         shift_hard = get_shift_letter_values(day, "hard")
         score_normal = get_daily_letter_values(day, "normal")
 
+        # All 3 difficulties now use 1..26 with zero negative values
         self.assertEqual(sorted(shift_easy.values()), list(range(1, 27)))
         self.assertEqual(sorted(shift_normal.values()), list(range(1, 27)))
+        self.assertEqual(sorted(shift_hard.values()), list(range(1, 27)))
         self.assertNotEqual(shift_easy, shift_normal)
         self.assertNotEqual(shift_normal, shift_hard)
         self.assertNotEqual(shift_normal, score_normal)
 
+        # Hints: Easy = 4 (2 vowels + 2 consonants), Normal = 2 (1+1), Hard = 0
         easy_hints = get_shift_hints(day, "easy")
-        self.assertEqual(len(easy_hints), 2)
-        self.assertEqual(sum(1 for k in easy_hints if k in VOWELS), 1)
-        self.assertEqual(get_shift_hints(day, "normal"), {})
+        self.assertEqual(len(easy_hints), 4)
+        self.assertEqual(sum(1 for k in easy_hints if k in VOWELS), 2)
+
+        normal_hints = get_shift_hints(day, "normal")
+        self.assertEqual(len(normal_hints), 2)
+        self.assertEqual(sum(1 for k in normal_hints if k in VOWELS), 1)
+
         self.assertEqual(get_shift_hints(day, "hard"), {})
 
     def test_compute_row_shifts_compares_column_wise_against_previous_word(self):
         values = {"A": 5, "B": 10, "C": 15, "D": 20, "E": 25}
-        # Row 1 has no previous word -> all neutral
         self.assertEqual(
             compute_row_shifts("ABCDE", None, values),
             ["neutral", "neutral", "neutral", "neutral", "neutral"],
         )
-        # Row 2 compares each column to Row 1:
-        # col0: C(15)>A(5) up, col1: B(10)==B(10) neutral, col2: A(5)<C(15) down,
-        # col3: E(25)>D(20) up, col4: D(20)<E(25) down
         self.assertEqual(
             compute_row_shifts("CBAED", "ABCDE", values),
             ["up", "neutral", "down", "up", "down"],
         )
 
-    def test_daily_metadata_endpoint_hides_values_and_provides_easy_hints(self):
+    def test_discovered_hierarchy_merges_chains_and_keeps_disjoint_pairs(self):
+        results = [
+            {"word": "AAAAA", "shifts": ["neutral"] * 5},
+            {"word": "QAAUA", "shifts": ["up", "neutral", "neutral", "down", "neutral"]},
+            {"word": "SAAUA", "shifts": ["up", "neutral", "neutral", "neutral", "neutral"]},
+        ]
+        chains = build_discovered_hierarchy(results)
+        self.assertIn("S > Q > A > U", chains)
+
+        disjoint = [
+            {"word": "AXUXX", "shifts": ["neutral"] * 5},
+            {"word": "QXTXX", "shifts": ["up", "neutral", "up", "neutral", "neutral"]},
+        ]
+        disjoint_chains = build_discovered_hierarchy(disjoint)
+        self.assertEqual(sorted(disjoint_chains), ["Q > A", "T > U"])
+
+    def test_word_ranking_returns_exact_rank_and_percentile(self):
+        day = date(2026, 12, 22)
+        best = get_word_ranking(1000, day, "normal")
+        self.assertEqual(best["rank"], 1)
+        self.assertEqual(best["percentile"], 100.0)
+        self.assertGreater(best["total_words"], 10000)
+
+        low = get_word_ranking(5, day, "normal")
+        self.assertEqual(low["rank"], low["total_words"] + 1)
+
+    def test_daily_metadata_endpoint_hides_values_and_matches_hint_counts(self):
         easy_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=easy")
         self.assertEqual(easy_resp.status_code, 200)
         easy_data = easy_resp.json()
         self.assertEqual(easy_data["max_attempts"], 5)
-        self.assertEqual(len(easy_data["hints"]), 2)
+        self.assertEqual(len(easy_data["hints"]), 4)
+        self.assertTrue(easy_data["show_hierarchy"])
         self.assertNotIn("letter_values", easy_data)
         self.assertNotIn("reveal", easy_data)
 
         normal_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=normal")
         self.assertEqual(normal_resp.status_code, 200)
-        self.assertEqual(normal_resp.json()["hints"], {})
+        normal_data = normal_resp.json()
+        self.assertEqual(len(normal_data["hints"]), 2)
+        self.assertTrue(normal_data["show_hierarchy"])
+
+        hard_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=hard")
+        self.assertEqual(hard_resp.status_code, 200)
+        hard_data = hard_resp.json()
+        self.assertEqual(hard_data["hints"], {})
+        self.assertFalse(hard_data["show_hierarchy"])
+
+    def test_cabinet_places_input_above_board_with_expandable_instructions(self):
+        resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertLess(html.index('id="csh-form"'), html.index('id="csh-board"'))
+        self.assertIn("csh-details", html)
+        self.assertIn('id="csh-hierarchy-bar"', html)
+        self.assertIn('id="csh-sort-btn"', html)
 
     def test_submit_tracks_column_shifts_and_records_only_peak_word_score(self):
         submit_url = reverse("cipher_shift_submit")

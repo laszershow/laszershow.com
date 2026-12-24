@@ -20,7 +20,7 @@ class ProjectsListTests(BaseTemplateTests):
         soup = self.get_soup()
         header = soup.find("h1", class_="header-title")
         self.assertIsNotNone(header, "Projects header title not found")
-        self.assertEqual(header.text, "projects")
+        self.assertEqual(header.text, "laszer//lab")
 
     def test_seeded_laszershow_project_appears_on_list(self):
         response = self.client.get(reverse("projects"))
@@ -67,6 +67,9 @@ class ProjectDetailAndModelTests(TestCase):
         self.assertContains(response, "v1.0.0")
         self.assertContains(response, "v1.1.0")
         self.assertContains(response, "v1.7.0")
+        self.assertContains(response, "screenshots:")
+        self.assertContains(response, "laszershow-overview.svg")
+        self.assertContains(response, "seven-dollar-stack.svg")
 
     def test_seeded_laszercade_detail_page_reflects_all_five_cabinets(self):
         project = Project.objects.get(slug="laszercade")
@@ -74,6 +77,9 @@ class ProjectDetailAndModelTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "cipher shift")
         self.assertContains(response, "v0.3.0")
+        self.assertContains(response, "screenshots:")
+        self.assertContains(response, "cipher-shift.svg")
+        self.assertContains(response, "bug-zapper.svg")
 
     def test_seeded_ai_dev_partner_project_renders(self):
         project = Project.objects.get(slug="ai-dev-partner")

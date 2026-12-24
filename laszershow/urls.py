@@ -4,6 +4,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
+from django.views.generic.base import RedirectView
 from analytics.views import metrics_page
 from laszershow.admin import configure_admin_site
 from laszershow.sitemaps import SITEMAPS
@@ -16,7 +17,9 @@ urlpatterns = [
     path("", include("home.urls")),
     path("analytics/", include("analytics.urls")),
     path("laszercade/", include("arcade.urls")),
-    path("projects/", include("projects.urls")),
+    path("lab/", include("projects.urls")),
+    path("projects/", RedirectView.as_view(pattern_name="lab", permanent=True)),
+    path("projects/<slug:slug>/", RedirectView.as_view(pattern_name="lab_detail", permanent=True)),
     path("focus/", include("focus.urls")),
     path("metrics/", metrics_page, name="metrics"),
     path("health/", health_check, name="health_check"),

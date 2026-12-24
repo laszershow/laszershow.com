@@ -7,7 +7,7 @@ NAV_ITEMS = [
     {"name": "base", "url": "/"},
     {"name": "laszer//cade", "url": "/laszercade/"},
     {"name": "laszer//focus", "url": "/focus/"},
-    {"name": "laszer//lab", "url": "/projects/"},
+    {"name": "laszer//lab", "url": "/lab/"},
     {"name": "metrics", "url": "/metrics/"},
     {"name": "readme", "url": "/about/"},
 ]

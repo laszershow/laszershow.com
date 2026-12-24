@@ -13,7 +13,7 @@ from projects.models import (
 
 
 class ProjectsListTests(BaseTemplateTests):
-    url_path = "/projects/"
+    url_path = "/lab/"
     template_name = "projects/projects.html"
 
     def test_projects_header_appears(self):
@@ -23,19 +23,26 @@ class ProjectsListTests(BaseTemplateTests):
         self.assertEqual(header.text, "laszer//lab")
 
     def test_seeded_laszershow_project_appears_on_list(self):
-        response = self.client.get(reverse("projects"))
+        response = self.client.get(reverse("lab"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "laszershow.com")
-        self.assertContains(response, "/projects/laszershow-com/")
+        self.assertContains(response, "/lab/laszershow-com/")
         self.assertContains(response, "laszercade")
-        self.assertContains(response, "/projects/laszercade/")
+        self.assertContains(response, "/lab/laszercade/")
+
+    def test_legacy_projects_urls_redirect_permanently_to_lab(self):
+        list_resp = self.client.get("/projects/")
+        self.assertRedirects(list_resp, "/lab/", status_code=301)
+
+        detail_resp = self.client.get("/projects/laszershow-com/")
+        self.assertRedirects(detail_resp, "/lab/laszershow-com/", status_code=301)
 
     def test_filter_by_technology(self):
-        response = self.client.get(reverse("projects") + "?tech=django")
+        response = self.client.get(reverse("lab") + "?tech=django")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "laszershow.com")
 
-        empty_response = self.client.get(reverse("projects") + "?tech=nonexistent-tech")
+        empty_response = self.client.get(reverse("lab") + "?tech=nonexistent-tech")
         self.assertEqual(empty_response.status_code, 200)
         self.assertContains(empty_response, "nothing matches that filter yet")
 
@@ -47,7 +54,7 @@ class ProjectsListTests(BaseTemplateTests):
             goals="Keep hidden until published",
             is_published=False,
         )
-        list_resp = self.client.get(reverse("projects"))
+        list_resp = self.client.get(reverse("lab"))
         self.assertNotContains(list_resp, "Secret Draft")
 
         detail_resp = self.client.get(draft.get_absolute_url())
@@ -67,9 +74,8 @@ class ProjectDetailAndModelTests(TestCase):
         self.assertContains(response, "v1.0.0")
         self.assertContains(response, "v1.1.0")
         self.assertContains(response, "v1.7.0")
-        self.assertContains(response, "screenshots:")
-        self.assertContains(response, "laszershow-overview.svg")
-        self.assertContains(response, "seven-dollar-stack.svg")
+        self.assertEqual(project.screenshots.count(), 0)
+        self.assertNotContains(response, "screenshots:")
 
     def test_seeded_laszercade_detail_page_reflects_all_five_cabinets(self):
         project = Project.objects.get(slug="laszercade")

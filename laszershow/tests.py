@@ -25,7 +25,7 @@ class SeoEndpointsTests(TestCase):
         self.assertIn("xml", resp["Content-Type"])
         self.assertContains(resp, "/laszercade/cipher-shift/")
         self.assertContains(resp, "/focus/the-currency-of-qa/")
-        self.assertContains(resp, "/projects/laszershow-com/")
+        self.assertContains(resp, "/lab/laszershow-com/")
 
     def test_open_graph_and_meta_tags_render(self):
         resp = self.client.get("/")

@@ -101,7 +101,7 @@ class ZeroPIIAnalyticsTests(TestCase):
         data = summary_resp.json()
         self.assertEqual(data["games_started"], 4)
 
-        project_resp = self.client.get("/projects/laszershow-com/")
+        project_resp = self.client.get("/lab/laszershow-com/")
         self.assertEqual(project_resp.status_code, 200)
         self.assertContains(project_resp, "live site stats (zero-pii):")
         self.assertContains(project_resp, "arcade game runs")

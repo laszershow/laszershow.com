@@ -1,22 +1,8 @@
-"""Seed visual screenshots and diagrams for laszershow.com and laszercade (#61)."""
+"""Seed cabinet preview screenshots for laszercade (#61)."""
 from django.db import migrations
 
 
 SCREENSHOTS_BY_PROJECT = {
-    "laszershow-com": [
-        {
-            "title": "Site architecture & modules overview",
-            "image_url": "/static/laszershow/assets/projects/laszershow-overview.svg",
-            "caption": "Neon glass interface unifying laszer//cade, laszer//focus, laszer//lab, and zero-PII metrics.",
-            "display_order": 1,
-        },
-        {
-            "title": "$7/mo AWS Lightsail + CloudFront stack",
-            "image_url": "/static/laszershow/assets/focus/seven-dollar-stack.svg",
-            "caption": "Production architecture running Django, PostgreSQL 16, Caddy HTTPS, and automated S3 backups.",
-            "display_order": 2,
-        },
-    ],
     "laszercade": [
         {
             "title": "Cipher Shift cabinet preview",

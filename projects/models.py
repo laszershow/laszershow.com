@@ -87,7 +87,7 @@ class Project(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse("project_detail", kwargs={"slug": self.slug})
+        return reverse("lab_detail", kwargs={"slug": self.slug})
 
     @property
     def goal_items(self):

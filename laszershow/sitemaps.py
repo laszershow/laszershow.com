@@ -12,7 +12,7 @@ class StaticViewSitemap(Sitemap):
     priority = 0.8
 
     def items(self):
-        return ["home", "arcade", "focus", "projects", "metrics", "about", "privacy", "terms"]
+        return ["home", "arcade", "focus", "lab", "metrics", "about", "privacy", "terms"]
 
     def location(self, item):
         return reverse(item)
@@ -55,5 +55,5 @@ SITEMAPS = {
     "static": StaticViewSitemap,
     "arcade": ArcadeGameSitemap,
     "focus": FocusEntrySitemap,
-    "projects": ProjectSitemap,
+    "lab": ProjectSitemap,
 }

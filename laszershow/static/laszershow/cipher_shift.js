@@ -158,6 +158,8 @@
     var rows = boardEl.querySelectorAll('.cs-row');
     var breakdowns = state.reveal && state.reveal.word_breakdowns ? state.reveal.word_breakdowns : null;
 
+    boardEl.classList.toggle('is-hidden', state.results.length === 0);
+
     rows.forEach(function (rowEl, rowIdx) {
       var tiles = rowEl.querySelectorAll('.cs-tile');
       var scoreValEl = rowEl.querySelector('.cs-row-score-val');
@@ -165,6 +167,7 @@
       var peakTagEl = rowEl.querySelector('.csh-peak-tag');
       var entry = state.results[rowIdx];
 
+      rowEl.classList.toggle('is-hidden', !entry);
       rowEl.classList.toggle('is-filled', Boolean(entry));
       rowEl.classList.toggle('is-active-row', !state.completed && rowIdx === state.results.length);
       rowEl.classList.toggle('is-peak', Boolean(entry && entry.is_peak));

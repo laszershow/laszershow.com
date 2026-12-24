@@ -80,9 +80,9 @@
 		<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
 	</div>
 
-	<div id="csh-board" class="cs-board" aria-label="Cipher Shift guesses">
+	<div id="csh-board" class="cs-board is-hidden" aria-label="Cipher Shift guesses">
 		{% for row in "12345" %}
-		<div class="cs-row" data-row="{{ forloop.counter0 }}">
+		<div class="cs-row is-hidden" data-row="{{ forloop.counter0 }}">
 			<div class="cs-tiles">
 				{% for col in "12345" %}
 				<div class="cs-tile" data-col="{{ forloop.counter0 }}">

@@ -1441,6 +1441,47 @@ a.status-badge:hover {
 }
 
 /* Public /metrics/ Dashboard Page */
+.metrics-subnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.9rem;
+}
+
+.metrics-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    background: rgba(0, 0, 0, 0.65);
+    color: var(--color-cyan) !important;
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.metrics-subnav-link:hover,
+.metrics-subnav-link:focus-visible {
+    border-color: var(--color-pink);
+    color: var(--color-white) !important;
+    background: rgba(255, 0, 204, 0.2);
+}
+
+.metrics-subnav-link.is-active {
+    border-color: var(--color-pink);
+    background: linear-gradient(90deg, rgba(255, 0, 204, 0.3), rgba(0, 229, 255, 0.25));
+    color: var(--color-white) !important;
+}
+
+.stats-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
 .metrics-kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
@@ -1461,11 +1502,14 @@ a.status-badge:hover {
 
 .metrics-bar-chart {
     display: grid;
-    grid-template-columns: repeat(14, minmax(18px, 1fr));
-    gap: 0.45rem;
+    grid-template-columns: repeat(14, minmax(52px, 1fr));
+    gap: 0.5rem;
     align-items: end;
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
-    padding: 0.5rem 0 0.25rem;
+    padding: 0.75rem 0.25rem 0.6rem;
+    -webkit-overflow-scrolling: touch;
 }
 
 .metrics-bar-col {
@@ -1473,7 +1517,7 @@ a.status-badge:hover {
     flex-direction: column;
     align-items: center;
     gap: 0.35rem;
-    min-width: 24px;
+    min-width: 52px;
 }
 
 .metrics-bar-count {
@@ -1592,7 +1636,7 @@ a.status-badge:hover {
 }
 
 .qa-cov-chart {
-    grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
 }
 
 .qa-table-wrap {

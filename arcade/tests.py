@@ -722,3 +722,8 @@ class CipherShiftEngineAndApiTests(TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertContains(resp, "cs-share-cta")
             self.assertContains(resp, "share results")
+
+        # Cipher Shift hides empty word rows until words are submitted
+        shift_resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
+        self.assertContains(shift_resp, 'id="csh-board" class="cs-board is-hidden"')
+        self.assertContains(shift_resp, 'class="cs-row is-hidden"')

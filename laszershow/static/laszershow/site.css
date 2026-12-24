@@ -1440,6 +1440,124 @@ a.status-badge:hover {
     font-weight: 700;
 }
 
+/* Public /metrics/ Dashboard Page */
+.metrics-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 0.9rem;
+}
+
+.metrics-kpi-featured {
+    border-color: rgba(255, 0, 204, 0.55);
+    box-shadow: inset 0 0 24px rgba(255, 0, 204, 0.14);
+}
+
+.metrics-kpi-featured .stat-value {
+    background-image: var(--gradient-banner-beam);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.metrics-bar-chart {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(18px, 1fr));
+    gap: 0.45rem;
+    align-items: end;
+    overflow-x: auto;
+    padding: 0.5rem 0 0.25rem;
+}
+
+.metrics-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 24px;
+}
+
+.metrics-bar-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-cyan);
+}
+
+.metrics-bar-track {
+    width: 100%;
+    max-width: 34px;
+    height: 150px;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.metrics-bar-fill {
+    width: 100%;
+    height: 0%;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: linear-gradient(180deg, var(--color-cyan) 0%, var(--color-pink) 100%);
+    transition: height 0.35s ease;
+}
+
+.metrics-bar-label {
+    font-size: 0.65rem;
+    color: var(--color-light-gray);
+    white-space: nowrap;
+}
+
+.metrics-games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.metrics-game-row {
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.5rem;
+    padding: 0.75rem 0.95rem;
+}
+
+.metrics-game-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.metrics-game-name {
+    font-weight: 700;
+    color: var(--color-white);
+    text-transform: lowercase;
+}
+
+.metrics-game-nums {
+    font-size: 0.85rem;
+    color: var(--color-yellow);
+    font-weight: 600;
+}
+
+.metrics-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.metrics-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--gradient-banner-beam);
+    transition: width 0.35s ease;
+}
+
 /* Optional AdSense Slot Container (only rendered when enabled) */
 .ad-slot-wrapper {
     background: var(--color-black-transparent);

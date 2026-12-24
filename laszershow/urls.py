@@ -4,6 +4,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
+from analytics.views import metrics_page
 from laszershow.admin import configure_admin_site
 from laszershow.sitemaps import SITEMAPS
 from laszershow.views import ads_txt, health_check, robots_txt
@@ -17,6 +18,7 @@ urlpatterns = [
     path("laszercade/", include("arcade.urls")),
     path("projects/", include("projects.urls")),
     path("focus/", include("focus.urls")),
+    path("metrics/", metrics_page, name="metrics"),
     path("health/", health_check, name="health_check"),
     path("ads.txt", ads_txt, name="ads_txt"),
     path("robots.txt", robots_txt, name="robots_txt"),

@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlparse
 
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.views.decorators.cache import cache_control
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -78,3 +79,35 @@ def summary(request):
         days = 30
 
     return JsonResponse(DailyMetric.get_public_summary(days=days))
+
+
+@require_GET
+def metrics_page(request):
+    """Render the public zero-PII metrics dashboard page."""
+    stats = DailyMetric.get_public_summary(days=30)
+    max_daily_pv = max((row["views"] for row in stats["daily_pageviews"]), default=0)
+    daily_chart = [
+        {
+            **row,
+            "pct": round((row["views"] / max_daily_pv) * 100) if max_daily_pv > 0 else 0,
+        }
+        for row in stats["daily_pageviews"]
+    ]
+    max_game_starts = max((row["starts"] for row in stats["games_breakdown"]), default=0)
+    games_chart = [
+        {
+            **row,
+            "share_pct": round((row["starts"] / max_game_starts) * 100) if max_game_starts > 0 else 0,
+        }
+        for row in stats["games_breakdown"]
+    ]
+    return render(
+        request,
+        "analytics/metrics.html",
+        {
+            "stats": stats,
+            "daily_chart": daily_chart,
+            "games_chart": games_chart,
+            "meta_description": "Live zero-PII site metrics for laszershow.com — active visitors, visits, and arcade runs.",
+        },
+    )

@@ -221,6 +221,62 @@ class DailyMetric(models.Model):
             .order_by("-views", "target")[:5]
         )
 
+        # Per-game aggregate breakdown across all arcade games
+        starts_by_game = dict(
+            cls.objects.filter(event_type=cls.EventType.GAME_START)
+            .values("target")
+            .annotate(total=Sum("count"))
+            .values_list("target", "total")
+        )
+        completions_by_game = dict(
+            cls.objects.filter(event_type=cls.EventType.GAME_OVER)
+            .values("target")
+            .annotate(total=Sum("count"))
+            .values_list("target", "total")
+        )
+        all_game_keys = sorted(
+            set(starts_by_game.keys()) | set(completions_by_game.keys()),
+            key=lambda k: (-starts_by_game.get(k, 0), -completions_by_game.get(k, 0), k),
+        )
+        games_breakdown = []
+        for game_key in all_game_keys:
+            starts = starts_by_game.get(game_key, 0)
+            completions = completions_by_game.get(game_key, 0)
+            rate = round((completions / starts) * 100) if starts > 0 else 0
+            games_breakdown.append(
+                {
+                    "game": game_key,
+                    "label": game_key.replace("_", " ").replace("-", " "),
+                    "starts": starts,
+                    "completions": completions,
+                    "completion_rate": min(100, rate),
+                }
+            )
+
+        # Last 14 days daily pageview trend (zero-filled for continuous chart)
+        trend_days = 14
+        trend_start = today - timedelta(days=trend_days - 1)
+        daily_pv_map = dict(
+            cls.objects.filter(
+                event_type=cls.EventType.PAGEVIEW,
+                date__gte=trend_start,
+                date__lte=today,
+            )
+            .values("date")
+            .annotate(total=Sum("count"))
+            .values_list("date", "total")
+        )
+        daily_pageviews = []
+        for offset in range(trend_days):
+            d = trend_start + timedelta(days=offset)
+            daily_pageviews.append(
+                {
+                    "date": d.isoformat(),
+                    "label": d.strftime("%b %d"),
+                    "views": daily_pv_map.get(d, 0),
+                }
+            )
+
         earliest = cls.objects.aggregate(first_date=Min("date"))["first_date"]
         active_users = ActiveVisitorBucket.get_active_counts(ref_date=today)
 
@@ -236,6 +292,8 @@ class DailyMetric(models.Model):
             "games_completed": totals_by_type.get(cls.EventType.GAME_OVER, 0),
             "feed_load_more": totals_by_type.get(cls.EventType.FEED_LOAD_MORE, 0),
             "outbound_clicks": totals_by_type.get(cls.EventType.OUTBOUND_CLICK, 0),
+            "games_breakdown": games_breakdown,
+            "daily_pageviews": daily_pageviews,
             "top_pages": [
                 {"path": row["target"], "views": row["views"]} for row in top_pages
             ],

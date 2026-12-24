@@ -115,6 +115,7 @@
 		<p class="stats-note">
 			Generic daily counters polled from <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a> —
 			no cookies, no IP addresses, and no user tracking.
+			<a href="{% url 'metrics' %}">view full metrics &rarr;</a>
 		</p>
 		<div class="stats-grid" aria-live="polite">
 			<div class="stat-tile">
@@ -138,7 +139,7 @@
 				<span id="stat-recent-views" class="stat-value">{{ site_stats.recent_pageviews }}</span>
 			</div>
 			<div class="stat-tile">
-				<span class="stat-label">bug zapper runs</span>
+				<span class="stat-label">arcade game runs</span>
 				<span id="stat-games-started" class="stat-value">{{ site_stats.games_started }}</span>
 			</div>
 			<div class="stat-tile">

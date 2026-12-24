@@ -2,6 +2,7 @@
 from datetime import datetime, time
 from django.contrib import admin
 from django.utils import timezone
+from django.utils.html import format_html
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
 from projects.models import (
@@ -51,7 +52,18 @@ class TechnologyAdmin(admin.ModelAdmin):
 class ProjectScreenshotInline(admin.TabularInline):
     model = ProjectScreenshot
     extra = 1
-    fields = ("title", "image_file", "image_url", "caption", "display_order")
+    readonly_fields = ("thumb_preview",)
+    fields = ("title", "thumb_preview", "image_file", "image_url", "caption", "display_order")
+
+    @admin.display(description="Preview")
+    def thumb_preview(self, obj):
+        if not obj or not obj.src:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="{}" class="admin-thumb-preview">',
+            obj.src,
+            obj.title,
+        )
 
 
 class ProjectLinkInline(admin.TabularInline):

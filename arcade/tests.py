@@ -483,6 +483,18 @@ class ArcadeLeaderboardTests(TestCase):
         self.assertEqual(ArcadeScore.objects.filter(player_name="NEON-FOX-11").count(), 0)
         self.assertEqual(ArcadeScore.objects.count(), 1)
 
+    def test_admin_set_as_featured_on_home_action_is_exclusive(self):
+        game_admin = ArcadeGameAdmin(ArcadeGame, AdminSite())
+        request = RequestFactory().post("/admin/")
+        request.session = "session"
+        request._messages = FallbackStorage(request)
+
+        target = ArcadeGame.objects.get(slug="packet-rush")
+        game_admin.set_as_featured_on_home(request, ArcadeGame.objects.filter(pk=target.pk))
+
+        featured_slugs = list(ArcadeGame.objects.filter(is_featured=True).values_list("slug", flat=True))
+        self.assertEqual(featured_slugs, ["packet-rush"])
+
 
 class CipherShiftEngineAndApiTests(TestCase):
     def test_separate_daily_ciphers_all_1_to_26_and_rebalanced_hints(self):

@@ -5,11 +5,13 @@ import hashlib
 from pathlib import Path
 import random
 import string
+from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
 WORDS_FILE = Path(__file__).resolve().parent / "data" / "words_5.txt"
 EPOCH_DATE = date(2026, 12, 21)
+PUZZLE_TIMEZONE = ZoneInfo("America/Los_Angeles")
 ALPHABET = tuple(string.ascii_uppercase)
 VOWELS = ("A", "E", "I", "O", "U")
 CONSONANTS = tuple(ch for ch in ALPHABET if ch not in VOWELS)
@@ -62,8 +64,10 @@ def is_valid_word(word: str) -> bool:
 
 
 def get_puzzle_date(puzzle_date: date = None) -> date:
-    """Return the active UTC puzzle date."""
-    return puzzle_date or timezone.now().date()
+    """Return the active Pacific (America/Los_Angeles) puzzle date."""
+    if puzzle_date is not None:
+        return puzzle_date
+    return timezone.now().astimezone(PUZZLE_TIMEZONE).date()
 
 
 def get_puzzle_number(puzzle_date: date) -> int:

@@ -669,3 +669,25 @@ class CipherShiftEngineAndApiTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(too_many_resp.status_code, 400)
+
+    def test_daily_puzzle_date_rolls_over_at_midnight_pacific(self):
+        from datetime import datetime, timezone as dt_timezone
+        from unittest.mock import patch
+
+        from arcade.cipher_score import get_puzzle_date
+
+        # Winter (PST = UTC-8): 2026-12-25 07:59:59 UTC is still Dec 24 23:59:59 PST
+        before_pst = datetime(2026, 12, 25, 7, 59, 59, tzinfo=dt_timezone.utc)
+        at_pst = datetime(2026, 12, 25, 8, 0, 0, tzinfo=dt_timezone.utc)
+        with patch("arcade.cipher_score.timezone.now", return_value=before_pst):
+            self.assertEqual(get_puzzle_date(), date(2026, 12, 24))
+        with patch("arcade.cipher_score.timezone.now", return_value=at_pst):
+            self.assertEqual(get_puzzle_date(), date(2026, 12, 25))
+
+        # Summer (PDT = UTC-7): 2026-07-10 06:59:59 UTC is still Jul 9 23:59:59 PDT
+        before_pdt = datetime(2026, 7, 10, 6, 59, 59, tzinfo=dt_timezone.utc)
+        at_pdt = datetime(2026, 7, 10, 7, 0, 0, tzinfo=dt_timezone.utc)
+        with patch("arcade.cipher_score.timezone.now", return_value=before_pdt):
+            self.assertEqual(get_puzzle_date(), date(2026, 7, 9))
+        with patch("arcade.cipher_score.timezone.now", return_value=at_pdt):
+            self.assertEqual(get_puzzle_date(), date(2026, 7, 10))

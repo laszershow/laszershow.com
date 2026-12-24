@@ -19,8 +19,17 @@
   var audioCtx = null;
 
   function todayIso() {
-    var d = new Date();
-    return d.toISOString().slice(0, 10);
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    var map = {};
+    for (var i = 0; i < parts.length; i++) {
+      map[parts[i].type] = parts[i].value;
+    }
+    return map.year + '-' + map.month + '-' + map.day;
   }
 
   function makeSeededRng(seedStr) {

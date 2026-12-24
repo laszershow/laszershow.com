@@ -26,20 +26,33 @@ trap cleanup EXIT
 
 cd "${APP_DIR}"
 
-if [ -f ".env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-fi
+# Safely read a single KEY=VALUE entry from an env file without executing shell syntax.
+read_env_var() {
+  local file="$1"
+  local key="$2"
+  [ -f "${file}" ] || return 0
+  local line
+  line="$(grep -m1 "^${key}=" "${file}" 2>/dev/null || true)"
+  if [ -n "${line}" ]; then
+    printf '%s' "${line#*=}"
+  fi
+}
 
+load_safe_env() {
+  local file="$1"
+  [ -f "${file}" ] || return 0
+  local val
+  for key in BACKUP_S3_BUCKET BACKUP_S3_PREFIX DB_NAME DB_USER AWS_REGION MEDIA_VOLUME; do
+    val="$(read_env_var "${file}" "${key}")"
+    if [ -n "${val}" ]; then
+      export "${key}=${val}"
+    fi
+  done
+}
+
+load_safe_env ".env"
 # Optional host-local override that survives CI deploys overwriting .env
-if [ -f ".backup.env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .backup.env
-  set +a
-fi
+load_safe_env ".backup.env"
 
 : "${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is required}"
 DB_NAME="${DB_NAME:-laszershow}"

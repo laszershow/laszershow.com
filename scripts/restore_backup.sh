@@ -21,12 +21,31 @@ fi
 
 cd "${APP_DIR}"
 
-if [ -f ".env" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-fi
+read_env_var() {
+  local file="$1"
+  local key="$2"
+  [ -f "${file}" ] || return 0
+  local line
+  line="$(grep -m1 "^${key}=" "${file}" 2>/dev/null || true)"
+  if [ -n "${line}" ]; then
+    printf '%s' "${line#*=}"
+  fi
+}
+
+load_safe_env() {
+  local file="$1"
+  [ -f "${file}" ] || return 0
+  local val
+  for key in DB_NAME DB_USER MEDIA_VOLUME; do
+    val="$(read_env_var "${file}" "${key}")"
+    if [ -n "${val}" ]; then
+      export "${key}=${val}"
+    fi
+  done
+}
+
+load_safe_env ".env"
+load_safe_env ".backup.env"
 
 DB_NAME="${DB_NAME:-laszershow}"
 DB_USER="${DB_USER:-laszershow}"

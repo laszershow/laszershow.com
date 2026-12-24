@@ -6,6 +6,11 @@ from playwright.sync_api import expect
 
 from tests.e2e.conftest import assert_no_js_errors
 
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.django_db(transaction=True, serialized_rollback=True),
+]
+
 DESKTOP_VIEWPORT = {"width": 1280, "height": 800}
 MOBILE_VIEWPORT = {"width": 390, "height": 844}
 
@@ -26,8 +31,6 @@ STATIC_ROUTES = [
 ]
 
 
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
 def test_home_page_featured_game_and_ajax_feed_pagination(tracked_page, e2e_base_url):
     tracked_page.set_viewport_size(DESKTOP_VIEWPORT)
     resp = tracked_page.goto(f"{e2e_base_url}/", wait_until="networkidle")
@@ -50,8 +53,6 @@ def test_home_page_featured_game_and_ajax_feed_pagination(tracked_page, e2e_base
     assert_no_js_errors(tracked_page, "home desktop")
 
 
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
 def test_mobile_navbar_toggle_opens_and_closes(tracked_page, e2e_base_url):
     tracked_page.set_viewport_size(MOBILE_VIEWPORT)
     resp = tracked_page.goto(f"{e2e_base_url}/", wait_until="networkidle")
@@ -72,8 +73,6 @@ def test_mobile_navbar_toggle_opens_and_closes(tracked_page, e2e_base_url):
     assert_no_js_errors(tracked_page, "mobile navbar")
 
 
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
 def test_arcade_lobby_cabinets_and_cipher_score_guess(tracked_page, e2e_base_url):
     tracked_page.set_viewport_size(DESKTOP_VIEWPORT)
     resp = tracked_page.goto(f"{e2e_base_url}/laszercade/", wait_until="networkidle")
@@ -97,8 +96,6 @@ def test_arcade_lobby_cabinets_and_cipher_score_guess(tracked_page, e2e_base_url
     assert_no_js_errors(tracked_page, "arcade cabinets")
 
 
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
 def test_lab_tech_filter_and_screenshot_lightbox(tracked_page, e2e_base_url):
     tracked_page.set_viewport_size(DESKTOP_VIEWPORT)
     resp = tracked_page.goto(f"{e2e_base_url}/lab/", wait_until="networkidle")
@@ -126,8 +123,6 @@ def test_lab_tech_filter_and_screenshot_lightbox(tracked_page, e2e_base_url):
     assert_no_js_errors(tracked_page, "lab filter and lightbox")
 
 
-@pytest.mark.e2e
-@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("viewport", [DESKTOP_VIEWPORT, MOBILE_VIEWPORT], ids=["desktop", "mobile"])
 def test_public_pages_load_cleanly_without_console_errors(tracked_page, e2e_base_url, viewport):
     tracked_page.set_viewport_size(viewport)

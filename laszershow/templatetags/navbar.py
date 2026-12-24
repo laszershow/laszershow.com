@@ -4,11 +4,12 @@ from django import template
 register = template.Library()
 
 NAV_ITEMS = [
-    {"name": "home", "url": "/"},
+    {"name": "base", "url": "/"},
     {"name": "laszer//cade", "url": "/laszercade/"},
-    {"name": "projects", "url": "/projects/"},
     {"name": "laszer//focus", "url": "/focus/"},
-    {"name": "about", "url": "/about/"},
+    {"name": "laszer//lab", "url": "/projects/"},
+    {"name": "metrics", "url": "/metrics/"},
+    {"name": "readme", "url": "/about/"},
 ]
 
 

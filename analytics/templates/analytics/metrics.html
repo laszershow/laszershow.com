@@ -3,14 +3,14 @@
 
 {% block page_title %}metrics | laszershow.com{% endblock page_title %}
 
-{% block page_content %}
-<div class="header-content">
+{% block header_content %}
 	<h1 class="header-title">metrics</h1>
 	<p class="page-subtitle">
 		Live aggregate counters for laszershow.com — no cookies, no IP addresses, and no user tracking.
 	</p>
-</div>
+{% endblock header_content %}
 
+{% block page_content %}
 <div class="content metrics-page">
 	<section class="content-block pane-indigo stats-section" aria-labelledby="metrics-overview-heading">
 		<div class="stats-header">

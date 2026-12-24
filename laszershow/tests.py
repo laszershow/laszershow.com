@@ -85,6 +85,23 @@ class ErrorPageTests(TestCase):
 
 
 class AdminAndChromeTests(TestCase):
+    def test_navbar_renders_updated_labels_and_metrics_link(self):
+        resp = self.client.get("/metrics/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        expected_labels = [
+            ">base</a>",
+            ">laszer//cade</a>",
+            ">laszer//focus</a>",
+            ">laszer//lab</a>",
+            ">metrics</a>",
+            ">readme</a>",
+        ]
+        positions = [html.find(label) for label in expected_labels]
+        self.assertTrue(all(pos != -1 for pos in positions), f"Missing nav labels: {positions}")
+        self.assertEqual(positions, sorted(positions), "Navbar items out of expected order")
+        self.assertContains(resp, 'class="nav-link active" aria-current="page" href="/metrics/"')
+
     def test_mobile_menu_icon_uses_white_chevron_in_circle(self):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)

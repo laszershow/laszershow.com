@@ -3,7 +3,7 @@
 {% block title %}laszershow.com | {{ project.title }}{% endblock title %}
 
 {% block header_content %}
-<a href="{% url 'projects' %}" class="back-link">&larr; back to projects</a>
+<a href="{% url 'lab' %}" class="back-link">&larr; back to laszer//lab</a>
 <div class="project-detail-hero">
 	<h1 class="header-title project-detail-title">{{ project.title }}</h1>
 	<div class="project-badges">
@@ -30,7 +30,7 @@
 {% if project.technologies.all %}
 <div class="tech-pill-list project-hero-tech" aria-label="Technologies used">
 	{% for tech in project.technologies.all %}
-		<a href="{% url 'projects' %}?tech={{ tech.slug }}" class="tech-pill tech-pill-sm">{{ tech.name }}</a>
+		<a href="{% url 'lab' %}?tech={{ tech.slug }}" class="tech-pill tech-pill-sm">{{ tech.name }}</a>
 	{% endfor %}
 </div>
 {% endif %}
@@ -115,6 +115,7 @@
 		<p class="stats-note">
 			Generic daily counters polled from <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a> —
 			no cookies, no IP addresses, and no user tracking.
+			<a href="{% url 'metrics' %}">view full metrics &rarr;</a>
 		</p>
 		<div class="stats-grid" aria-live="polite">
 			<div class="stat-tile">
@@ -138,7 +139,7 @@
 				<span id="stat-recent-views" class="stat-value">{{ site_stats.recent_pageviews }}</span>
 			</div>
 			<div class="stat-tile">
-				<span class="stat-label">bug zapper runs</span>
+				<span class="stat-label">arcade game runs</span>
 				<span id="stat-games-started" class="stat-value">{{ site_stats.games_started }}</span>
 			</div>
 			<div class="stat-tile">

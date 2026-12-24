@@ -24,6 +24,8 @@
     --color-pink: #ff00cc;
     --color-cyan: #00e5ff;
     --color-lime: #39ff14;
+    /* Banner gradients (matches main_banner.svg #ls-beam) */
+    --gradient-banner-beam: linear-gradient(90deg, var(--color-pink) 0%, #ff2d55 35%, var(--color-yellow) 68%, var(--color-cyan) 100%);
 }
 
 /* Global Styles */
@@ -113,14 +115,31 @@ a:hover {
     width: 100%;
 }
 
+.site-banner-link {
+    display: block;
+    line-height: 0;
+}
+
 .img-header {
     display: block;
     width: 100%;
     max-width: 100%;
     height: auto;
+    aspect-ratio: 148.77248 / 14.808687;
     margin: auto;
     padding: 10px;
     filter: drop-shadow(0 0 1vmax var(--color-white-transparent));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-banner-link .img-header {
+        transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .site-banner-link:hover .img-header,
+    .site-banner-link:focus-visible .img-header {
+        filter: drop-shadow(0 0 1.2vmax rgba(0, 229, 255, 0.45));
+    }
 }
 
 .header-content {
@@ -141,7 +160,7 @@ a:hover {
     letter-spacing: -0.02em;
     line-height: 1.1;
     margin-bottom: 0.45rem;
-    background-image: linear-gradient(120deg, var(--color-pink), var(--color-red), var(--color-yellow));
+    background-image: var(--gradient-banner-beam);
     background-clip: text;
     -webkit-background-clip: text;
     -moz-background-clip: text;
@@ -222,7 +241,7 @@ a:hover {
     letter-spacing: -0.02em;
     line-height: 1.15;
     margin-bottom: 1rem;
-    background-image: linear-gradient(120deg, var(--color-pink), var(--color-red), var(--color-yellow));
+    background-image: var(--gradient-banner-beam);
     background-clip: text;
     -webkit-background-clip: text;
     -moz-background-clip: text;
@@ -254,7 +273,79 @@ a:hover {
     line-height: 1.55;
 }
 
-/* Navbar Styles */
+/* Navbar & Layout Primitives (replaces Bootstrap 4 / jQuery CDN) */
+.container {
+    width: 100%;
+    max-width: 1140px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+.sticky-top {
+    position: sticky;
+    top: 0;
+}
+
+.navbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0.5rem 1rem;
+}
+
+.navbar > .container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.navbar-nav {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ml-auto {
+    margin-left: auto;
+}
+
+.nav-link {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    text-decoration: none;
+}
+
+.navbar-collapse {
+    display: none;
+    width: 100%;
+}
+
+.navbar-collapse.is-open {
+    display: block;
+}
+
+@media (min-width: 992px) {
+    .navbar-expand-lg .navbar-toggler {
+        display: none;
+    }
+
+    .navbar-expand-lg .navbar-collapse {
+        display: flex !important;
+        flex-basis: auto;
+        width: auto;
+    }
+
+    .navbar-expand-lg .navbar-nav {
+        flex-direction: row;
+    }
+}
+
 #navbar {
     justify-content: flex-end;
     z-index: 1020;
@@ -1347,6 +1438,124 @@ a.status-badge:hover {
 .stats-path-list span {
     color: var(--color-cyan);
     font-weight: 700;
+}
+
+/* Public /metrics/ Dashboard Page */
+.metrics-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 0.9rem;
+}
+
+.metrics-kpi-featured {
+    border-color: rgba(255, 0, 204, 0.55);
+    box-shadow: inset 0 0 24px rgba(255, 0, 204, 0.14);
+}
+
+.metrics-kpi-featured .stat-value {
+    background-image: var(--gradient-banner-beam);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.metrics-bar-chart {
+    display: grid;
+    grid-template-columns: repeat(14, minmax(18px, 1fr));
+    gap: 0.45rem;
+    align-items: end;
+    overflow-x: auto;
+    padding: 0.5rem 0 0.25rem;
+}
+
+.metrics-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 24px;
+}
+
+.metrics-bar-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-cyan);
+}
+
+.metrics-bar-track {
+    width: 100%;
+    max-width: 34px;
+    height: 150px;
+    border-radius: 0.35rem;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.metrics-bar-fill {
+    width: 100%;
+    height: 0%;
+    border-radius: 0.25rem 0.25rem 0 0;
+    background: linear-gradient(180deg, var(--color-cyan) 0%, var(--color-pink) 100%);
+    transition: height 0.35s ease;
+}
+
+.metrics-bar-label {
+    font-size: 0.65rem;
+    color: var(--color-light-gray);
+    white-space: nowrap;
+}
+
+.metrics-games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.metrics-game-row {
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.5rem;
+    padding: 0.75rem 0.95rem;
+}
+
+.metrics-game-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.metrics-game-name {
+    font-weight: 700;
+    color: var(--color-white);
+    text-transform: lowercase;
+}
+
+.metrics-game-nums {
+    font-size: 0.85rem;
+    color: var(--color-yellow);
+    font-weight: 600;
+}
+
+.metrics-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.metrics-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--gradient-banner-beam);
+    transition: width 0.35s ease;
 }
 
 /* Optional AdSense Slot Container (only rendered when enabled) */

@@ -2,6 +2,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from scripts.compute_next_version import (
@@ -10,13 +11,110 @@ from scripts.compute_next_version import (
 )
 
 
+class SeoEndpointsTests(TestCase):
+    def test_robots_txt_returns_sitemap_and_disallows_admin(self):
+        resp = self.client.get("/robots.txt")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "text/plain")
+        self.assertContains(resp, "Disallow: /admin/")
+        self.assertContains(resp, "Sitemap: https://laszershow.com/sitemap.xml")
+
+    def test_sitemap_xml_lists_public_content(self):
+        resp = self.client.get("/sitemap.xml")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("xml", resp["Content-Type"])
+        self.assertContains(resp, "/laszercade/cipher-shift/")
+        self.assertContains(resp, "/focus/the-currency-of-qa/")
+        self.assertContains(resp, "/lab/laszershow-com/")
+
+    def test_open_graph_and_meta_tags_render(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'name="description"')
+        self.assertContains(resp, 'property="og:title"')
+        self.assertContains(resp, 'rel="canonical"')
+
+    def test_responsive_banner_picture_and_lightweight_svg(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'class="site-banner-link"')
+        self.assertContains(resp, "main_banner.svg?v=3")
+        self.assertContains(resp, 'fetchpriority="high"')
+
+    def test_banner_and_title_gradient_stops_match(self):
+        import re
+
+        base_dir = Path(__file__).resolve().parent / "static" / "laszershow"
+        css = (base_dir / "site.css").read_text(encoding="utf-8")
+        self.assertIn(
+            "--gradient-banner-beam: linear-gradient(90deg, var(--color-pink) 0%, #ff2d55 35%, var(--color-yellow) 68%, var(--color-cyan) 100%);",
+            css,
+        )
+        expected_stops = [
+            ("0", "#ff00cc"),
+            ("0.35", "#ff2d55"),
+            ("0.68", "#ffff00"),
+            ("1", "#00e5ff"),
+        ]
+        root = ET.parse(base_dir / "assets" / "main_banner.svg").getroot()
+        grad = root.find(".//{http://www.w3.org/2000/svg}linearGradient[@id='linearGradient75']")
+        self.assertIsNotNone(grad, "Missing #linearGradient75 in main_banner.svg")
+        stops = []
+        for s in grad.findall("{http://www.w3.org/2000/svg}stop"):
+            style = s.attrib.get("style", "")
+            m = re.search(r"stop-color:\s*(#[0-9a-fA-F]{6})", style)
+            self.assertIsNotNone(m, f"Missing stop-color in {style!r}")
+            stops.append((s.attrib["offset"], m.group(1).lower()))
+        self.assertEqual(stops, expected_stops, "Gradient mismatch in main_banner.svg")
+
+
+
+class ErrorPageTests(TestCase):
+    def test_custom_404_template_renders(self):
+        resp = self.client.get("/this-page-definitely-does-not-exist/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertTemplateUsed(resp, "404.html")
+        self.assertContains(resp, "signal lost", status_code=404)
+        self.assertContains(resp, "/laszercade/", status_code=404)
+
+    def test_custom_500_template_renders_without_context_or_db(self):
+        html = render_to_string("500.html", {})
+        self.assertIn("500", html)
+        self.assertIn("something blew a fuse", html)
+        self.assertIn('href="/"', html)
+
+
 class AdminAndChromeTests(TestCase):
+    def test_navbar_renders_updated_labels_and_metrics_link(self):
+        resp = self.client.get("/metrics/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        expected_labels = [
+            ">base</a>",
+            ">laszer//cade</a>",
+            ">laszer//focus</a>",
+            ">laszer//lab</a>",
+            ">metrics</a>",
+            ">readme</a>",
+        ]
+        positions = [html.find(label) for label in expected_labels]
+        self.assertTrue(all(pos != -1 for pos in positions), f"Missing nav labels: {positions}")
+        self.assertEqual(positions, sorted(positions), "Navbar items out of expected order")
+        self.assertContains(resp, 'class="nav-link active" aria-current="page" href="/metrics/"')
+
     def test_mobile_menu_icon_uses_white_chevron_in_circle(self):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'stroke="#ffffff"')
         self.assertContains(resp, 'M 352,158 L 208,300 L 352,442')
         self.assertNotContains(resp, "menu-neon-rainbow")
+
+    def test_no_bootstrap_jquery_or_popper_cdns(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "bootstrap.min")
+        self.assertNotContains(resp, "jquery-3.3.1")
+        self.assertNotContains(resp, "popper.min")
 
     def test_branded_admin_index_renders_live_overview_for_superuser(self):
         User = get_user_model()

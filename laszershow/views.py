@@ -27,3 +27,17 @@ def ads_txt(request):
     response = HttpResponse(body, content_type="text/plain")
     response["Cache-Control"] = "public, max-age=3600"
     return response
+
+
+def robots_txt(request):
+    """Serve /robots.txt referencing the dynamic XML sitemap."""
+    lines = [
+        "User-agent: *",
+        "Disallow: /admin/",
+        "Disallow: /analytics/event/",
+        "Sitemap: https://laszershow.com/sitemap.xml",
+        "",
+    ]
+    response = HttpResponse("\n".join(lines), content_type="text/plain")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response

@@ -1,0 +1,28 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | 404 — Signal Lost{% endblock title %}
+
+{% block header_content %}
+<h1 class="header-title">404</h1>
+<div class="typewriter-container typewriter-compact">
+	<h2 class="typewriter">
+		signal lost —<br>
+		<span class="txt-rotate" data-period="2200" data-rotate='["page zapped.", "wrong link?", "nothing here.", "try the arcade."]'></span>
+	</h2>
+</div>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-red">
+		<h2 class="content-header">that page wasn't found:</h2>
+		<p>Whatever used to live at this address either moved or got zapped by a stray laser. Here are a few safe places to jump back in:</p>
+		<div class="project-actions">
+			<a href="{% url 'home' %}" class="neon-btn neon-btn-sm">base &rarr;</a>
+			<a href="{% url 'arcade' %}" class="neon-link-btn">laszer//cade &rarr;</a>
+			<a href="{% url 'focus' %}" class="neon-link-btn">laszer//focus &rarr;</a>
+			<a href="{% url 'lab' %}" class="neon-link-btn">laszer//lab &rarr;</a>
+		</div>
+	</section>
+</div>
+{% endblock page_content %}

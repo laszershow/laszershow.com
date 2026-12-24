@@ -1,0 +1,128 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block page_title %}metrics | laszershow.com{% endblock page_title %}
+
+{% block header_content %}
+	<h1 class="header-title">metrics</h1>
+	<p class="page-subtitle">
+		Live aggregate counters for laszershow.com — no cookies, no IP addresses, and no user tracking.
+	</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content metrics-page">
+	<section class="content-block pane-indigo stats-section" aria-labelledby="metrics-overview-heading">
+		<div class="stats-header">
+			<h2 id="metrics-overview-heading" class="content-header">active visitors &amp; visits</h2>
+			<button
+				type="button"
+				id="metrics-refresh-btn"
+				class="neon-btn neon-btn-sm"
+				data-summary-url="{% url 'analytics_summary' %}"
+			>
+				refresh
+			</button>
+		</div>
+		<p class="stats-note">
+			Polled directly from <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a>.
+			{% if stats.tracking_since %}
+				Tracking since <time datetime="{{ stats.tracking_since }}">{{ stats.tracking_since }}</time>.
+			{% endif %}
+		</p>
+
+		<div class="metrics-kpi-grid" aria-live="polite">
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">daily active (dau)</span>
+				<span id="metrics-dau" class="stat-value">{{ stats.dau }}</span>
+			</div>
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">monthly active (mau)</span>
+				<span id="metrics-mau" class="stat-value">{{ stats.mau }}</span>
+			</div>
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">yearly active (yau)</span>
+				<span id="metrics-yau" class="stat-value">{{ stats.yau }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">total visits</span>
+				<span id="metrics-total-views" class="stat-value">{{ stats.total_pageviews }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">last {{ stats.window_days }} days</span>
+				<span id="metrics-recent-views" class="stat-value">{{ stats.recent_pageviews }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">arcade game runs</span>
+				<span id="metrics-games-started" class="stat-value">{{ stats.games_started }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">games completed</span>
+				<span id="metrics-games-completed" class="stat-value">{{ stats.games_completed }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">feed load-mores</span>
+				<span id="metrics-feed-loads" class="stat-value">{{ stats.feed_load_more }}</span>
+			</div>
+		</div>
+	</section>
+
+	<section class="content-block pane-indigo" aria-labelledby="metrics-trend-heading">
+		<h2 id="metrics-trend-heading" class="content-header">14-day traffic</h2>
+		<div id="metrics-daily-chart" class="metrics-bar-chart" role="img" aria-label="Daily pageviews over the last 14 days">
+			{% for day in daily_chart %}
+			<div class="metrics-bar-col" title="{{ day.label }}: {{ day.views }} visits">
+				<span class="metrics-bar-count">{{ day.views }}</span>
+				<div class="metrics-bar-track">
+					<div class="metrics-bar-fill" data-pct="{{ day.pct }}"></div>
+				</div>
+				<span class="metrics-bar-label">{{ day.label }}</span>
+			</div>
+			{% endfor %}
+		</div>
+	</section>
+
+	<section class="content-block pane-red" aria-labelledby="metrics-games-heading">
+		<div class="stats-header">
+			<h2 id="metrics-games-heading" class="content-header">arcade game stats</h2>
+			<a href="{% url 'arcade' %}" class="neon-btn neon-btn-sm">open laszer//cade</a>
+		</div>
+		{% if games_chart %}
+		<div id="metrics-games-list" class="metrics-games-list">
+			{% for row in games_chart %}
+			<div class="metrics-game-row">
+				<div class="metrics-game-head">
+					<span class="metrics-game-name">{{ row.label }}</span>
+					<span class="metrics-game-nums">
+						{{ row.starts }} runs &middot; {{ row.completions }} completed ({{ row.completion_rate }}%)
+					</span>
+				</div>
+				<div class="metrics-progress-track" aria-hidden="true">
+					<div class="metrics-progress-fill" data-pct="{{ row.share_pct }}"></div>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
+		{% else %}
+		<p class="stats-note">No arcade game runs recorded yet. Play a round in <a href="{% url 'arcade' %}">laszer//cade</a> to populate this chart.</p>
+		{% endif %}
+	</section>
+
+	<section class="content-block pane-yellow" aria-labelledby="metrics-paths-heading">
+		<h2 id="metrics-paths-heading" class="content-header">most visited paths</h2>
+		{% if stats.top_pages %}
+		<ul id="metrics-top-pages" class="stats-path-list">
+			{% for page in stats.top_pages %}
+			<li><code>{{ page.path }}</code> <span>{{ page.views }}</span></li>
+			{% endfor %}
+		</ul>
+		{% else %}
+		<p class="stats-note">No pageviews recorded yet.</p>
+		{% endif %}
+	</section>
+</div>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/metrics.js' %}?v=1" defer></script>
+{% endblock extra_scripts %}

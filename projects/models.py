@@ -87,7 +87,7 @@ class Project(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse("project_detail", kwargs={"slug": self.slug})
+        return reverse("lab_detail", kwargs={"slug": self.slug})
 
     @property
     def goal_items(self):
@@ -117,9 +117,10 @@ class ProjectScreenshot(models.Model):
         validators=[FileExtensionValidator(ALLOWED_IMAGE_EXTENSIONS)],
         help_text="Upload an image (persisted in Docker media_volume and served at /media/).",
     )
-    image_url = models.URLField(
+    image_url = models.CharField(
+        max_length=255,
         blank=True,
-        help_text="Optional external or static URL if not uploading a file.",
+        help_text="Optional external URL or static path (e.g. /static/laszershow/assets/...).",
     )
     caption = models.CharField(max_length=240, blank=True)
     display_order = models.PositiveIntegerField(default=0)

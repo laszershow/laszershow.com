@@ -4,7 +4,7 @@ import hashlib
 
 from django.conf import settings
 from django.db import IntegrityError, models, transaction
-from django.db.models import F, Min, Sum
+from django.db.models import Avg, Count, F, Min, Sum
 from django.utils import timezone
 
 
@@ -298,3 +298,154 @@ class DailyMetric(models.Model):
                 {"path": row["target"], "views": row["views"]} for row in top_pages
             ],
         }
+
+
+class TestRun(models.Model):
+    """Historical automated test execution record (CI unit, Playwright E2E, nightly prod smoke)."""
+
+    __test__ = False
+
+    class Suite(models.TextChoices):
+        UNIT = "unit", "Unit & Coverage"
+        PLAYWRIGHT_E2E = "playwright-e2e", "Playwright E2E"
+        PROD_SMOKE = "prod-smoke", "Prod Smoke"
+
+    class Status(models.TextChoices):
+        PASSED = "passed", "Passed"
+        FAILED = "failed", "Failed"
+
+    suite = models.CharField(max_length=24, choices=Suite.choices, db_index=True)
+    status = models.CharField(max_length=12, choices=Status.choices, db_index=True)
+    commit_sha = models.CharField(max_length=40, blank=True)
+    branch = models.CharField(max_length=120, blank=True)
+    pr_number = models.PositiveIntegerField(null=True, blank=True)
+    passed = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+    skipped = models.PositiveIntegerField(default=0)
+    total = models.PositiveIntegerField(default=0)
+    duration_seconds = models.FloatField(default=0.0)
+    coverage_pct = models.FloatField(null=True, blank=True)
+    workflow_url = models.URLField(blank=True)
+    ran_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-ran_at", "-id"]
+        indexes = [
+            models.Index(fields=["suite", "-ran_at"]),
+            models.Index(fields=["status", "-ran_at"]),
+        ]
+        verbose_name = "Test run"
+        verbose_name_plural = "Test runs"
+
+    def __str__(self):
+        short_sha = self.commit_sha[:7] if self.commit_sha else "local"
+        return f"{self.suite} | {self.status} | {short_sha} ({self.passed}/{self.total})"
+
+    @property
+    def short_sha(self) -> str:
+        return self.commit_sha[:7] if self.commit_sha else "—"
+
+    @classmethod
+    def get_public_dashboard_summary(cls, limit: int = 30) -> dict:
+        """Compute aggregate pass-rate, coverage, streak, nightly status, and recent history."""
+        all_qs = cls.objects.all()
+        total_runs = all_qs.count()
+        passed_runs = all_qs.filter(status=cls.Status.PASSED).count()
+        pass_rate_pct = round((passed_runs / total_runs) * 100, 1) if total_runs else 0.0
+
+        latest_cov_run = (
+            all_qs.filter(coverage_pct__isnull=False)
+            .only("coverage_pct")
+            .first()
+        )
+        latest_coverage_pct = (
+            round(latest_cov_run.coverage_pct, 1) if latest_cov_run else None
+        )
+
+        avg_e2e_raw = all_qs.filter(
+            suite__in=[cls.Suite.PLAYWRIGHT_E2E, cls.Suite.PROD_SMOKE],
+            duration_seconds__gt=0,
+        ).aggregate(avg=Avg("duration_seconds"))["avg"]
+        avg_e2e_duration_s = round(avg_e2e_raw, 1) if avg_e2e_raw is not None else None
+
+        # Consecutive green streak from newest runs
+        green_streak = 0
+        for status in all_qs.values_list("status", flat=True)[:100]:
+            if status == cls.Status.PASSED:
+                green_streak += 1
+            else:
+                break
+
+        latest_nightly = all_qs.filter(suite=cls.Suite.PROD_SMOKE).first()
+
+        recent_runs = list(all_qs.prefetch_related("failures")[:limit])
+        # Oldest -> newest for timeline strip
+        strip_runs = list(reversed(recent_runs))
+
+        cov_runs = list(
+            reversed(
+                list(
+                    all_qs.filter(coverage_pct__isnull=False)
+                    .only("coverage_pct", "ran_at", "commit_sha")[:15]
+                )
+            )
+        )
+
+        cutoff_90d = timezone.now() - timedelta(days=90)
+        top_failures = list(
+            TestCaseFailure.objects.filter(run__ran_at__gte=cutoff_90d)
+            .values("test_name", "category")
+            .annotate(occurrences=Count("id"), avg_duration=Avg("duration_seconds"))
+            .order_by("-occurrences", "test_name")[:8]
+        )
+
+        return {
+            "total_runs": total_runs,
+            "pass_rate_pct": pass_rate_pct,
+            "latest_coverage_pct": latest_coverage_pct,
+            "avg_e2e_duration_s": avg_e2e_duration_s,
+            "green_streak": green_streak,
+            "latest_nightly": latest_nightly,
+            "recent_runs": recent_runs,
+            "strip_runs": strip_runs,
+            "coverage_runs": cov_runs,
+            "top_failures": [
+                {
+                    "test_name": row["test_name"],
+                    "category": row["category"] or "Failure",
+                    "occurrences": row["occurrences"],
+                    "avg_duration": round(row["avg_duration"] or 0.0, 2),
+                }
+                for row in top_failures
+            ],
+        }
+
+
+class TestCaseFailure(models.Model):
+    """Per-test failure record (name, duration, and short category only — no raw tracebacks)."""
+
+    __test__ = False
+
+    run = models.ForeignKey(
+        TestRun,
+        on_delete=models.CASCADE,
+        related_name="failures",
+    )
+    test_name = models.CharField(max_length=240, db_index=True)
+    duration_seconds = models.FloatField(default=0.0)
+    category = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        ordering = ["-duration_seconds", "test_name"]
+        verbose_name = "Test case failure"
+        verbose_name_plural = "Test case failures"
+
+    def __str__(self):
+        return f"{self.test_name} ({self.category or 'Failure'})"
+
+    @classmethod
+    def prune_old(cls, days: int = 90) -> int:
+        """Delete detailed per-case failure rows older than N days while keeping TestRun aggregates."""
+        cutoff = timezone.now() - timedelta(days=max(1, days))
+        deleted, _ = cls.objects.filter(run__ran_at__lt=cutoff).delete()
+        return deleted

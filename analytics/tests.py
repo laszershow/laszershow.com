@@ -1,12 +1,17 @@
-"""Tests for zero-PII daily analytics counters, middleware, event API, and summary polling."""
+"""Tests for zero-PII daily analytics counters, middleware, event API, summary, and QA telemetry."""
 from datetime import date, timedelta
+import io
 import json
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from analytics.models import ActiveVisitorBucket, DailyMetric
+from analytics.models import ActiveVisitorBucket, DailyMetric, TestCaseFailure, TestRun
+from scripts import report_test_run
 
 
 class ZeroPIIAnalyticsTests(TestCase):
@@ -172,3 +177,177 @@ class ZeroPIIAnalyticsTests(TestCase):
             ActiveVisitorBucket.objects.filter(period_key__startswith="2026").values_list("visitor_hash", flat=True)
         )
         self.assertGreaterEqual(len(day2_hashes), 5)
+
+
+class QaTelemetryTests(TestCase):
+    @override_settings(TEST_TELEMETRY_TOKEN="")
+    def test_ingest_returns_503_when_token_unconfigured(self):
+        resp = self.client.post(
+            reverse("api_record_test_run"),
+            data=json.dumps({"suite": "unit", "status": "passed"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 503)
+
+    @override_settings(TEST_TELEMETRY_TOKEN="secret-telemetry-token")
+    def test_ingest_auth_validation_pruning_and_dashboard(self):
+        url = reverse("api_record_test_run")
+
+        # Missing token -> 401
+        resp_missing = self.client.post(
+            url,
+            data=json.dumps({"suite": "unit", "status": "passed"}),
+            content_type="application/json",
+        )
+        self.assertEqual(resp_missing.status_code, 401)
+
+        # Wrong token -> 403
+        resp_bad = self.client.post(
+            url,
+            data=json.dumps({"suite": "unit", "status": "passed"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer wrong-token",
+        )
+        self.assertEqual(resp_bad.status_code, 403)
+
+        # Invalid suite -> 400
+        resp_invalid = self.client.post(
+            url,
+            data=json.dumps({"suite": "bogus", "status": "passed"}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer secret-telemetry-token",
+        )
+        self.assertEqual(resp_invalid.status_code, 400)
+
+        # Seed an old failure (>90 days) to verify automatic pruning on ingest
+        old_run = TestRun.objects.create(
+            suite=TestRun.Suite.UNIT,
+            status=TestRun.Status.FAILED,
+            passed=99,
+            failed=1,
+            total=100,
+            ran_at=timezone.now() - timedelta(days=120),
+        )
+        TestCaseFailure.objects.create(
+            run=old_run,
+            test_name="legacy::test_old",
+            category="AssertionError",
+        )
+
+        # Valid failing Playwright run
+        resp_fail = self.client.post(
+            url,
+            data=json.dumps({
+                "suite": "playwright-e2e",
+                "status": "failed",
+                "commit_sha": "abc1234567890",
+                "branch": "feat/test",
+                "pr_number": 105,
+                "passed": 5,
+                "failed": 1,
+                "skipped": 0,
+                "total": 6,
+                "duration_seconds": 14.2,
+                "workflow_url": "https://github.com/laszershow/laszershow.com/actions/runs/1",
+                "failures": [
+                    {
+                        "test_name": "tests/e2e/test_smoke.py::test_navbar",
+                        "duration_seconds": 5.1,
+                        "category": "TimeoutError",
+                    }
+                ],
+            }),
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer secret-telemetry-token",
+        )
+        self.assertEqual(resp_fail.status_code, 201)
+        # Old >90d failure row pruned, recent failure retained
+        self.assertFalse(TestCaseFailure.objects.filter(test_name="legacy::test_old").exists())
+        self.assertTrue(TestCaseFailure.objects.filter(test_name="tests/e2e/test_smoke.py::test_navbar").exists())
+
+        # Valid passing unit + nightly smoke runs
+        for payload in (
+            {
+                "suite": "unit",
+                "status": "passed",
+                "commit_sha": "def5678",
+                "passed": 115,
+                "failed": 0,
+                "skipped": 4,
+                "total": 119,
+                "duration_seconds": 1.4,
+                "coverage_pct": 91.2,
+            },
+            {
+                "suite": "prod-smoke",
+                "status": "passed",
+                "commit_sha": "def5678",
+                "passed": 6,
+                "failed": 0,
+                "total": 6,
+                "duration_seconds": 12.8,
+            },
+        ):
+            r = self.client.post(
+                url,
+                data=json.dumps(payload),
+                content_type="application/json",
+                HTTP_AUTHORIZATION="Bearer secret-telemetry-token",
+            )
+            self.assertEqual(r.status_code, 201)
+
+        summary = TestRun.get_public_dashboard_summary()
+        self.assertEqual(summary["total_runs"], 4)
+        self.assertEqual(summary["green_streak"], 2)
+        self.assertEqual(summary["latest_coverage_pct"], 91.2)
+        self.assertEqual(summary["latest_nightly"].status, TestRun.Status.PASSED)
+        self.assertEqual(summary["top_failures"][0]["test_name"], "tests/e2e/test_smoke.py::test_navbar")
+
+        dash_resp = self.client.get(reverse("qa_metrics"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, "laszer//pulse")
+        self.assertContains(dash_resp, "91.2%")
+        self.assertContains(dash_resp, "tests/e2e/test_smoke.py::test_navbar")
+        self.assertNotContains(dash_resp, 'style="height:')
+
+    def test_reporter_script_parses_junit_coverage_and_dry_runs(self):
+        junit_xml = """<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="3" errors="0" failures="1" skipped="1" time="4.25">
+    <testcase classname="tests.e2e.test_smoke" name="test_ok" time="1.1"/>
+    <testcase classname="tests.e2e.test_smoke" name="test_skip" time="0.0"><skipped/></testcase>
+    <testcase classname="tests.e2e.test_smoke" name="test_boom" time="3.15">
+      <failure type="playwright.TimeoutError" message="timed out">stack trace omitted</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+"""
+        cov_json = json.dumps({"totals": {"percent_covered": 91.456}})
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            xml_path = Path(tmpdir) / "junit.xml"
+            cov_path = Path(tmpdir) / "coverage.json"
+            xml_path.write_text(junit_xml, encoding="utf-8")
+            cov_path.write_text(cov_json, encoding="utf-8")
+
+            stdout = io.StringIO()
+            with patch("sys.stdout", stdout):
+                rc = report_test_run.main([
+                    "--suite", "unit",
+                    "--junitxml", str(xml_path),
+                    "--coverage-json", str(cov_path),
+                    "--commit-sha", "abc1234",
+                    "--branch", "main",
+                    "--dry-run",
+                ])
+            self.assertEqual(rc, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertEqual(payload["suite"], "unit")
+            self.assertEqual(payload["status"], "failed")
+            self.assertEqual(payload["total"], 3)
+            self.assertEqual(payload["passed"], 1)
+            self.assertEqual(payload["failed"], 1)
+            self.assertEqual(payload["skipped"], 1)
+            self.assertEqual(payload["coverage_pct"], 91.46)
+            self.assertEqual(payload["failures"][0]["category"], "TimeoutError")
+            self.assertNotIn("stack trace", json.dumps(payload))

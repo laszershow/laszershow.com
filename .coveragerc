@@ -5,7 +5,11 @@ omit =
     */venv/*
     */migrations/*
     */tests/*
+    */tests.py
     */test_*.py
+    */base_tests.py
+    tests/*
+    tasks.py
     manage.py
     */__init__.py
     */settings/*

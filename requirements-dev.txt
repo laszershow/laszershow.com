@@ -1,0 +1,7 @@
+# Local development, linting, and Playwright browser E2E testing dependencies.
+# Kept separate from requirements.txt so the production Docker image stays lean.
+-r requirements.txt
+
+ruff>=0.8,<1.0
+playwright>=1.49,<2.0
+pytest-playwright>=0.6,<1.0

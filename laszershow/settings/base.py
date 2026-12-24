@@ -102,6 +102,9 @@ ADSENSE_SLOT_BLOG = os.environ.get("ADSENSE_SLOT_BLOG", "").strip()
 ADSENSE_SLOT_PROJECTS = os.environ.get("ADSENSE_SLOT_PROJECTS", "").strip()
 ADSENSE_SLOT_ARCADE = os.environ.get("ADSENSE_SLOT_ARCADE", "").strip()
 
+# Bearer token authenticating CI/nightly QA telemetry POSTs to /api/test-runs/
+TEST_TELEMETRY_TOKEN = os.environ.get("TEST_TELEMETRY_TOKEN", "").strip()
+
 # Container-friendly 12-factor logging to stdout/stderr
 LOGGING = {
     "version": 1,

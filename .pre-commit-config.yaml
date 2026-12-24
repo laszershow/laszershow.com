@@ -1,10 +1,14 @@
 repos:
-- repo: local
-  hooks:
-  - id: check-tasks
-    name: Check tasks registration
-    description: Ensures all Invoke tasks are properly registered to a collection
-    entry: scripts/check_tasks.py
-    language: script
-    files: ^tasks\.py$
-    pass_filenames: true
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+  - repo: local
+    hooks:
+      - id: check-tasks
+        name: Check tasks registration
+        description: Ensures all Invoke tasks are properly registered to a collection
+        entry: scripts/check_tasks.py
+        language: script
+        files: ^tasks\.py$
+        pass_filenames: true

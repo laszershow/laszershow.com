@@ -1,6 +1,6 @@
-"""Django admin configuration for zero-PII daily metrics and active visitor buckets."""
+"""Django admin configuration for zero-PII daily metrics, active visitors, and QA test runs."""
 from django.contrib import admin
-from analytics.models import ActiveVisitorBucket, DailyMetric
+from analytics.models import ActiveVisitorBucket, DailyMetric, TestCaseFailure, TestRun
 
 
 @admin.register(DailyMetric)
@@ -23,3 +23,19 @@ class ActiveVisitorBucketAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+class TestCaseFailureInline(admin.TabularInline):
+    model = TestCaseFailure
+    extra = 0
+    readonly_fields = ("test_name", "category", "duration_seconds")
+    can_delete = False
+
+
+@admin.register(TestRun)
+class TestRunAdmin(admin.ModelAdmin):
+    list_display = ("ran_at", "suite", "status", "short_sha", "passed", "failed", "total", "coverage_pct", "duration_seconds")
+    list_filter = ("suite", "status")
+    search_fields = ("commit_sha", "branch")
+    date_hierarchy = "ran_at"
+    inlines = [TestCaseFailureInline]

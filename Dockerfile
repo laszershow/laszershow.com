@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM python:3.11-slim AS builder
+FROM python:3.12-slim AS builder
 
 ARG APP_HOME=/app
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
@@ -12,6 +12,8 @@ ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE} \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR ${APP_HOME}
+
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 # Isolate dependencies in a virtual environment
 RUN python -m venv /opt/venv
@@ -28,7 +30,7 @@ RUN python manage.py collectstatic --noinput
 
 
 # Stage 2: Production runtime
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ARG APP_HOME=/app
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
@@ -39,6 +41,8 @@ ENV DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE} \
     PATH="/opt/venv/bin:$PATH"
 
 WORKDIR ${APP_HOME}
+
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
 RUN useradd --create-home --shell /bin/bash appuser

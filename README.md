@@ -205,6 +205,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
 
 ---
 
+## Nightly Backups & Restore (AWS Lightsail → Private S3)
+
+1. Create a **private** S3 bucket (separate from your public CloudFront static bucket) with a lifecycle rule expiring old archives (e.g., 14 daily / 4 weekly).
+2. Add `BACKUP_S3_BUCKET=<your-private-bucket>` to `/opt/laszershow/.env` on Lightsail and ensure the host has IAM credentials (`aws configure`) scoped to that bucket.
+3. Copy `scripts/backup_lightsail.sh` and `scripts/restore_backup.sh` to `/opt/laszershow/scripts/` and schedule nightly via `crontab -e`:
+   ```cron
+   0 3 * * * /opt/laszershow/scripts/backup_lightsail.sh >> /var/log/laszershow_backup.log 2>&1
+   ```
+4. **Restore drill:**
+   ```bash
+   bash scripts/restore_backup.sh /path/to/postgres_TIMESTAMP.sql.gz /path/to/media_TIMESTAMP.tar.gz
+   ```
+
+---
+
 ## License
 
 MIT — see [LICENSE.txt](LICENSE.txt).

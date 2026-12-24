@@ -118,6 +118,18 @@
 		</p>
 		<div class="stats-grid" aria-live="polite">
 			<div class="stat-tile">
+				<span class="stat-label">daily active (dau)</span>
+				<span id="stat-dau" class="stat-value">{{ site_stats.dau }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">monthly active (mau)</span>
+				<span id="stat-mau" class="stat-value">{{ site_stats.mau }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">yearly active (yau)</span>
+				<span id="stat-yau" class="stat-value">{{ site_stats.yau }}</span>
+			</div>
+			<div class="stat-tile">
 				<span class="stat-label">total pageviews</span>
 				<span id="stat-total-views" class="stat-value">{{ site_stats.total_pageviews }}</span>
 			</div>
@@ -218,6 +230,9 @@
 		return;
 	}
 	var summaryUrl = refreshBtn.getAttribute('data-summary-url');
+	var dauEl = document.getElementById('stat-dau');
+	var mauEl = document.getElementById('stat-mau');
+	var yauEl = document.getElementById('stat-yau');
 	var totalEl = document.getElementById('stat-total-views');
 	var recentEl = document.getElementById('stat-recent-views');
 	var gamesEl = document.getElementById('stat-games-started');
@@ -235,6 +250,9 @@
 				return resp.json();
 			})
 			.then(function (data) {
+				if (dauEl) dauEl.textContent = data.dau;
+				if (mauEl) mauEl.textContent = data.mau;
+				if (yauEl) yauEl.textContent = data.yau;
 				if (totalEl) totalEl.textContent = data.total_pageviews;
 				if (recentEl) recentEl.textContent = data.recent_pageviews;
 				if (gamesEl) gamesEl.textContent = data.games_started;

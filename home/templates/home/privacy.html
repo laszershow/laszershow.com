@@ -21,7 +21,7 @@
 			name (such as a page view, mini-game run, feed expansion, or outbound domain click), and a total count.
 		</p>
 		<ul>
-			<li>We do <strong>not</strong> store IP addresses, browser fingerprints, user agents, or cross-site tracking IDs in our analytics database.</li>
+			<li>We do <strong>not</strong> store raw IP addresses, browser fingerprints, user agents, or cross-site tracking IDs in our analytics database. To estimate daily, monthly, and yearly active visitors (DAU/MAU/YAU), we compute a short one-way SHA-256 hash salted by the current period (day, month, or year) so hashes cannot be linked across periods.</li>
 			<li>Our first-party analytics do <strong>not</strong> set tracking cookies.</li>
 			<li>Public aggregate totals are visible via <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a> and on the <a href="/projects/laszershow-com/">laszershow.com project page</a>.</li>
 		</ul>

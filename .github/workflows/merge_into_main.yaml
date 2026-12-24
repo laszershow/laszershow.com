@@ -25,7 +25,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: "pip"
 
       - name: Install dependencies
@@ -132,6 +132,7 @@ jobs:
           ADSENSE_SLOT_BLOG: ${{ secrets.ADSENSE_SLOT_BLOG || '' }}
           ADSENSE_SLOT_PROJECTS: ${{ secrets.ADSENSE_SLOT_PROJECTS || '' }}
           ADSENSE_SLOT_ARCADE: ${{ secrets.ADSENSE_SLOT_ARCADE || '' }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET || '' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
@@ -164,6 +165,7 @@ jobs:
           ADSENSE_SLOT_BLOG=${ADSENSE_SLOT_BLOG}
           ADSENSE_SLOT_PROJECTS=${ADSENSE_SLOT_PROJECTS}
           ADSENSE_SLOT_ARCADE=${ADSENSE_SLOT_ARCADE}
+          BACKUP_S3_BUCKET=${BACKUP_S3_BUCKET}
           EOF
 
           # Pull new image, restart web (leaving persistent postgres_data volume untouched), and migrate

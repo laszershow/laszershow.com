@@ -40,7 +40,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt ruff
+
+      - name: Lint Python with ruff
+        run: ruff check .
 
       - name: Verify Invoke tasks registration
         run: python scripts/check_tasks.py tasks.py
@@ -50,8 +53,52 @@ jobs:
           python manage.py check
           python manage.py makemigrations --check --dry-run
 
-      - name: Run test suite
-        run: python manage.py test
+      - name: Run unit tests with coverage floor
+        run: |
+          coverage run manage.py test
+          coverage report --skip-empty --fail-under=80
 
       - name: Verify Docker image builds
         run: docker build -t laszershow:ci-check .
+
+  playwright-e2e:
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+
+    env:
+      DJANGO_SETTINGS_MODULE: laszershow.settings.dev
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dev & Playwright dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Cache Playwright Chromium browser
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
+
+      - name: Install Chromium browser & OS deps
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install chromium
+          fi
+          playwright install-deps chromium
+
+      - name: Collect static files
+        run: python manage.py collectstatic --noinput
+
+      - name: Run Playwright E2E smoke tests
+        run: pytest tests/e2e/ -v

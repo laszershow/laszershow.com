@@ -32,9 +32,13 @@ echo "==> Creating /opt/laszershow deployment directory..."
 sudo mkdir -p /opt/laszershow
 sudo chown "$USER":"$USER" /opt/laszershow
 
-echo "==> Installing AWS CLI (for nightly S3 backups if configured)..."
+echo "==> Installing AWS CLI v2 (for nightly S3 backups if configured)..."
 if ! command -v aws >/dev/null 2>&1; then
-  sudo apt-get install -y awscli
+  sudo apt-get install -y unzip curl
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -q /tmp/awscliv2.zip -d /tmp
+  sudo /tmp/aws/install
+  rm -rf /tmp/aws /tmp/awscliv2.zip
 fi
 
 echo ""

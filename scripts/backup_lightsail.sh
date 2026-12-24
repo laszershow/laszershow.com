@@ -33,6 +33,14 @@ if [ -f ".env" ]; then
   set +a
 fi
 
+# Optional host-local override that survives CI deploys overwriting .env
+if [ -f ".backup.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  source .backup.env
+  set +a
+fi
+
 : "${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is required}"
 DB_NAME="${DB_NAME:-laszershow}"
 DB_USER="${DB_USER:-laszershow}"

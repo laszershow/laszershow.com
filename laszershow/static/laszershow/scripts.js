@@ -52,13 +52,31 @@ window.addEventListener('load', function() {
   }
 });
 
-$(document).ready(function() {
-  var $toggler = $('.navbar-toggler .toggler');
-  $('#navbarSupportedContent')
-    .on('show.bs.collapse', function() {
-      $toggler.addClass('open');
-    })
-    .on('hide.bs.collapse', function() {
-      $toggler.removeClass('open');
-    });
+document.addEventListener('DOMContentLoaded', function() {
+  var toggleBtn = document.querySelector('.navbar-toggler');
+  var menu = document.getElementById('navbarSupportedContent');
+  var togglerSvg = toggleBtn ? toggleBtn.querySelector('.toggler') : null;
+
+  if (!toggleBtn || !menu) {
+    return;
+  }
+
+  function setOpen(isOpen) {
+    menu.classList.toggle('is-open', isOpen);
+    toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (togglerSvg) {
+      togglerSvg.classList.toggle('open', isOpen);
+    }
+  }
+
+  toggleBtn.addEventListener('click', function() {
+    setOpen(!menu.classList.contains('is-open'));
+  });
+
+  document.addEventListener('keydown', function(evt) {
+    if (evt.key === 'Escape' && menu.classList.contains('is-open')) {
+      setOpen(false);
+      toggleBtn.focus();
+    }
+  });
 });

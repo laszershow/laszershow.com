@@ -18,6 +18,13 @@ class AdminAndChromeTests(TestCase):
         self.assertContains(resp, 'M 352,158 L 208,300 L 352,442')
         self.assertNotContains(resp, "menu-neon-rainbow")
 
+    def test_no_bootstrap_jquery_or_popper_cdns(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "bootstrap.min")
+        self.assertNotContains(resp, "jquery-3.3.1")
+        self.assertNotContains(resp, "popper.min")
+
     def test_branded_admin_index_renders_live_overview_for_superuser(self):
         User = get_user_model()
         admin_user = User.objects.create_superuser(

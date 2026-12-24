@@ -669,3 +669,61 @@ class CipherShiftEngineAndApiTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(too_many_resp.status_code, 400)
+
+    def test_daily_puzzle_date_rolls_over_at_midnight_pacific(self):
+        from datetime import datetime, timezone as dt_timezone
+        from unittest.mock import patch
+
+        from arcade.cipher_score import get_puzzle_date
+
+        # Winter (PST = UTC-8): 2026-12-25 07:59:59 UTC is still Dec 24 23:59:59 PST
+        before_pst = datetime(2026, 12, 25, 7, 59, 59, tzinfo=dt_timezone.utc)
+        at_pst = datetime(2026, 12, 25, 8, 0, 0, tzinfo=dt_timezone.utc)
+        with patch("arcade.cipher_score.timezone.now", return_value=before_pst):
+            self.assertEqual(get_puzzle_date(), date(2026, 12, 24))
+        with patch("arcade.cipher_score.timezone.now", return_value=at_pst):
+            self.assertEqual(get_puzzle_date(), date(2026, 12, 25))
+
+        # Summer (PDT = UTC-7): 2026-07-10 06:59:59 UTC is still Jul 9 23:59:59 PDT
+        before_pdt = datetime(2026, 7, 10, 6, 59, 59, tzinfo=dt_timezone.utc)
+        at_pdt = datetime(2026, 7, 10, 7, 0, 0, tzinfo=dt_timezone.utc)
+        with patch("arcade.cipher_score.timezone.now", return_value=before_pdt):
+            self.assertEqual(get_puzzle_date(), date(2026, 7, 9))
+        with patch("arcade.cipher_score.timezone.now", return_value=at_pdt):
+            self.assertEqual(get_puzzle_date(), date(2026, 7, 10))
+
+    def test_manual_seed_revision_rotates_cipher_shift_values_and_management_command(self):
+        from django.core.management import call_command
+
+        from arcade.cipher_shift import get_shift_letter_values
+
+        game = ArcadeGame.objects.get(slug="cipher-shift")
+        # Data migration 0008 already bumped cipher-shift from 0 -> 1
+        self.assertGreaterEqual(game.daily_seed_revision, 1)
+
+        day = date(2026, 12, 24)
+        rev0 = get_shift_letter_values(day, "normal", seed_revision=0)
+        rev1 = get_shift_letter_values(day, "normal", seed_revision=1)
+        self.assertNotEqual(rev0, rev1)
+
+        # Management command bumps revision further and changes API metadata seed_revision
+        before_rev = game.daily_seed_revision
+        call_command("refresh_daily_puzzles", "cipher-shift")
+        game.refresh_from_db()
+        self.assertEqual(game.daily_seed_revision, before_rev + 1)
+
+        meta_resp = self.client.get(reverse("cipher_shift_daily") + "?difficulty=normal")
+        self.assertEqual(meta_resp.status_code, 200)
+        self.assertEqual(meta_resp.json()["seed_revision"], before_rev + 1)
+
+        # Full-width share button rendered in both Cipher Shift and Cipher Score templates
+        for slug in ("cipher-shift", "cipher-score"):
+            resp = self.client.get(reverse("arcade_game", kwargs={"slug": slug}))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "cs-share-cta")
+            self.assertContains(resp, "share results")
+
+        # Cipher Shift hides empty word rows until words are submitted
+        shift_resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
+        self.assertContains(shift_resp, 'id="csh-board" class="cs-board is-hidden"')
+        self.assertContains(shift_resp, 'class="cs-row is-hidden"')

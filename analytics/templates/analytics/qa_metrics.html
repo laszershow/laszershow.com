@@ -4,11 +4,14 @@
 {% block page_title %}qa telemetry | laszershow.com{% endblock page_title %}
 
 {% block header_content %}
-	<a href="{% url 'metrics' %}" class="back-link">&larr; back to metrics</a>
 	<h1 class="header-title">laszer//pulse</h1>
 	<p class="page-subtitle">
 		Live historical CI unit tests, coverage floor tracking, and nightly Playwright E2E smoke runs against production.
 	</p>
+	<nav class="metrics-subnav" aria-label="Metrics views">
+		<a href="{% url 'metrics' %}" class="metrics-subnav-link">&larr; site metrics</a>
+		<a href="{% url 'qa_metrics' %}" class="metrics-subnav-link is-active" aria-current="page">qa telemetry (laszer//pulse)</a>
+	</nav>
 {% endblock header_content %}
 
 {% block page_content %}

@@ -93,6 +93,10 @@ class ArcadeGame(models.Model):
         default=0,
         help_text="Lower numbers appear first in the laszer//cade lobby.",
     )
+    daily_seed_revision = models.PositiveIntegerField(
+        default=0,
+        help_text="Increment to manually regenerate today's daily letter values and reset client boards.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -145,6 +145,13 @@ def smoke_dry_run(c, base_url="", headed=False):
 
 
 @task
+def refresh_puzzles(c, slug="cipher-shift"):
+    """Manually bump daily puzzle letter values for a daily game (default: cipher-shift)."""
+    slug_arg = slug.strip() if slug else ""
+    c.run(f"python manage.py refresh_daily_puzzles {slug_arg}".strip(), pty=True)
+
+
+@task
 def init_local_env(c):
     """Create a local .env file from .env.example if one does not exist."""
     env_file = PROJECT_ROOT / ".env"
@@ -294,6 +301,7 @@ local_ns.add_task(test, "test")
 local_ns.add_task(lint, "lint")
 local_ns.add_task(e2e, "e2e")
 local_ns.add_task(smoke_dry_run, "smoke-dry-run")
+local_ns.add_task(refresh_puzzles, "refresh-puzzles")
 local_ns.add_task(init_local_env, "init")
 local_ns.add_task(superuser, "superuser")
 

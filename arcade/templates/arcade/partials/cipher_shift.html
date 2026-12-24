@@ -80,9 +80,9 @@
 		<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
 	</div>
 
-	<div id="csh-board" class="cs-board" aria-label="Cipher Shift guesses">
+	<div id="csh-board" class="cs-board is-hidden" aria-label="Cipher Shift guesses">
 		{% for row in "12345" %}
-		<div class="cs-row" data-row="{{ forloop.counter0 }}">
+		<div class="cs-row is-hidden" data-row="{{ forloop.counter0 }}">
 			<div class="cs-tiles">
 				{% for col in "12345" %}
 				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
@@ -107,8 +107,9 @@
 				<h3 class="cs-reveal-title arcade-mono">DAILY CIPHER UNLOCKED</h3>
 				<p id="csh-reveal-summary" class="cs-reveal-summary"></p>
 			</div>
-			<button id="csh-share-btn" type="button" class="neon-btn neon-btn-sm">copy share card</button>
 		</div>
+
+		<button id="csh-share-btn" type="button" class="neon-btn cs-share-cta">share results</button>
 
 		<pre id="csh-share-preview" class="cs-share-preview arcade-mono" aria-label="Spoiler-free share card preview"></pre>
 

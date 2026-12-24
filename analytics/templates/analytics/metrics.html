@@ -8,6 +8,10 @@
 	<p class="page-subtitle">
 		Live aggregate counters for laszershow.com — no cookies, no IP addresses, and no user tracking.
 	</p>
+	<nav class="metrics-subnav" aria-label="Metrics views">
+		<a href="{% url 'metrics' %}" class="metrics-subnav-link is-active" aria-current="page">site metrics</a>
+		<a href="{% url 'qa_metrics' %}" class="metrics-subnav-link">qa telemetry (laszer//pulse) &rarr;</a>
+	</nav>
 {% endblock header_content %}
 
 {% block page_content %}
@@ -15,14 +19,17 @@
 	<section class="content-block pane-indigo stats-section" aria-labelledby="metrics-overview-heading">
 		<div class="stats-header">
 			<h2 id="metrics-overview-heading" class="content-header">active visitors &amp; visits</h2>
-			<button
-				type="button"
-				id="metrics-refresh-btn"
-				class="neon-btn neon-btn-sm"
-				data-summary-url="{% url 'analytics_summary' %}"
-			>
-				refresh
-			</button>
+			<div class="stats-header-actions">
+				<a href="{% url 'qa_metrics' %}" class="neon-link-btn">qa telemetry &rarr;</a>
+				<button
+					type="button"
+					id="metrics-refresh-btn"
+					class="neon-btn neon-btn-sm"
+					data-summary-url="{% url 'analytics_summary' %}"
+				>
+					refresh
+				</button>
+			</div>
 		</div>
 		<p class="stats-note">
 			Polled directly from <a href="{% url 'analytics_summary' %}"><code>/analytics/summary/</code></a>.

@@ -730,6 +730,26 @@
     gap: 0.75rem;
 }
 
+.cs-share-cta {
+    display: block;
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    font-size: clamp(1rem, 2.2vw, 1.18rem);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-align: center;
+    border-width: 2.5px;
+    border-color: var(--color-cyan);
+    background: linear-gradient(90deg, rgba(255, 0, 204, 0.28), rgba(0, 229, 255, 0.28));
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.35), inset 0 0 14px rgba(255, 0, 204, 0.2);
+}
+
+.cs-share-cta:hover,
+.cs-share-cta:focus-visible {
+    background: linear-gradient(90deg, rgba(255, 0, 204, 0.45), rgba(0, 229, 255, 0.45));
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.55);
+}
+
 .cs-reveal-title {
     margin: 0 0 0.2rem;
     font-size: 1.05rem;

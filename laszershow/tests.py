@@ -34,6 +34,15 @@ class SeoEndpointsTests(TestCase):
         self.assertContains(resp, 'property="og:title"')
         self.assertContains(resp, 'rel="canonical"')
 
+    def test_responsive_banner_picture_and_lightweight_svg(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'class="site-banner-link"')
+        self.assertContains(resp, "main_banner_mobile.svg")
+        self.assertContains(resp, 'fetchpriority="high"')
+        banner_path = Path(__file__).resolve().parent / "static" / "laszershow" / "assets" / "main_banner.svg"
+        self.assertLess(banner_path.stat().st_size, 40_000)
+
 
 class ErrorPageTests(TestCase):
     def test_custom_404_template_renders(self):

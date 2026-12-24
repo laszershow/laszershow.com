@@ -113,14 +113,37 @@ a:hover {
     width: 100%;
 }
 
+.site-banner-link {
+    display: block;
+    line-height: 0;
+}
+
 .img-header {
     display: block;
     width: 100%;
     max-width: 100%;
     height: auto;
+    aspect-ratio: 1200 / 140;
     margin: auto;
     padding: 10px;
     filter: drop-shadow(0 0 1vmax var(--color-white-transparent));
+}
+
+@media (max-width: 767px) {
+    .img-header {
+        aspect-ratio: 600 / 160;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .site-banner-link .img-header {
+        transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .site-banner-link:hover .img-header,
+    .site-banner-link:focus-visible .img-header {
+        filter: drop-shadow(0 0 1.2vmax rgba(0, 229, 255, 0.45));
+    }
 }
 
 .header-content {

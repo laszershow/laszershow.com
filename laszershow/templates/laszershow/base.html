@@ -19,7 +19,7 @@
 		<meta name="twitter:card" content="summary">
 		<base href="/">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
-		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=11">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=12">
 		{% block extra_head %}{% endblock extra_head %}
 		{% if adsense.enabled %}
 		<meta name="google-adsense-account" content="{{ adsense.client_id }}">
@@ -31,7 +31,12 @@
 		<div class="bg-backdrop" style="background-image: url('{% static 'laszershow/assets/bg_images/base.png' %}');" aria-hidden="true"></div>
 
 		<header class="site-banner">
-			<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner">
+			<a href="{% url 'home' %}" class="site-banner-link" aria-label="laszershow.com home">
+				<picture>
+					<source media="(max-width: 767px)" srcset="{% static 'laszershow/assets/main_banner_mobile.svg' %}" width="600" height="160">
+					<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner" width="1200" height="140" fetchpriority="high">
+				</picture>
+			</a>
 		</header>
 
 		<nav id="navbar" class="navbar sticky-top navbar-expand-lg navbar-dark">

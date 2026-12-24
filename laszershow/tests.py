@@ -2,12 +2,28 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from scripts.compute_next_version import (
     compute_next_version,
     is_valid_conventional_title,
 )
+
+
+class ErrorPageTests(TestCase):
+    def test_custom_404_template_renders(self):
+        resp = self.client.get("/this-page-definitely-does-not-exist/")
+        self.assertEqual(resp.status_code, 404)
+        self.assertTemplateUsed(resp, "404.html")
+        self.assertContains(resp, "signal lost", status_code=404)
+        self.assertContains(resp, "/laszercade/", status_code=404)
+
+    def test_custom_500_template_renders_without_context_or_db(self):
+        html = render_to_string("500.html", {})
+        self.assertIn("500", html)
+        self.assertIn("something blew a fuse", html)
+        self.assertIn('href="/"', html)
 
 
 class AdminAndChromeTests(TestCase):

@@ -1,12 +1,12 @@
 """Tests for zero-PII daily analytics counters, middleware, event API, and summary polling."""
-from datetime import timedelta
+from datetime import date, timedelta
 import json
 
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from analytics.models import DailyMetric
+from analytics.models import ActiveVisitorBucket, DailyMetric
 
 
 class ZeroPIIAnalyticsTests(TestCase):
@@ -105,4 +105,41 @@ class ZeroPIIAnalyticsTests(TestCase):
         self.assertEqual(project_resp.status_code, 200)
         self.assertContains(project_resp, "live site stats (zero-pii):")
         self.assertContains(project_resp, 'id="stats-refresh-btn"')
+        self.assertContains(project_resp, 'id="stat-dau"')
+        self.assertContains(project_resp, 'id="stat-mau"')
+        self.assertContains(project_resp, 'id="stat-yau"')
         self.assertContains(project_resp, "/analytics/summary/")
+
+    def test_active_visitor_buckets_track_dau_mau_yau_without_pii(self):
+        factory = RequestFactory()
+        day1 = date(2026, 12, 10)
+        day2 = date(2026, 12, 24)
+        month_prev = date(2026, 11, 15)
+
+        req_alice = factory.get("/", REMOTE_ADDR="203.0.113.10", HTTP_USER_AGENT="AliceBrowser/1.0")
+        req_bob = factory.get("/", REMOTE_ADDR="203.0.113.20", HTTP_USER_AGENT="BobBrowser/1.0")
+
+        # Alice visits in Nov, on Dec 10, and twice on Dec 24; Bob visits on Dec 24
+        ActiveVisitorBucket.record_visit(req_alice, event_date=month_prev)
+        ActiveVisitorBucket.record_visit(req_alice, event_date=day1)
+        ActiveVisitorBucket.record_visit(req_alice, event_date=day2)
+        ActiveVisitorBucket.record_visit(req_alice, event_date=day2)
+        ActiveVisitorBucket.record_visit(req_bob, event_date=day2)
+
+        counts_day2 = ActiveVisitorBucket.get_active_counts(ref_date=day2)
+        self.assertEqual(counts_day2, {"dau": 2, "mau": 2, "yau": 2})
+
+        counts_day1 = ActiveVisitorBucket.get_active_counts(ref_date=day1)
+        self.assertEqual(counts_day1, {"dau": 1, "mau": 2, "yau": 2})
+
+        # Ensure raw IP and User-Agent are never persisted in stored hashes
+        stored_hashes = list(ActiveVisitorBucket.objects.values_list("visitor_hash", flat=True))
+        for h in stored_hashes:
+            self.assertNotIn("203.0.113", h)
+            self.assertNotIn("Alice", h)
+            self.assertNotIn("Bob", h)
+        # Daily/monthly/yearly hashes for the same visitor must differ
+        day2_hashes = set(
+            ActiveVisitorBucket.objects.filter(period_key__startswith="2026").values_list("visitor_hash", flat=True)
+        )
+        self.assertGreaterEqual(len(day2_hashes), 5)

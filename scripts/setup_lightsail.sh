@@ -32,6 +32,13 @@ echo "==> Creating /opt/laszershow deployment directory..."
 sudo mkdir -p /opt/laszershow
 sudo chown "$USER":"$USER" /opt/laszershow
 
+echo "==> Installing AWS CLI (for nightly S3 backups if configured)..."
+if ! command -v aws >/dev/null 2>&1; then
+  sudo apt-get install -y awscli
+fi
+
 echo ""
 echo "Done! Log out and back in (or run 'newgrp docker') so docker group membership takes effect."
 echo "Make sure AWS Lightsail Networking Firewall also allows TCP ports 22, 80, and 443."
+echo "Optional nightly backups: set BACKUP_S3_BUCKET in /opt/laszershow/.env and add to crontab:"
+echo "  0 3 * * * /opt/laszershow/scripts/backup_lightsail.sh >> /var/log/laszershow_backup.log 2>&1"

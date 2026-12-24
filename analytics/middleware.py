@@ -1,7 +1,7 @@
 """Zero-PII pageview counting middleware."""
 import logging
 
-from analytics.models import DailyMetric
+from analytics.models import ActiveVisitorBucket, DailyMetric
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,7 @@ class PageViewMiddleware:
         if should_count_pageview(request, response):
             try:
                 DailyMetric.record(DailyMetric.EventType.PAGEVIEW, request.path)
+                ActiveVisitorBucket.record_visit(request)
             except Exception:
                 logger.warning("Failed to record pageview metric for %s", request.path, exc_info=True)
         return response

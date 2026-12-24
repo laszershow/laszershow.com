@@ -75,6 +75,14 @@ class ProjectDetailAndModelTests(TestCase):
         self.assertContains(response, "cipher shift")
         self.assertContains(response, "v0.3.0")
 
+    def test_seeded_ai_dev_partner_project_renders(self):
+        project = Project.objects.get(slug="ai-dev-partner")
+        response = self.client.get(project.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ai dev partner")
+        self.assertContains(response, "no-slop-truth")
+        self.assertContains(response, "v0.1.0")
+
     def test_project_screenshots_links_and_updates(self):
         tech = Technology.objects.create(name="Pytest", slug="pytest-test")
         project = Project.objects.create(

@@ -1,14 +1,18 @@
 """Server-side daily puzzle engine for Cipher Shift (laszer//cade)."""
+from bisect import bisect_right
 from datetime import date
+from functools import lru_cache
 
 from arcade.cipher_score import (
+    ALPHABET,
+    CONSONANTS,
     MAX_ATTEMPTS,
+    VOWELS,
     WORD_LENGTH,
-    get_best_daily_word,
-    get_daily_hints,
-    get_daily_letter_values,
+    _daily_rng,
     get_puzzle_date,
     is_valid_word,
+    load_word_set,
     score_word,
 )
 
@@ -20,29 +24,37 @@ DIFFICULTIES = {
         "label": "Easy",
         "range_label": "1 to 26",
         "description": (
-            "Separate daily cipher (1–26) with 2 anchor hints. Each tile from row 2 onward shows "
-            "whether it scored higher (▲), lower (▼), or equal (=) to the tile directly above it — "
-            "only your single highest-scoring word counts!"
+            "Separate daily cipher (1–26) with 4 anchor hints and live discovered letter hierarchy. "
+            "Only your single highest-scoring word counts!"
         ),
-        "hint_count": 2,
+        "hint_count": 4,
+        "hint_vowels": 2,
+        "hint_consonants": 2,
+        "show_hierarchy": True,
     },
     "normal": {
         "label": "Normal",
         "range_label": "1 to 26",
         "description": (
-            "Separate daily cipher (1–26) with zero hints. Use each word's total and column-wise "
-            "shift clues (▲ higher, ▼ lower, = same vs. the row above) to craft your single highest-scoring word."
+            "Separate daily cipher (1–26) with 2 anchor hints and live discovered letter hierarchy. "
+            "Only your single highest-scoring word counts!"
         ),
-        "hint_count": 0,
+        "hint_count": 2,
+        "hint_vowels": 1,
+        "hint_consonants": 1,
+        "show_hierarchy": True,
     },
     "hard": {
         "label": "Hard",
-        "range_label": "-10 to +25",
+        "range_label": "1 to 26",
         "description": (
-            "Separate daily cipher with hidden negative traps (-10 to -1) and +25 jackpots. Read column "
-            "shift arrows (▲ / ▼ / =) and word totals to dodge traps and land one monster peak word."
+            "Separate daily cipher (1–26) with zero hints and no hierarchy tracker. "
+            "Only your single highest-scoring word counts!"
         ),
         "hint_count": 0,
+        "hint_vowels": 0,
+        "hint_consonants": 0,
+        "show_hierarchy": False,
     },
 }
 
@@ -52,14 +64,78 @@ def get_puzzle_number(puzzle_date: date) -> int:
     return max(1, (puzzle_date - EPOCH_DATE).days + 1)
 
 
+@lru_cache(maxsize=128)
 def get_shift_letter_values(puzzle_date: date, difficulty: str) -> dict:
-    """Return Cipher Shift's deterministic A–Z point table (independent of Cipher Score)."""
-    return get_daily_letter_values(puzzle_date, difficulty, game_key=GAME_KEY)
+    """Return Cipher Shift's deterministic A–Z point table (1–26 on all difficulties)."""
+    if difficulty not in DIFFICULTIES:
+        raise ValueError(f"Unknown difficulty: {difficulty}")
+
+    rng = _daily_rng(puzzle_date, difficulty, salt="values", game_key=GAME_KEY)
+    pool = list(range(1, 27))
+    rng.shuffle(pool)
+    return dict(zip(ALPHABET, pool))
 
 
+@lru_cache(maxsize=128)
 def get_shift_hints(puzzle_date: date, difficulty: str) -> dict:
-    """Return upfront revealed anchor letters for Easy mode."""
-    return get_daily_hints(puzzle_date, difficulty, game_key=GAME_KEY)
+    """Return upfront revealed anchor letters (Easy: 4, Normal: 2, Hard: 0)."""
+    meta = DIFFICULTIES[difficulty]
+    if meta["hint_count"] <= 0:
+        return {}
+
+    values = get_shift_letter_values(puzzle_date, difficulty)
+    rng = _daily_rng(puzzle_date, difficulty, salt="hints", game_key=GAME_KEY)
+    picked_vowels = rng.sample(VOWELS, meta["hint_vowels"])
+    picked_consonants = rng.sample(CONSONANTS, meta["hint_consonants"])
+    return {ch: values[ch] for ch in sorted(picked_vowels + picked_consonants)}
+
+
+@lru_cache(maxsize=64)
+def get_score_distribution(puzzle_date: date, difficulty: str) -> dict:
+    """Cache sorted dictionary scores and best word for exact percentile lookups (zero DB storage)."""
+    values = get_shift_letter_values(puzzle_date, difficulty)
+    scores = []
+    best_word = ""
+    best_score = -10**9
+
+    for word in load_word_set():
+        pts = sum(values[ch] for ch in word)
+        scores.append(pts)
+        if pts > best_score or (pts == best_score and word < best_word):
+            best_score = pts
+            best_word = word
+
+    scores.sort()
+    return {
+        "scores": tuple(scores),
+        "total": len(scores),
+        "best_word": best_word,
+        "best_score": best_score,
+    }
+
+
+def get_word_ranking(score: int, puzzle_date: date, difficulty: str) -> dict:
+    """Compute exact rank and percentile for a word score against the full dictionary."""
+    dist = get_score_distribution(puzzle_date, difficulty)
+    total = dist["total"]
+    if total == 0:
+        return {"rank": 1, "total_words": 0, "percentile": 100.0, "top_percent": 0.1}
+
+    # Count words strictly greater than `score` for competition rank (1 = highest)
+    greater_count = total - bisect_right(dist["scores"], score)
+    rank = greater_count + 1
+    at_or_below = total - greater_count
+    percentile = round((at_or_below / total) * 100.0, 1)
+    top_percent = round(max(0.01, (rank / total) * 100.0), 1)
+    if top_percent == 0.0:
+        top_percent = 0.1
+
+    return {
+        "rank": rank,
+        "total_words": total,
+        "percentile": percentile,
+        "top_percent": top_percent,
+    }
 
 
 def compute_row_shifts(word: str, prev_word: str | None, letter_values: dict) -> list[str]:
@@ -85,6 +161,92 @@ def compute_row_shifts(word: str, prev_word: str | None, letter_values: dict) ->
     return shifts
 
 
+def build_discovered_hierarchy(results: list[dict]) -> list[str]:
+    """
+    Derive clean, readable descending letter chains from observed column shifts.
+
+    Example: if Q > A and S > Q are observed, returns ["S > Q > A"].
+    Independent pairs stay separate: ["S > Q > A", "T > U"].
+    """
+    if len(results) < 2:
+        return []
+
+    edges: dict[str, set[str]] = {}
+    for row_idx in range(1, len(results)):
+        prev_word = results[row_idx - 1]["word"]
+        curr_word = results[row_idx]["word"]
+        shifts = results[row_idx]["shifts"]
+        for curr_ch, prev_ch, shift in zip(curr_word, prev_word, shifts):
+            if shift == "up" and curr_ch != prev_ch:
+                edges.setdefault(curr_ch, set()).add(prev_ch)
+                edges.setdefault(prev_ch, set())
+            elif shift == "down" and curr_ch != prev_ch:
+                edges.setdefault(prev_ch, set()).add(curr_ch)
+                edges.setdefault(curr_ch, set())
+
+    if not edges:
+        return []
+
+    # Compute full reachability (memoized) to remove redundant transitive edges
+    @lru_cache(maxsize=64)
+    def reachable(node: str) -> frozenset[str]:
+        seen = set()
+        stack = list(edges.get(node, ()))
+        while stack:
+            nxt = stack.pop()
+            if nxt in seen:
+                continue
+            seen.add(nxt)
+            stack.extend(edges.get(nxt, ()))
+        return frozenset(seen)
+
+    reduced: dict[str, list[str]] = {}
+    for u, nbrs in edges.items():
+        direct = []
+        for v in sorted(nbrs):
+            is_transitive = any(v in reachable(w) for w in nbrs if w != v)
+            if not is_transitive:
+                direct.append(v)
+        reduced[u] = direct
+
+    # Build clean descending chains by greedily following unused direct edges
+    # starting from highest-order nodes (nodes with fewest incoming edges)
+    indegree = {node: 0 for node in reduced}
+    for u, nbrs in reduced.items():
+        for v in nbrs:
+            indegree[v] = indegree.get(v, 0) + 1
+
+    edge_used: set[tuple[str, str]] = set()
+    chains: list[str] = []
+
+    def longest_unused_path(start: str) -> list[str]:
+        best = [start]
+        for nxt in reduced.get(start, ()):
+            if (start, nxt) in edge_used:
+                continue
+            candidate = [start] + longest_unused_path(nxt)
+            if len(candidate) > len(best):
+                best = candidate
+        return best
+
+    start_candidates = sorted(
+        reduced.keys(),
+        key=lambda n: (indegree.get(n, 0), -len(reduced.get(n, ())), n),
+    )
+
+    for node in start_candidates:
+        while any((node, nxt) not in edge_used for nxt in reduced.get(node, ())):
+            path = longest_unused_path(node)
+            if len(path) < 2:
+                break
+            for a, b in zip(path, path[1:]):
+                edge_used.add((a, b))
+            chains.append(" > ".join(path))
+
+    chains.sort(key=lambda c: (-len(c), c))
+    return chains
+
+
 def build_daily_metadata(difficulty: str, puzzle_date: date = None) -> dict:
     """Return spoiler-free metadata for starting a Cipher Shift puzzle."""
     day = get_puzzle_date(puzzle_date)
@@ -99,6 +261,7 @@ def build_daily_metadata(difficulty: str, puzzle_date: date = None) -> dict:
         "max_attempts": MAX_ATTEMPTS,
         "word_length": WORD_LENGTH,
         "hints": get_shift_hints(day, difficulty),
+        "show_hierarchy": meta["show_hierarchy"],
     }
 
 
@@ -106,9 +269,10 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
     """
     Validate and score 1..5 unique guesses for today's Cipher Shift puzzle.
 
-    Each guess returns its word total and column-wise shifts relative to the
-    immediately preceding guess. Final leaderboard score is the single highest
-    word score (`peak_score`). Individual A–Z values remain hidden until try #5.
+    Each guess returns its word total, exact dictionary percentile ranking, and
+    column-wise shifts relative to the immediately preceding guess. Final
+    leaderboard score is the single highest word score (`peak_score`).
+    Individual A–Z values remain hidden until try #5.
     """
     if difficulty not in DIFFICULTIES:
         raise ValueError("Invalid difficulty. Choose easy, normal, or hard.")
@@ -131,15 +295,23 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
 
     day = get_puzzle_date(puzzle_date)
     values = get_shift_letter_values(day, difficulty)
+    meta = DIFFICULTIES[difficulty]
+    dist = get_score_distribution(day, difficulty)
 
     results = []
     prev_word = None
     for word in cleaned:
+        pts = score_word(word, values)
+        ranking = get_word_ranking(pts, day, difficulty)
         results.append(
             {
                 "word": word,
-                "score": score_word(word, values),
+                "score": pts,
                 "shifts": compute_row_shifts(word, prev_word, values),
+                "rank": ranking["rank"],
+                "total_words": ranking["total_words"],
+                "percentile": ranking["percentile"],
+                "top_percent": ranking["top_percent"],
             }
         )
         prev_word = word
@@ -153,19 +325,27 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
             best_word_played = item["word"]
 
     completed = len(cleaned) == MAX_ATTEMPTS
+    peak_ranking = get_word_ranking(peak_score, day, difficulty)
+    hierarchy = build_discovered_hierarchy(results) if meta["show_hierarchy"] else []
 
     response = {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
         "difficulty": difficulty,
-        "difficulty_label": DIFFICULTIES[difficulty]["label"],
+        "difficulty_label": meta["label"],
         "attempts_used": len(cleaned),
         "attempts_left": MAX_ATTEMPTS - len(cleaned),
         "completed": completed,
         "results": results,
         "peak_score": peak_score,
+        "peak_rank": peak_ranking["rank"],
+        "peak_percentile": peak_ranking["percentile"],
+        "peak_top_percent": peak_ranking["top_percent"],
+        "total_words": dist["total"],
         "best_word_played": best_word_played,
         "hints": get_shift_hints(day, difficulty),
+        "show_hierarchy": meta["show_hierarchy"],
+        "hierarchy": hierarchy,
     }
 
     if completed:
@@ -194,7 +374,10 @@ def evaluate_guesses(guesses: list, difficulty: str, puzzle_date: date = None) -
             "lowest_letters": [
                 {"letter": ch, "value": val} for ch, val in sorted_letters[-3:]
             ],
-            "best_word": get_best_daily_word(day, difficulty, game_key=GAME_KEY),
+            "best_word": {
+                "word": dist["best_word"],
+                "score": dist["best_score"],
+            },
         }
 
     return response

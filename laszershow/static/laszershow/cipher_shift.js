@@ -15,9 +15,11 @@
   var descEl = document.getElementById('csh-mode-desc');
   var hintsBar = document.getElementById('csh-hints-bar');
   var hintsList = document.getElementById('csh-hints-list');
+  var hierarchyBar = document.getElementById('csh-hierarchy-bar');
+  var hierarchyList = document.getElementById('csh-hierarchy-list');
   var peakScoreEl = document.getElementById('csh-peak-score');
+  var peakRankEl = document.getElementById('csh-peak-rank');
   var triesLeftEl = document.getElementById('csh-tries-left');
-  var pointRangeEl = document.getElementById('csh-point-range');
   var boardEl = document.getElementById('csh-board');
   var formEl = document.getElementById('csh-form');
   var inputEl = document.getElementById('csh-input');
@@ -28,6 +30,7 @@
   var sharePreviewEl = document.getElementById('csh-share-preview');
   var bestWordEl = document.getElementById('csh-best-word');
   var alphabetGridEl = document.getElementById('csh-alphabet-grid');
+  var sortBtn = document.getElementById('csh-sort-btn');
   var shareBtn = document.getElementById('csh-share-btn');
 
   var SHIFT_SYMBOLS = {
@@ -49,14 +52,20 @@
     guesses: [],
     results: [],
     peakScore: null,
+    peakTopPercent: null,
+    peakRank: null,
+    totalWords: 0,
     bestWordPlayed: '',
+    showHierarchy: true,
+    hierarchy: [],
     completed: false,
     reveal: null,
+    revealSort: 'value',
     submitting: false
   };
 
   function storageKey(dateStr, difficulty) {
-    return 'laszercade_cipher_shift_v1_' + dateStr + '_' + difficulty;
+    return 'laszercade_cipher_shift_v2_' + dateStr + '_' + difficulty;
   }
 
   function loadSavedGuesses(dateStr, difficulty) {
@@ -89,8 +98,10 @@
     }
   }
 
-  function formatSigned(val) {
-    return val > 0 ? '+' + val : String(val);
+  function formatTopPercent(topPct, rank) {
+    if (rank === 1) return '#1 BEST';
+    if (typeof topPct !== 'number') return '';
+    return 'top ' + topPct + '%';
   }
 
   function setFeedback(msg, isError) {
@@ -110,8 +121,34 @@
     keys.sort().forEach(function (letter) {
       var pill = document.createElement('span');
       pill.className = 'cs-hint-pill arcade-mono';
-      pill.textContent = letter + ' = ' + formatSigned(hints[letter]);
+      pill.textContent = letter + ' = ' + hints[letter];
       hintsList.appendChild(pill);
+    });
+  }
+
+  function renderHierarchy() {
+    if (!hierarchyBar || !hierarchyList) {
+      return;
+    }
+    if (!state.showHierarchy || !state.hierarchy || !state.hierarchy.length) {
+      hierarchyBar.classList.add('is-hidden');
+      hierarchyList.innerHTML = '';
+      return;
+    }
+    hierarchyBar.classList.remove('is-hidden');
+    hierarchyList.innerHTML = '';
+    state.hierarchy.forEach(function (chain, idx) {
+      if (idx > 0) {
+        var sep = document.createElement('span');
+        sep.className = 'csh-hierarchy-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.textContent = '|';
+        hierarchyList.appendChild(sep);
+      }
+      var chip = document.createElement('span');
+      chip.className = 'csh-hierarchy-chain';
+      chip.textContent = chain;
+      hierarchyList.appendChild(chip);
     });
   }
 
@@ -122,6 +159,7 @@
     rows.forEach(function (rowEl, rowIdx) {
       var tiles = rowEl.querySelectorAll('.cs-tile');
       var scoreValEl = rowEl.querySelector('.cs-row-score-val');
+      var rankEl = rowEl.querySelector('.csh-row-rank');
       var peakTagEl = rowEl.querySelector('.csh-peak-tag');
       var entry = state.results[rowIdx];
 
@@ -133,10 +171,14 @@
         peakTagEl.classList.toggle('is-hidden', !(entry && entry.is_peak));
       }
 
+      if (rankEl) {
+        rankEl.textContent = entry ? formatTopPercent(entry.top_percent, entry.rank) : '';
+      }
+
       tiles.forEach(function (tileEl, colIdx) {
         var letterEl = tileEl.querySelector('.cs-tile-letter');
         var ptsEl = tileEl.querySelector('.cs-tile-pts');
-        tileEl.classList.remove('is-high', 'is-trap', 'is-shift-up', 'is-shift-down', 'is-shift-neutral');
+        tileEl.classList.remove('is-high', 'is-shift-up', 'is-shift-down', 'is-shift-neutral');
         tileEl.removeAttribute('aria-label');
 
         if (entry) {
@@ -149,12 +191,11 @@
 
           if (breakdowns && breakdowns[rowIdx]) {
             var val = breakdowns[rowIdx].letters[colIdx].value;
-            ptsEl.textContent = symbol + ' ' + formatSigned(val);
+            ptsEl.textContent = symbol + ' ' + val;
             if (val >= 20) tileEl.classList.add('is-high');
-            if (val < 0) tileEl.classList.add('is-trap');
             tileEl.setAttribute(
               'aria-label',
-              ch + ': ' + (rowIdx === 0 ? 'row 1 anchor' : SHIFT_LABELS[shift]) + ', ' + formatSigned(val) + ' points'
+              ch + ': ' + (rowIdx === 0 ? 'row 1 anchor' : SHIFT_LABELS[shift]) + ', ' + val + ' points'
             );
           } else {
             ptsEl.textContent = symbol;
@@ -169,15 +210,20 @@
         }
       });
 
-      scoreValEl.textContent = entry ? formatSigned(entry.score) : '—';
+      scoreValEl.textContent = entry ? String(entry.score) : '—';
     });
 
-    peakScoreEl.textContent = state.peakScore === null ? '—' : formatSigned(state.peakScore);
+    peakScoreEl.textContent = state.peakScore === null ? '—' : String(state.peakScore);
+    if (peakRankEl) {
+      peakRankEl.textContent = state.peakScore === null ? '—' : formatTopPercent(state.peakTopPercent, state.peakRank);
+    }
     triesLeftEl.textContent = (MAX_ATTEMPTS - state.results.length) + ' / ' + MAX_ATTEMPTS;
 
     inputEl.disabled = state.completed || state.submitting;
     submitBtn.disabled = state.completed || state.submitting;
     formEl.classList.toggle('is-hidden', state.completed);
+
+    renderHierarchy();
   }
 
   function buildShareText() {
@@ -192,13 +238,63 @@
           return SHIFT_SYMBOLS[s] || '=';
         })
         .join('');
+      var pct = formatTopPercent(item.top_percent, item.rank);
       var peakMark = item.is_peak ? ' ★' : '';
-      lines.push('[' + (idx + 1) + '] ' + arrows + '  ' + formatSigned(item.score) + ' pts' + peakMark);
+      lines.push('[' + (idx + 1) + '] ' + arrows + '  ' + item.score + ' pts (' + pct + ')' + peakMark);
     });
     lines.push('');
-    lines.push('peak word: ' + formatSigned(state.peakScore || 0) + ' pts');
+    lines.push('peak word: ' + (state.peakScore || 0) + ' pts (' + formatTopPercent(state.peakTopPercent, state.peakRank) + ')');
     lines.push('https://laszershow.com/laszercade/cipher-shift/');
     return lines.join('\n');
+  }
+
+  function renderAlphabetGrid() {
+    if (!state.reveal || !alphabetGridEl) {
+      return;
+    }
+
+    var rev = state.reveal;
+    var usedLetters = {};
+    state.guesses.forEach(function (w) {
+      for (var i = 0; i < w.length; i++) {
+        usedLetters[w[i]] = true;
+      }
+    });
+
+    var letters = Object.keys(rev.letter_values);
+    if (state.revealSort === 'value') {
+      letters.sort(function (a, b) {
+        var diff = rev.letter_values[b] - rev.letter_values[a];
+        return diff !== 0 ? diff : a.localeCompare(b);
+      });
+    } else {
+      letters.sort();
+    }
+
+    if (sortBtn) {
+      sortBtn.textContent = state.revealSort === 'value' ? 'sort: value ↓' : 'sort: a–z';
+    }
+
+    alphabetGridEl.innerHTML = '';
+    letters.forEach(function (ch) {
+      var val = rev.letter_values[ch];
+      var cell = document.createElement('div');
+      cell.className = 'cs-alpha-cell arcade-mono';
+      if (val >= 20) cell.classList.add('is-high');
+      if (usedLetters[ch]) cell.classList.add('is-used');
+
+      var letterSpan = document.createElement('span');
+      letterSpan.className = 'cs-alpha-letter';
+      letterSpan.textContent = ch;
+
+      var valSpan = document.createElement('span');
+      valSpan.className = 'cs-alpha-val';
+      valSpan.textContent = String(val);
+
+      cell.appendChild(letterSpan);
+      cell.appendChild(valSpan);
+      alphabetGridEl.appendChild(cell);
+    });
   }
 
   function renderReveal() {
@@ -210,12 +306,17 @@
     revealEl.classList.remove('is-hidden');
     var rev = state.reveal;
     var best = rev.best_word;
+    var rankNote = state.peakRank && state.totalWords
+      ? ' — rank #' + state.peakRank.toLocaleString() + ' of ' + state.totalWords.toLocaleString() + ' (' + formatTopPercent(state.peakTopPercent, state.peakRank) + ')'
+      : '';
     revealSummaryEl.textContent =
-      'peak word: ' +
+      'Peak word: ' +
       state.bestWordPlayed +
       ' (' +
-      formatSigned(state.peakScore) +
-      ' pts) on the ' +
+      state.peakScore +
+      ' pts)' +
+      rankNote +
+      ' on the ' +
       state.difficulty +
       ' cipher.';
 
@@ -225,43 +326,14 @@
 
     if (best && best.word) {
       bestWordEl.textContent =
-        "today's highest-value single word: " +
+        "today's #1 highest-value word: " +
         best.word +
         ' (' +
-        formatSigned(best.score) +
+        best.score +
         ' pts) · try another difficulty or come back tomorrow!';
     }
 
-    var usedLetters = {};
-    state.guesses.forEach(function (w) {
-      for (var i = 0; i < w.length; i++) {
-        usedLetters[w[i]] = true;
-      }
-    });
-
-    alphabetGridEl.innerHTML = '';
-    Object.keys(rev.letter_values)
-      .sort()
-      .forEach(function (ch) {
-        var val = rev.letter_values[ch];
-        var cell = document.createElement('div');
-        cell.className = 'cs-alpha-cell arcade-mono';
-        if (val >= 20) cell.classList.add('is-high');
-        if (val < 0) cell.classList.add('is-trap');
-        if (usedLetters[ch]) cell.classList.add('is-used');
-
-        var letterSpan = document.createElement('span');
-        letterSpan.className = 'cs-alpha-letter';
-        letterSpan.textContent = ch;
-
-        var valSpan = document.createElement('span');
-        valSpan.className = 'cs-alpha-val';
-        valSpan.textContent = formatSigned(val);
-
-        cell.appendChild(letterSpan);
-        cell.appendChild(valSpan);
-        alphabetGridEl.appendChild(cell);
-      });
+    renderAlphabetGrid();
   }
 
   function copyWithFallback(text) {
@@ -320,7 +392,7 @@
       })
       .then(function (res) {
         if (!res.ok) {
-          setFeedback(res.data.error || 'could not submit that word.', true);
+          setFeedback(res.data.error || 'Could not submit that word.', true);
           return false;
         }
         var data = res.data;
@@ -329,7 +401,12 @@
         state.guesses = data.results.map(function (r) { return r.word; });
         state.results = data.results;
         state.peakScore = data.peak_score;
+        state.peakTopPercent = data.peak_top_percent;
+        state.peakRank = data.peak_rank;
+        state.totalWords = data.total_words || 0;
         state.bestWordPlayed = data.best_word_played || '';
+        state.showHierarchy = Boolean(data.show_hierarchy);
+        state.hierarchy = Array.isArray(data.hierarchy) ? data.hierarchy : [];
         state.completed = Boolean(data.completed);
         state.reveal = data.reveal || null;
 
@@ -355,7 +432,7 @@
         return true;
       })
       .catch(function () {
-        setFeedback('network error — please try again.', true);
+        setFeedback('Network error — please try again.', true);
         return false;
       })
       .finally(function () {
@@ -370,7 +447,12 @@
     state.guesses = [];
     state.results = [];
     state.peakScore = null;
+    state.peakTopPercent = null;
+    state.peakRank = null;
+    state.totalWords = 0;
     state.bestWordPlayed = '';
+    state.showHierarchy = difficulty !== 'hard';
+    state.hierarchy = [];
     state.completed = false;
     state.reveal = null;
     setFeedback('', false);
@@ -393,9 +475,9 @@
       .then(function (data) {
         state.date = data.date;
         state.puzzleNumber = data.puzzle_number;
+        state.showHierarchy = Boolean(data.show_hierarchy);
         metaEl.textContent = 'DAILY #' + data.puzzle_number + ' // ' + data.difficulty_label.toUpperCase() + ' // ' + data.date;
         descEl.textContent = data.description;
-        pointRangeEl.textContent = data.range_label;
         renderHints(data.hints);
 
         if (window.laszerLeaderboard) {
@@ -411,7 +493,7 @@
       })
       .catch(function () {
         metaEl.textContent = 'DAILY CIPHER OFFLINE';
-        setFeedback('failed to load daily puzzle metadata.', true);
+        setFeedback('Failed to load daily puzzle metadata.', true);
       });
   }
 
@@ -424,6 +506,13 @@
     });
   });
 
+  if (sortBtn) {
+    sortBtn.addEventListener('click', function () {
+      state.revealSort = state.revealSort === 'value' ? 'alpha' : 'value';
+      renderAlphabetGrid();
+    });
+  }
+
   inputEl.addEventListener('input', function () {
     inputEl.value = inputEl.value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 5);
   });
@@ -435,7 +524,7 @@
     }
     var word = (inputEl.value || '').trim().toUpperCase();
     if (word.length !== 5) {
-      setFeedback('enter a full 5-letter word.', true);
+      setFeedback('Enter a full 5-letter word.', true);
       inputEl.focus();
       return;
     }
@@ -461,7 +550,7 @@
     copyWithFallback(text)
       .then(function () {
         shareBtn.textContent = 'copied!';
-        setFeedback('share card copied to clipboard!', false);
+        setFeedback('Share card copied to clipboard!', false);
         setTimeout(function () {
           shareBtn.textContent = 'copy share card';
         }, 1800);
@@ -474,7 +563,7 @@
           sel.removeAllRanges();
           sel.addRange(range);
         }
-        setFeedback('share card selected below — press ctrl+c / cmd+c to copy!', false);
+        setFeedback('Share card selected below — press Ctrl+C / Cmd+C to copy!', false);
       });
   });
 

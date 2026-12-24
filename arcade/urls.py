@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/cipher-score/submit/", views.cipher_score_submit, name="cipher_score_submit"),
     path("api/cipher-shift/daily/", views.cipher_shift_daily, name="cipher_shift_daily"),
     path("api/cipher-shift/submit/", views.cipher_shift_submit, name="cipher_shift_submit"),
+    path("api/play-token/<slug:slug>/", views.play_token, name="arcade_play_token"),
     path("api/leaderboard/<slug:slug>/", views.leaderboard, name="arcade_leaderboard"),
     path("<slug:slug>/", views.play_game, name="arcade_game"),
 ]

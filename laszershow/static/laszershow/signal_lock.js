@@ -215,6 +215,9 @@
     if (typeof window.laszerTrack === 'function') {
       window.laszerTrack('game_start', 'signal_lock');
     }
+    if (window.laszerLeaderboard && typeof window.laszerLeaderboard.startRun === 'function') {
+      window.laszerLeaderboard.startRun('signal-lock', state.mode);
+    }
     playNextRound();
   }
 

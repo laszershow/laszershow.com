@@ -9,6 +9,14 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 		<title>{% block title %}laszershow.com{% endblock title %}</title>
+		<meta name="description" content="{% block meta_description %}laszershow.com — portfolio, engineering sandbox, laszer//cade browser games, and laszer//focus deep dives.{% endblock meta_description %}">
+		<link rel="canonical" href="{% block canonical_url %}https://laszershow.com{{ request.path }}{% endblock canonical_url %}">
+		<meta property="og:site_name" content="laszershow.com">
+		<meta property="og:type" content="{% block og_type %}website{% endblock og_type %}">
+		<meta property="og:title" content="{% block og_title %}laszershow.com{% endblock og_title %}">
+		<meta property="og:description" content="{% block og_description %}Portfolio, engineering sandbox, laszer//cade browser games, and laszer//focus articles.{% endblock og_description %}">
+		<meta property="og:url" content="https://laszershow.com{{ request.path }}">
+		<meta name="twitter:card" content="summary">
 		<base href="/">
 		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
 		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=11">

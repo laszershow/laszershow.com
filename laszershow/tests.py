@@ -11,6 +11,30 @@ from scripts.compute_next_version import (
 )
 
 
+class SeoEndpointsTests(TestCase):
+    def test_robots_txt_returns_sitemap_and_disallows_admin(self):
+        resp = self.client.get("/robots.txt")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "text/plain")
+        self.assertContains(resp, "Disallow: /admin/")
+        self.assertContains(resp, "Sitemap: https://laszershow.com/sitemap.xml")
+
+    def test_sitemap_xml_lists_public_content(self):
+        resp = self.client.get("/sitemap.xml")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("xml", resp["Content-Type"])
+        self.assertContains(resp, "/laszercade/cipher-shift/")
+        self.assertContains(resp, "/focus/the-currency-of-qa/")
+        self.assertContains(resp, "/projects/laszershow-com/")
+
+    def test_open_graph_and_meta_tags_render(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'name="description"')
+        self.assertContains(resp, 'property="og:title"')
+        self.assertContains(resp, 'rel="canonical"')
+
+
 class ErrorPageTests(TestCase):
     def test_custom_404_template_renders(self):
         resp = self.client.get("/this-page-definitely-does-not-exist/")

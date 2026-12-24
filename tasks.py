@@ -118,6 +118,33 @@ def e2e(c, base_url=""):
 
 
 @task
+def smoke_dry_run(c, base_url="", headed=False):
+    """Run Playwright smoke tests locally and print the telemetry JSON payload without uploading."""
+    junit_path = PROJECT_ROOT / ".tmp-smoke-junit.xml"
+    env = {"E2E_BASE_URL": base_url} if base_url else None
+    headed_flag = "--headed" if headed else ""
+    suite = "prod-smoke" if base_url else "playwright-e2e"
+
+    try:
+        result = c.run(
+            f"pytest tests/e2e/ -v {headed_flag} --junitxml={junit_path}",
+            env=env,
+            pty=True,
+            warn=True,
+        )
+        if junit_path.exists():
+            c.run(
+                f"python scripts/report_test_run.py --suite {suite} --junitxml {junit_path} --dry-run",
+                pty=True,
+            )
+        if result.exited != 0:
+            raise SystemExit(result.exited)
+    finally:
+        if junit_path.exists():
+            junit_path.unlink()
+
+
+@task
 def init_local_env(c):
     """Create a local .env file from .env.example if one does not exist."""
     env_file = PROJECT_ROOT / ".env"
@@ -266,6 +293,7 @@ local_ns.add_task(migrations, "migrations")
 local_ns.add_task(test, "test")
 local_ns.add_task(lint, "lint")
 local_ns.add_task(e2e, "e2e")
+local_ns.add_task(smoke_dry_run, "smoke-dry-run")
 local_ns.add_task(init_local_env, "init")
 local_ns.add_task(superuser, "superuser")
 

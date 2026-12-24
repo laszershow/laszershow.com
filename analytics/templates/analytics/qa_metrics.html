@@ -1,0 +1,164 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block page_title %}qa telemetry | laszershow.com{% endblock page_title %}
+
+{% block header_content %}
+	<a href="{% url 'metrics' %}" class="back-link">&larr; back to metrics</a>
+	<h1 class="header-title">laszer//pulse</h1>
+	<p class="page-subtitle">
+		Live historical CI unit tests, coverage floor tracking, and nightly Playwright E2E smoke runs against production.
+	</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content metrics-page">
+	<section class="content-block pane-indigo stats-section" aria-labelledby="qa-overview-heading">
+		<div class="stats-header">
+			<h2 id="qa-overview-heading" class="content-header">automation health</h2>
+			<a href="/lab/laszer-pulse/" class="neon-link-btn">about this build &rarr;</a>
+		</div>
+
+		<div class="metrics-kpi-grid">
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">pass rate</span>
+				<span class="stat-value">
+					{% if qa.total_runs %}{{ qa.pass_rate_pct }}%{% else %}&mdash;{% endif %}
+				</span>
+			</div>
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">latest coverage</span>
+				<span class="stat-value">
+					{% if qa.latest_coverage_pct is not None %}{{ qa.latest_coverage_pct }}%{% else %}&mdash;{% endif %}
+				</span>
+			</div>
+			<div class="stat-tile metrics-kpi-featured">
+				<span class="stat-label">green streak</span>
+				<span class="stat-value">{{ qa.green_streak }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">recorded runs</span>
+				<span class="stat-value">{{ qa.total_runs }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">avg e2e duration</span>
+				<span class="stat-value">
+					{% if qa.avg_e2e_duration_s is not None %}{{ qa.avg_e2e_duration_s }}s{% else %}&mdash;{% endif %}
+				</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">last nightly smoke</span>
+				<span class="stat-value">
+					{% if qa.latest_nightly %}
+						{% if qa.latest_nightly.status == "passed" %}&#10003; pass{% else %}&#10005; fail{% endif %}
+					{% else %}
+						pending
+					{% endif %}
+				</span>
+			</div>
+		</div>
+	</section>
+
+	<section class="content-block pane-indigo" aria-labelledby="qa-strip-heading">
+		<h2 id="qa-strip-heading" class="content-header">last 30 runs</h2>
+		{% if qa.strip_runs %}
+		<div class="qa-run-strip" role="list" aria-label="Recent test run pass/fail history">
+			{% for run in qa.strip_runs %}
+			<div
+				role="listitem"
+				class="qa-run-pill qa-status-{{ run.status }}"
+				title="{{ run.get_suite_display }} — {{ run.status }} ({{ run.passed }}/{{ run.total }}) on {{ run.ran_at|date:'M j, H:i' }} UTC"
+			>
+				<span class="qa-pill-icon" aria-hidden="true">{% if run.status == "passed" %}&#10003;{% else %}&#10005;{% endif %}</span>
+				<span class="sr-only">{{ run.get_suite_display }} {{ run.status }}</span>
+			</div>
+			{% endfor %}
+		</div>
+		<p class="stats-note">Oldest on the left, newest on the right. Every pill pairs color with &#10003; (passed) or &#10005; (failed).</p>
+		{% else %}
+		<p class="stats-note">No automated test runs have been reported yet. Once CI or the nightly production smoke workflow reports its first run, results will appear here automatically.</p>
+		{% endif %}
+	</section>
+
+	{% if coverage_chart %}
+	<section class="content-block pane-yellow" aria-labelledby="qa-cov-heading">
+		<h2 id="qa-cov-heading" class="content-header">coverage trend (80% floor)</h2>
+		<div class="metrics-bar-chart qa-cov-chart" role="img" aria-label="Unit test coverage percentage across recent runs">
+			{% for item in coverage_chart %}
+			<div class="metrics-bar-col" title="{{ item.label }} ({{ item.sha }}): {{ item.value }}%">
+				<span class="metrics-bar-count">{{ item.value }}%</span>
+				<div class="metrics-bar-track">
+					<div class="metrics-bar-fill" data-pct="{{ item.pct }}"></div>
+				</div>
+				<span class="metrics-bar-label">{{ item.label }}</span>
+			</div>
+			{% endfor %}
+		</div>
+	</section>
+	{% endif %}
+
+	<section class="content-block pane-red" aria-labelledby="qa-recent-heading">
+		<h2 id="qa-recent-heading" class="content-header">recent runs</h2>
+		{% if qa.recent_runs %}
+		<div class="qa-table-wrap">
+			<table class="qa-runs-table">
+				<thead>
+					<tr>
+						<th scope="col">status</th>
+						<th scope="col">suite</th>
+						<th scope="col">results</th>
+						<th scope="col">coverage</th>
+						<th scope="col">duration</th>
+						<th scope="col">commit</th>
+						<th scope="col">when (utc)</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for run in qa.recent_runs %}
+					<tr>
+						<td>
+							<span class="qa-badge qa-badge-{{ run.status }}">
+								{% if run.status == "passed" %}&#10003; passed{% else %}&#10005; failed{% endif %}
+							</span>
+						</td>
+						<td><code>{{ run.suite }}</code></td>
+						<td>{{ run.passed }}/{{ run.total }}{% if run.skipped %} ({{ run.skipped }} skip){% endif %}</td>
+						<td>{% if run.coverage_pct is not None %}{{ run.coverage_pct|floatformat:1 }}%{% else %}&mdash;{% endif %}</td>
+						<td>{{ run.duration_seconds|floatformat:1 }}s</td>
+						<td>
+							{% if run.workflow_url %}
+								<a href="{{ run.workflow_url }}" target="_blank" rel="noopener noreferrer"><code>{{ run.short_sha }}</code> &#8599;</a>
+							{% else %}
+								<code>{{ run.short_sha }}</code>
+							{% endif %}
+						</td>
+						<td><time datetime="{{ run.ran_at|date:'c' }}">{{ run.ran_at|date:"M j, H:i" }}</time></td>
+					</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+		{% else %}
+		<p class="stats-note">Waiting for the first CI or nightly smoke run.</p>
+		{% endif %}
+	</section>
+
+	{% if qa.top_failures %}
+	<section class="content-block pane-indigo" aria-labelledby="qa-failures-heading">
+		<h2 id="qa-failures-heading" class="content-header">recent failure hotspots (90d)</h2>
+		<ul class="stats-path-list">
+			{% for item in qa.top_failures %}
+			<li>
+				<code>{{ item.test_name }}</code>
+				<span>{{ item.occurrences }}&times; &middot; {{ item.category }}</span>
+			</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+</div>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/metrics.js' %}?v=1" defer></script>
+{% endblock extra_scripts %}

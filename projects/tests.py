@@ -95,6 +95,13 @@ class ProjectDetailAndModelTests(TestCase):
         self.assertContains(response, "no-slop-truth")
         self.assertContains(response, "v0.1.0")
 
+    def test_seeded_laszer_pulse_project_renders(self):
+        project = Project.objects.get(slug="laszer-pulse")
+        response = self.client.get(project.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "laszer//pulse")
+        self.assertContains(response, "/metrics/qa/")
+
     def test_project_screenshots_links_and_updates(self):
         tech = Technology.objects.create(name="Pytest", slug="pytest-test")
         project = Project.objects.create(

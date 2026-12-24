@@ -25,6 +25,7 @@ PLAYABLE_CABINETS = [
 STATIC_ROUTES = [
     "/focus/",
     "/metrics/",
+    "/metrics/qa/",
     "/about/",
     "/privacy/",
     "/terms/",

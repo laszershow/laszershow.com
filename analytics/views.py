@@ -1,16 +1,19 @@
-"""API endpoints for recording generic zero-PII events and polling aggregate summaries."""
+"""API endpoints for zero-PII events, summaries, and historical QA test telemetry."""
+import hmac
 import json
 import re
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import cache_control
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from analytics.middleware import is_bot_request
-from analytics.models import DailyMetric
+from analytics.models import DailyMetric, TestCaseFailure, TestRun
 
 ALLOWED_CLIENT_EVENTS = {
     DailyMetric.EventType.GAME_START,
@@ -109,5 +112,153 @@ def metrics_page(request):
             "daily_chart": daily_chart,
             "games_chart": games_chart,
             "meta_description": "Live zero-PII site metrics for laszershow.com — active visitors, visits, and arcade runs.",
+        },
+    )
+
+
+def _extract_bearer_token(request) -> str:
+    auth_header = request.META.get("HTTP_AUTHORIZATION", "").strip()
+    if auth_header.lower().startswith("bearer "):
+        return auth_header[7:].strip()
+    return ""
+
+
+def _parse_non_negative_int(value, default: int = 0) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(0, parsed)
+
+
+def _parse_optional_float(value):
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@csrf_exempt
+@require_POST
+def record_test_run(request):
+    """Ingest a CI or nightly Playwright smoke test run authenticated via Bearer token."""
+    expected_token = getattr(settings, "TEST_TELEMETRY_TOKEN", "")
+    if not expected_token:
+        return JsonResponse({"error": "telemetry ingestion not configured"}, status=503)
+
+    provided_token = _extract_bearer_token(request)
+    if not provided_token:
+        return JsonResponse({"error": "missing bearer token"}, status=401)
+
+    if not hmac.compare_digest(provided_token, expected_token):
+        return JsonResponse({"error": "invalid bearer token"}, status=403)
+
+    if len(request.body or b"") > 65_536:
+        return JsonResponse({"error": "payload too large"}, status=400)
+
+    try:
+        payload = json.loads((request.body or b"{}").decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"error": "invalid json"}, status=400)
+
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "invalid payload"}, status=400)
+
+    suite = str(payload.get("suite", "")).strip().lower()
+    status = str(payload.get("status", "")).strip().lower()
+    valid_suites = {choice for choice, _ in TestRun.Suite.choices}
+    valid_statuses = {choice for choice, _ in TestRun.Status.choices}
+
+    if suite not in valid_suites:
+        return JsonResponse({"error": "invalid suite"}, status=400)
+    if status not in valid_statuses:
+        return JsonResponse({"error": "invalid status"}, status=400)
+
+    passed = _parse_non_negative_int(payload.get("passed"))
+    failed = _parse_non_negative_int(payload.get("failed"))
+    skipped = _parse_non_negative_int(payload.get("skipped"))
+    total = _parse_non_negative_int(payload.get("total"), default=passed + failed + skipped)
+    duration_seconds = max(0.0, _parse_optional_float(payload.get("duration_seconds")) or 0.0)
+    coverage_pct = _parse_optional_float(payload.get("coverage_pct"))
+    if coverage_pct is not None:
+        coverage_pct = max(0.0, min(100.0, round(coverage_pct, 2)))
+
+    pr_raw = payload.get("pr_number")
+    pr_number = _parse_non_negative_int(pr_raw) if pr_raw not in (None, "") else None
+    if pr_number == 0:
+        pr_number = None
+
+    workflow_url = str(payload.get("workflow_url", "")).strip()[:200]
+    if workflow_url and not workflow_url.startswith(("https://", "http://")):
+        workflow_url = ""
+
+    ran_at_raw = payload.get("ran_at")
+    ran_at = parse_datetime(str(ran_at_raw)) if ran_at_raw else None
+
+    create_kwargs = {
+        "suite": suite,
+        "status": status,
+        "commit_sha": str(payload.get("commit_sha", "")).strip()[:40],
+        "branch": str(payload.get("branch", "")).strip()[:120],
+        "pr_number": pr_number,
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "total": total,
+        "duration_seconds": round(duration_seconds, 2),
+        "coverage_pct": coverage_pct,
+        "workflow_url": workflow_url,
+    }
+    if ran_at is not None:
+        create_kwargs["ran_at"] = ran_at
+
+    run = TestRun.objects.create(**create_kwargs)
+
+    raw_failures = payload.get("failures") or []
+    if isinstance(raw_failures, list) and raw_failures:
+        failure_rows = []
+        for item in raw_failures[:50]:
+            if not isinstance(item, dict):
+                continue
+            test_name = str(item.get("test_name", "")).strip()[:240]
+            if not test_name:
+                continue
+            failure_rows.append(
+                TestCaseFailure(
+                    run=run,
+                    test_name=test_name,
+                    duration_seconds=round(max(0.0, _parse_optional_float(item.get("duration_seconds")) or 0.0), 3),
+                    category=str(item.get("category", "")).strip()[:80],
+                )
+            )
+        if failure_rows:
+            TestCaseFailure.objects.bulk_create(failure_rows)
+
+    TestCaseFailure.prune_old(days=90)
+    return JsonResponse({"id": run.pk, "recorded": True}, status=201)
+
+
+@require_GET
+def qa_metrics_page(request):
+    """Render the public historical QA test automation dashboard."""
+    summary_data = TestRun.get_public_dashboard_summary(limit=30)
+    coverage_chart = [
+        {
+            "pct": round(max(0.0, min(100.0, row.coverage_pct or 0.0))),
+            "value": round(row.coverage_pct or 0.0, 1),
+            "label": row.ran_at.strftime("%b %d"),
+            "sha": row.short_sha,
+        }
+        for row in summary_data["coverage_runs"]
+    ]
+    return render(
+        request,
+        "analytics/qa_metrics.html",
+        {
+            "qa": summary_data,
+            "coverage_chart": coverage_chart,
+            "meta_description": "Live historical CI unit, coverage, and nightly Playwright E2E smoke test telemetry for laszershow.com.",
         },
     )

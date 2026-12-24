@@ -29,6 +29,7 @@
 			{% if stats.tracking_since %}
 				Tracking since <time datetime="{{ stats.tracking_since }}">{{ stats.tracking_since }}</time>.
 			{% endif %}
+			<a href="{% url 'qa_metrics' %}">view qa test telemetry &rarr;</a>
 		</p>
 
 		<div class="metrics-kpi-grid" aria-live="polite">

@@ -619,9 +619,10 @@ button.navbar-toggler:focus-visible {
 
 .neon-btn:hover:not(:disabled),
 .neon-btn:focus-visible:not(:disabled) {
-    background: var(--color-cyan);
-    color: var(--color-black);
-    box-shadow: 0 0 14px var(--color-cyan);
+    background: rgba(0, 229, 255, 0.22);
+    color: var(--color-white);
+    text-shadow: none;
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
     outline: none;
 }
 
@@ -646,7 +647,8 @@ a.neon-btn {
 
 a.neon-btn:hover,
 a.neon-btn:focus-visible {
-    color: var(--color-black) !important;
+    color: var(--color-white) !important;
+    text-shadow: none;
     text-decoration: none;
 }
 
@@ -839,7 +841,7 @@ a.neon-btn:focus-visible {
 .neon-link-btn:focus-visible {
     border-color: var(--color-cyan);
     color: var(--color-cyan) !important;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.18);
     text-decoration: none;
 }
 

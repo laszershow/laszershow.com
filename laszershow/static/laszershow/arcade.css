@@ -128,7 +128,7 @@
 .arcade-cabinet-media:hover,
 .arcade-cabinet-media:focus-visible {
     border-color: var(--color-yellow);
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.22);
     transform: scale(1.015);
 }
 
@@ -740,14 +740,15 @@
     text-align: center;
     border-width: 2.5px;
     border-color: var(--color-cyan);
-    background: linear-gradient(90deg, rgba(255, 0, 204, 0.28), rgba(0, 229, 255, 0.28));
-    box-shadow: 0 0 18px rgba(0, 229, 255, 0.35), inset 0 0 14px rgba(255, 0, 204, 0.2);
+    background: linear-gradient(90deg, rgba(255, 0, 204, 0.22), rgba(0, 229, 255, 0.22));
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.22), inset 0 0 10px rgba(255, 0, 204, 0.14);
 }
 
 .cs-share-cta:hover,
 .cs-share-cta:focus-visible {
-    background: linear-gradient(90deg, rgba(255, 0, 204, 0.45), rgba(0, 229, 255, 0.45));
-    box-shadow: 0 0 24px rgba(0, 229, 255, 0.55);
+    background: linear-gradient(90deg, rgba(255, 0, 204, 0.32), rgba(0, 229, 255, 0.32));
+    color: var(--color-white);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.32);
 }
 
 .cs-reveal-title {

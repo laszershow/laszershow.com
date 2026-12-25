@@ -1,0 +1,38 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | log in{% endblock title %}
+
+{% block header_content %}
+<h1 class="header-title">log in</h1>
+<p class="page-subtitle">Sign in to save your username on laszer//cade leaderboards and join laszer//focus discussions.</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-indigo auth-card">
+		<h2 class="content-header">welcome back</h2>
+		{% if form.errors %}
+			<div class="auth-alert auth-alert-error" role="alert">
+				Invalid username or password. Please try again.
+			</div>
+		{% endif %}
+		<form method="post" class="auth-form">
+			{% csrf_token %}
+			{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+			<div class="form-field">
+				<label for="id_username">username</label>
+				{{ form.username }}
+			</div>
+			<div class="form-field">
+				<label for="id_password">password</label>
+				{{ form.password }}
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn">log in</button>
+				<a href="{% url 'password_reset' %}" class="neon-link-btn">forgot password?</a>
+			</div>
+		</form>
+		<p class="auth-switch">Need an account? <a href="{% url 'account_signup' %}">sign up &rarr;</a></p>
+	</section>
+</div>
+{% endblock page_content %}

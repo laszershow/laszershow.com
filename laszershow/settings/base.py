@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     # Project apps
     "laszershow",
     "home",
+    "accounts",
     "analytics",
     "arcade",
     "projects",
@@ -129,6 +130,10 @@ EMAIL_BACKEND = (
     if EMAIL_HOST
     else "django.core.mail.backends.console.EmailBackend"
 )
+
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
 
 # Container-friendly 12-factor logging to stdout/stderr
 LOGGING = {

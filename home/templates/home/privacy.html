@@ -53,7 +53,20 @@
 	</section>
 
 	<section class="content-block pane-red legal-block">
-		<h2 class="content-header">4. hosting, cdn &amp; external links</h2>
+		<h2 class="content-header">4. optional user accounts &amp; comments</h2>
+		<p>
+			Creating an account on laszershow.com is completely optional — guest arcade play and browsing never require signing up.
+			If you choose to create an account:
+		</p>
+		<ul>
+			<li>We store your chosen username, a one-way hashed password (never plaintext), an optional email address (used solely for password resets), an optional short bio, and any arcade scores or comments you submit while signed in.</li>
+			<li>Signing in sets a strictly necessary first-party Django session cookie (and CSRF token cookie) so you stay logged in.</li>
+			<li>You can update your profile or permanently delete your account at any time from <a href="{% url 'account_settings' %}">account settings</a>.</li>
+		</ul>
+	</section>
+
+	<section class="content-block pane-indigo legal-block">
+		<h2 class="content-header">5. hosting, cdn &amp; external links</h2>
 		<p>
 			This site is hosted on AWS Lightsail behind Caddy (HTTPS) with static assets delivered via AWS S3
 			and CloudFront. Standard, short-lived server and network access logs may be processed by our hosting

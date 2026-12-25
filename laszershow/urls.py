@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic.base import RedirectView
+from accounts.views import profile_view
 from analytics.views import metrics_page, qa_metrics_page, record_test_run
 from laszershow.admin import configure_admin_site
 from laszershow.sitemaps import SITEMAPS
@@ -15,6 +16,8 @@ configure_admin_site()
 urlpatterns = [
     path(settings.ADMIN_URL_PATH, admin.site.urls),
     path("", include("home.urls")),
+    path("accounts/", include("accounts.urls")),
+    path("u/<str:username>/", profile_view, name="user_profile"),
     path("analytics/", include("analytics.urls")),
     path("laszercade/", include("arcade.urls")),
     path("lab/", include("projects.urls")),

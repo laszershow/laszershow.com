@@ -150,7 +150,7 @@ class AccountsFlowTests(TestCase):
         self.assertTrue(mail.outbox[0].alternatives)
         html_body, mime_type = mail.outbox[0].alternatives[0]
         self.assertEqual(mime_type, "text/html")
-        self.assertIn("laszershow-mark-neon.png", html_body)
+        self.assertIn("laszershow-signature-banner.png", html_body)
         self.assertIn("support@laszershow.com", html_body)
 
         # Self-service account deletion requires DELETE + correct password

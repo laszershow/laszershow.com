@@ -38,12 +38,11 @@ class SeoEndpointsTests(TestCase):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'class="site-banner-link"')
-        self.assertContains(resp, "main_banner.svg?v=3")
+        self.assertContains(resp, "main_banner.svg?v=4")
+        self.assertContains(resp, "laszershow-mark-neon.svg")
         self.assertContains(resp, 'fetchpriority="high"')
 
     def test_banner_and_title_gradient_stops_match(self):
-        import re
-
         base_dir = Path(__file__).resolve().parent / "static" / "laszershow"
         css = (base_dir / "site.css").read_text(encoding="utf-8")
         self.assertIn(
@@ -57,14 +56,12 @@ class SeoEndpointsTests(TestCase):
             ("1", "#00e5ff"),
         ]
         root = ET.parse(base_dir / "assets" / "main_banner.svg").getroot()
-        grad = root.find(".//{http://www.w3.org/2000/svg}linearGradient[@id='linearGradient75']")
-        self.assertIsNotNone(grad, "Missing #linearGradient75 in main_banner.svg")
-        stops = []
-        for s in grad.findall("{http://www.w3.org/2000/svg}stop"):
-            style = s.attrib.get("style", "")
-            m = re.search(r"stop-color:\s*(#[0-9a-fA-F]{6})", style)
-            self.assertIsNotNone(m, f"Missing stop-color in {style!r}")
-            stops.append((s.attrib["offset"], m.group(1).lower()))
+        grad = root.find(".//{http://www.w3.org/2000/svg}linearGradient[@id='prism']")
+        self.assertIsNotNone(grad, "Missing #prism in main_banner.svg")
+        stops = [
+            (s.attrib["offset"], s.attrib["stop-color"].lower())
+            for s in grad.findall("{http://www.w3.org/2000/svg}stop")
+        ]
         self.assertEqual(stops, expected_stops, "Gradient mismatch in main_banner.svg")
 
     def test_sr_only_utility_class_defined_in_site_css(self):

@@ -1987,8 +1987,234 @@ a.nav-link.nav-link-account:hover {
     display: none !important;
 }
 
+/* Brand Assets / Media Kit Page */
+.brand-breadcrumb {
+    margin: 0.25rem 0 0;
+    font-size: 0.95rem;
+}
+
+.brand-breadcrumb a {
+    color: var(--color-cyan);
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.brand-breadcrumb a:hover {
+    color: var(--color-lime);
+    text-decoration: underline;
+}
+
+.brand-about-cta {
+    margin-top: 0.5rem;
+}
+
+.brand-bundle-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.brand-bundle-meta {
+    font-size: 0.92rem;
+    color: var(--color-light-gray);
+}
+
+.brand-asset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-top: 0.75rem;
+}
+
+.brand-asset-card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.65rem;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    background: rgba(8, 4, 18, 0.72);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.brand-asset-card:hover {
+    border-color: rgba(0, 229, 255, 0.6);
+    transform: translateY(-2px);
+}
+
+.brand-asset-card-wide {
+    grid-column: span 2;
+}
+
+.brand-asset-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.75rem 1.5rem;
+    min-height: 210px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.brand-asset-preview-dark {
+    background:
+        radial-gradient(circle at 50% 45%, rgba(44, 12, 78, 0.75), rgba(8, 4, 18, 0.95));
+}
+
+.brand-asset-preview-light {
+    background: #f4f2f8;
+}
+
+.brand-asset-preview img {
+    max-width: 100%;
+    max-height: 190px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.brand-asset-card-wide .brand-asset-preview img {
+    max-height: 220px;
+}
+
+.brand-asset-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1.15rem 1.25rem 1.3rem;
+    flex: 1;
+}
+
+.brand-asset-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.brand-asset-title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--color-white);
+}
+
+.brand-asset-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.brand-badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid rgba(0, 229, 255, 0.55);
+    color: var(--color-cyan);
+    background: rgba(0, 229, 255, 0.1);
+}
+
+.brand-badge-muted {
+    border-color: rgba(255, 255, 255, 0.28);
+    color: var(--color-light-gray);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.brand-asset-desc {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+    flex: 1;
+}
+
+.brand-asset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 0.35rem;
+}
+
+.btn-neon-sm {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.88rem;
+}
+
+.brand-open-link {
+    font-size: 0.88rem;
+    color: var(--color-light-gray);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.brand-open-link:hover {
+    color: var(--color-cyan);
+}
+
+.brand-palette-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.75rem;
+}
+
+.brand-swatch-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.55rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(8, 4, 18, 0.72);
+}
+
+.brand-swatch-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 0.4rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+}
+
+.swatch-pink { background-color: #ff00cc; }
+.swatch-red { background-color: #ff2a55; }
+.swatch-orange { background-color: #ff8c00; }
+.swatch-yellow { background-color: #ffee00; }
+.swatch-cyan { background-color: #00e5ff; }
+.swatch-lime { background-color: #39ff14; }
+.swatch-obsidian { background-color: #080412; }
+
+.brand-swatch-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.brand-swatch-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-white);
+}
+
+.brand-swatch-hex {
+    font-size: 0.8rem;
+    color: var(--color-cyan);
+}
+
 /* Mobile Optimizations */
 @media (max-width: 768px) {
+    .brand-asset-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .brand-asset-card-wide {
+        grid-column: span 1;
+    }
     .img-header {
         padding: 6px;
     }

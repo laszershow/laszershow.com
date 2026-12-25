@@ -112,6 +112,112 @@ def about(request):
     return render(request, "home/about.html")
 
 
+BRAND_ASSETS = [
+    {
+        "slug": "mark-neon",
+        "title": "primary neon mascot mark",
+        "filename": "laszershow-mark-neon.svg",
+        "static_path": "laszershow/assets/brand/laszershow-mark-neon.svg",
+        "format": "svg",
+        "dimensions": "512 × 512",
+        "surface": "dark",
+        "description": "Full-color primary emblem pairing the laszershow.com mascot with the neon prism ring. Best for dark backgrounds, avatars, and embeds.",
+    },
+    {
+        "slug": "monogram-slashes",
+        "title": "double-slash monogram",
+        "filename": "laszershow-monogram-slashes.svg",
+        "static_path": "laszershow/assets/brand/laszershow-monogram-slashes.svg",
+        "format": "svg",
+        "dimensions": "512 × 512",
+        "surface": "dark",
+        "description": "Compact geometric // badge echoing laszer//cade, laszer//focus, and laszer//lab. Ideal for app icons, small badges, and social thumbnails.",
+    },
+    {
+        "slug": "mark-mono-light",
+        "title": "monochrome mark (light)",
+        "filename": "laszershow-mark-mono-light.svg",
+        "static_path": "laszershow/assets/brand/laszershow-mark-mono-light.svg",
+        "format": "svg",
+        "dimensions": "512 × 512",
+        "surface": "dark",
+        "description": "Single-color white mascot emblem for dark surfaces, slide decks, video overlays, and dark-mode documentation.",
+    },
+    {
+        "slug": "mark-mono-dark",
+        "title": "monochrome mark (dark)",
+        "filename": "laszershow-mark-mono-dark.svg",
+        "static_path": "laszershow/assets/brand/laszershow-mark-mono-dark.svg",
+        "format": "svg",
+        "dimensions": "512 × 512",
+        "surface": "light",
+        "description": "Single-color dark obsidian mascot emblem for light backgrounds, printouts, stickers, and light-mode docs.",
+    },
+    {
+        "slug": "wordmark-dark",
+        "title": "horizontal wordmark (dark)",
+        "filename": "laszershow-wordmark-dark.svg",
+        "static_path": "laszershow/assets/brand/laszershow-wordmark-dark.svg",
+        "format": "svg",
+        "dimensions": "960 × 240",
+        "surface": "dark",
+        "wide": True,
+        "description": "Primary horizontal lockup with the neon mascot mark and laszer//show wordmark for dark headers, READMEs, and partner listings.",
+    },
+    {
+        "slug": "wordmark-light",
+        "title": "horizontal wordmark (light)",
+        "filename": "laszershow-wordmark-light.svg",
+        "static_path": "laszershow/assets/brand/laszershow-wordmark-light.svg",
+        "format": "svg",
+        "dimensions": "960 × 240",
+        "surface": "light",
+        "wide": True,
+        "description": "High-contrast horizontal lockup tailored for light backgrounds, press mentions, and light-mode READMEs.",
+    },
+    {
+        "slug": "social-card",
+        "title": "social share card",
+        "filename": "laszershow-social-card.svg",
+        "static_path": "laszershow/assets/brand/laszershow-social-card.svg",
+        "format": "svg",
+        "dimensions": "1200 × 630",
+        "surface": "dark",
+        "wide": True,
+        "description": "Standard 1200 × 630 Open Graph and link-preview card highlighting laszershow.com and its sub-brands.",
+    },
+]
+
+BRAND_PALETTE = [
+    {"name": "laser pink", "hex": "#ff00cc", "css_class": "swatch-pink"},
+    {"name": "arcade red", "hex": "#ff2a55", "css_class": "swatch-red"},
+    {"name": "ember orange", "hex": "#ff8c00", "css_class": "swatch-orange"},
+    {"name": "beam yellow", "hex": "#ffee00", "css_class": "swatch-yellow"},
+    {"name": "electric cyan", "hex": "#00e5ff", "css_class": "swatch-cyan"},
+    {"name": "neon lime", "hex": "#39ff14", "css_class": "swatch-lime"},
+    {"name": "deep obsidian", "hex": "#080412", "css_class": "swatch-obsidian"},
+]
+
+BRAND_BUNDLE = {
+    "filename": "laszershow-brand-assets.zip",
+    "static_path": "laszershow/assets/brand/laszershow-brand-assets.zip",
+}
+
+
+def brand_assets(request):
+    """Render the shareable brand assets and media kit subpage under readme."""
+    logger.info("Brand assets page accessed")
+    return render(
+        request,
+        "home/assets.html",
+        {
+            "brand_assets": BRAND_ASSETS,
+            "brand_palette": BRAND_PALETTE,
+            "brand_bundle": BRAND_BUNDLE,
+        },
+    )
+
+
 def privacy(request):
     """Render the site privacy policy page."""
     logger.info("Privacy policy page accessed")

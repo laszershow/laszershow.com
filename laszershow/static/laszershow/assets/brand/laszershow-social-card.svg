@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="laszershow.com social share preview card">
+  <defs>
+    <linearGradient id="prism" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff00cc"/>
+      <stop offset="28%" stop-color="#ff2a55"/>
+      <stop offset="56%" stop-color="#ff8c00"/>
+      <stop offset="78%" stop-color="#ffee00"/>
+      <stop offset="100%" stop-color="#00e5ff"/>
+    </linearGradient>
+    <linearGradient id="prismH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff00cc"/>
+      <stop offset="30%" stop-color="#ff2a55"/>
+      <stop offset="60%" stop-color="#ff8c00"/>
+      <stop offset="80%" stop-color="#ffee00"/>
+      <stop offset="100%" stop-color="#00e5ff"/>
+    </linearGradient>
+    <radialGradient id="cardBg" cx="24%" cy="50%" r="75%">
+      <stop offset="0%" stop-color="#240842"/>
+      <stop offset="60%" stop-color="#0d051a"/>
+      <stop offset="100%" stop-color="#06020d"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#cardBg)"/>
+
+  <!-- Vertical laser beam background accents -->
+  <g opacity="0.22">
+    <rect x="82" y="0" width="3" height="630" fill="#ff00cc"/>
+    <rect x="148" y="0" width="2" height="630" fill="#00e5ff"/>
+    <rect x="1032" y="0" width="2" height="630" fill="#ffee00"/>
+    <rect x="1098" y="0" width="4" height="630" fill="#ff2a55"/>
+    <rect x="1146" y="0" width="2" height="630" fill="#39ff14"/>
+  </g>
+
+  <!-- Outer neon prism frame -->
+  <rect x="34" y="34" width="1132" height="562" rx="28" fill="none" stroke="url(#prism)" stroke-width="6"/>
+
+  <!-- Mascot badge -->
+  <g transform="translate(106 165) scale(0.5859375)">
+    <circle cx="256" cy="256" r="236" fill="#090414" stroke="url(#prism)" stroke-width="18"/>
+    <g stroke="url(#prism)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 272 198 L 266 76"/>
+      <path d="M 238 202 L 182 128 L 130 158"/>
+    </g>
+    <circle cx="266" cy="70" r="14" fill="#00e5ff"/>
+    <circle cx="126" cy="160" r="11" fill="#ff00cc"/>
+    <path d="M 262 356 L 262 412" stroke="url(#prism)" stroke-width="18" stroke-linecap="round"/>
+    <rect x="176" y="408" width="172" height="32" rx="16" fill="url(#prismH)"/>
+    <g transform="rotate(-11 256 276)">
+      <rect x="106" y="196" width="300" height="162" rx="34" fill="#0d061c" stroke="url(#prism)" stroke-width="16"/>
+      <ellipse cx="182" cy="278" rx="22" ry="24" fill="#ffee00"/>
+      <ellipse cx="322" cy="274" rx="46" ry="42" fill="#00e5ff"/>
+      <circle cx="332" cy="264" r="12" fill="#ffffff" opacity="0.85"/>
+    </g>
+  </g>
+
+  <!-- Title and sub-brands -->
+  <text x="462" y="286" fill="url(#prismH)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="84" font-weight="900" letter-spacing="-2">laszershow.com</text>
+  <rect x="464" y="314" width="618" height="8" rx="4" fill="url(#prismH)"/>
+  <text x="464" y="376" fill="#e9e4f5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="30" font-weight="600">Portfolio, engineering sandbox, and browser arcade.</text>
+  <text x="464" y="438" fill="#00e5ff" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="26" font-weight="700">laszer//cade  ·  laszer//focus  ·  laszer//lab</text>
+</svg>

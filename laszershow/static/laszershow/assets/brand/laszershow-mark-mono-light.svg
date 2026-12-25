@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="laszershow.com monochrome white mascot mark">
+  <circle cx="256" cy="256" r="236" fill="none" stroke="#ffffff" stroke-width="18"/>
+
+  <g stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 272 198 L 266 76"/>
+    <path d="M 238 202 L 182 128 L 130 158"/>
+  </g>
+  <circle cx="266" cy="70" r="14" fill="#ffffff"/>
+  <circle cx="126" cy="160" r="11" fill="#ffffff"/>
+
+  <path d="M 262 356 L 262 412" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
+  <rect x="176" y="408" width="172" height="32" rx="16" fill="#ffffff"/>
+
+  <g transform="rotate(-11 256 276)">
+    <rect x="106" y="196" width="300" height="162" rx="34" fill="#ffffff"/>
+    <ellipse cx="182" cy="278" rx="22" ry="24" fill="#080412"/>
+    <ellipse cx="322" cy="274" rx="46" ry="42" fill="#080412"/>
+  </g>
+</svg>

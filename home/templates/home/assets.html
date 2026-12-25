@@ -1,0 +1,79 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | Brand Assets{% endblock title %}
+{% block meta_description %}Download shareable laszershow.com logos, icons, social cards, and brand palette specs.{% endblock meta_description %}
+{% block og_title %}laszershow.com | Brand Assets{% endblock og_title %}
+{% block og_description %}Official shareable logos, icons, and brand color palette for laszershow.com.{% endblock og_description %}
+
+{% block header_content %}
+<h1 class="header-title">brand assets</h1>
+<p class="brand-breadcrumb">
+	<a href="{% url 'about' %}">&larr; back to readme</a>
+</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<div class="content-block pane-indigo brand-intro-block">
+		<h2 class="content-header">shareable logos &amp; icons:</h2>
+		<p>These are the official shareable marks, wordmarks, and social cards for laszershow.com. Download any SVG individually below, or grab the complete kit as a single zip archive.</p>
+		<div class="brand-bundle-actions">
+			<a class="btn-neon" href="{% static brand_bundle.static_path %}" download="{{ brand_bundle.filename }}">download full kit (.zip)</a>
+			<span class="brand-bundle-meta">{{ brand_assets|length }} vector SVGs + palette README.txt</span>
+		</div>
+	</div>
+
+	<div class="content-block pane-indigo">
+		<h2 class="content-header">logo &amp; icon downloads:</h2>
+		<div class="brand-asset-grid">
+			{% for asset in brand_assets %}
+				<article class="brand-asset-card{% if asset.wide %} brand-asset-card-wide{% endif %}">
+					<div class="brand-asset-preview brand-asset-preview-{{ asset.surface }}">
+						<img src="{% static asset.static_path %}" alt="{{ asset.title }}" loading="lazy">
+					</div>
+					<div class="brand-asset-body">
+						<div class="brand-asset-header">
+							<h3 class="brand-asset-title">{{ asset.title }}</h3>
+							<div class="brand-asset-badges">
+								<span class="brand-badge">{{ asset.format }}</span>
+								<span class="brand-badge brand-badge-muted">{{ asset.dimensions }}</span>
+							</div>
+						</div>
+						<p class="brand-asset-desc">{{ asset.description }}</p>
+						<div class="brand-asset-actions">
+							<a class="btn-neon btn-neon-sm" href="{% static asset.static_path %}" download="{{ asset.filename }}">download {{ asset.format }}</a>
+							<a class="brand-open-link" href="{% static asset.static_path %}" target="_blank" rel="noopener noreferrer">open raw</a>
+						</div>
+					</div>
+				</article>
+			{% endfor %}
+		</div>
+	</div>
+
+	<div class="content-block pane-yellow">
+		<h2 class="content-header">brand palette:</h2>
+		<p>Core neon prism and dark surface colors used across laszershow.com, laszer//cade, laszer//focus, and laszer//lab.</p>
+		<div class="brand-palette-grid">
+			{% for color in brand_palette %}
+				<div class="brand-swatch-card">
+					<span class="brand-swatch-chip {{ color.css_class }}" aria-hidden="true"></span>
+					<div class="brand-swatch-info">
+						<span class="brand-swatch-name">{{ color.name }}</span>
+						<code class="brand-swatch-hex">{{ color.hex }}</code>
+					</div>
+				</div>
+			{% endfor %}
+		</div>
+	</div>
+
+	<div class="content-block pane-red">
+		<h2 class="content-header">usage notes:</h2>
+		<ul>
+			<li>All brand assets on this page are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
+			<li>Keep comfortable clear space around each mark and preserve the original aspect ratio (no stretching or skewing).</li>
+			<li>Use the light monochrome or neon variants on dark backgrounds, and the dark monochrome or light-background wordmark on light surfaces.</li>
+		</ul>
+	</div>
+</div>
+{% endblock page_content %}

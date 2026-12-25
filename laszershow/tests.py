@@ -33,6 +33,10 @@ class SeoEndpointsTests(TestCase):
         self.assertContains(resp, 'name="description"')
         self.assertContains(resp, 'property="og:title"')
         self.assertContains(resp, 'rel="canonical"')
+        self.assertContains(resp, 'property="og:image"')
+        self.assertContains(resp, "laszershow-social-card.png")
+        self.assertContains(resp, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(resp, 'name="twitter:image"')
 
     def test_responsive_banner_picture_and_lightweight_svg(self):
         resp = self.client.get("/")

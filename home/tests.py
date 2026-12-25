@@ -247,6 +247,7 @@ class SiteUpdateFeedTests(TestCase):
         # Major renders as card, minor renders as compact row (without extra level pills)
         self.assertIn("feed-card-major", html)
         self.assertIn("feed-row-minor", html)
+        self.assertIn('data-category="site"', html)
         self.assertNotIn("feed-level-tag", html)
         self.assertNotIn("feed-filter-bar", html)
 

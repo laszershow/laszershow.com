@@ -67,6 +67,12 @@ class SeoEndpointsTests(TestCase):
             stops.append((s.attrib["offset"], m.group(1).lower()))
         self.assertEqual(stops, expected_stops, "Gradient mismatch in main_banner.svg")
 
+    def test_sr_only_utility_class_defined_in_site_css(self):
+        css_path = Path(__file__).resolve().parent / "static" / "laszershow" / "site.css"
+        css = css_path.read_text(encoding="utf-8")
+        self.assertIn(".sr-only {", css)
+        self.assertIn("clip: rect(0, 0, 0, 0);", css)
+
 
 
 class ErrorPageTests(TestCase):

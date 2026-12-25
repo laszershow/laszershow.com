@@ -1,0 +1,65 @@
+# Email & DNS Architecture (`laszershow.com`)
+
+Reference runbook for how DNS, inbound `contact@laszershow.com` mail, outbound replies from Gmail, and Django transactional emails (`#112`) fit together at **$0/month**.
+
+---
+
+## Overview
+
+```mermaid
+flowchart LR
+    Sender(["External Sender"]) -->|To: contact@laszershow.com| CF["Cloudflare Email Routing\n(Free · MX + Root SPF)"]
+    CF -->|Forwards to| Gmail["Dedicated Gmail Inbox\n(Android / Web)"]
+    Gmail -->|Send mail as contact@laszershow.com| Resend["Resend SMTP\n(smtp.resend.com:587 · Free 3k/mo)"]
+    Django["Django on Lightsail\n(Password Resets)"] -->|EMAIL_HOST=smtp.resend.com| Resend
+    Resend -->|DKIM + send.laszershow.com| Recipient(["Recipient Inbox"])
+```
+
+- **Inbound (`contact@laszershow.com`):** Handled by **Cloudflare Email Routing** → forwarded to the dedicated Gmail inbox.
+- **Outbound personal replies:** Sent from the dedicated Gmail inbox via **Send mail as** using **Resend SMTP** (`smtp.resend.com:587`).
+- **Outbound app emails (password resets):** Sent by Django via **Resend SMTP** using GitHub Actions Secrets written to `/opt/laszershow/.env`. Local dev and CI automatically fall back to Django's console/in-memory backend.
+
+---
+
+## DNS Configuration (Cloudflare Free Plan)
+
+1. **Web traffic (`laszershow.com`, `www.laszershow.com`):**
+   - Point `A` records to the Lightsail Static IP.
+   - **Keep Proxy Status = DNS only (grey cloud)** so Caddy on Lightsail renews Let's Encrypt TLS certificates directly without proxy/SSL redirect loops.
+2. **Inbound email (Cloudflare Email Routing):**
+   - Managed automatically under **Cloudflare → Email → Email Routing**.
+   - Owns the root `MX` records and root `TXT` SPF record (`include:_spf.mx.cloudflare.net`).
+3. **Outbound email (Resend):**
+   - Verified under **Resend → Domains → `laszershow.com`**.
+   - Resend uses the `send.laszershow.com` subdomain for its bounce `MX` and `SPF` records plus a `DKIM` `TXT` record (`resend._domainkey`), so it does **not** conflict with Cloudflare Email Routing's root `MX` records.
+
+---
+
+## GitHub Actions Secrets (Django Transactional Email)
+
+Configured in **GitHub → Settings → Secrets and variables → Actions** and deployed to `/opt/laszershow/.env` by `.github/workflows/merge_into_main.yaml`:
+
+| Secret | Value |
+| --- | --- |
+| `EMAIL_HOST` | `smtp.resend.com` |
+| `EMAIL_PORT` | `587` |
+| `EMAIL_USE_TLS` | `true` |
+| `EMAIL_HOST_USER` | `resend` |
+| `EMAIL_HOST_PASSWORD` | `<Resend API key>` |
+| `DEFAULT_FROM_EMAIL` | `laszershow.com <noreply@laszershow.com>` |
+
+### Verifying Live Delivery on Lightsail
+
+```bash
+ssh -i /path/to/lightsail.pem ubuntu@<STATIC_IP>
+cd /opt/laszershow
+docker compose exec web python manage.py send_test_email contact@laszershow.com
+```
+
+---
+
+## Rotating the Resend API Key
+
+If you ever revoke or rotate the Resend API key:
+1. Update `EMAIL_HOST_PASSWORD` in **GitHub → Settings → Secrets and variables → Actions** and re-run **Deploy laszershow.com** (or merge a PR).
+2. In the dedicated Gmail account (desktop web) → **Settings → Accounts and Import → Send mail as → `contact@laszershow.com` → edit info** → paste the new Resend API key as the SMTP password for `smtp.resend.com:587`.

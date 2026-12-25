@@ -8,7 +8,7 @@ Only the latest release deployed from the `main` branch is actively maintained a
 
 Please **do not** report security vulnerabilities through public GitHub Issues or Pull Requests.
 
-Instead, please report them privately using **GitHub Private Vulnerability Reporting** under this repository's **Security → Advisories → Report a vulnerability** tab.
+Instead, please report them privately using **GitHub Private Vulnerability Reporting** under this repository's **Security → Advisories → Report a vulnerability** tab, or email **contact@laszershow.com**.
 
 Please include:
 - A clear description of the vulnerability and potential impact

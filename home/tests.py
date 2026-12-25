@@ -1,6 +1,9 @@
 """Tests for the home page, updates feed, admin opt-in publishing, and about page."""
 from datetime import date, timedelta
+from pathlib import Path
+import zipfile
 
+from django.conf import settings
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
@@ -9,7 +12,7 @@ from django.utils import timezone
 
 from arcade.models import ArcadeGame
 from home.models import SiteUpdate
-from home.views import FEED_PAGE_SIZE
+from home.views import BRAND_ASSETS, BRAND_BUNDLE, FEED_PAGE_SIZE
 from laszershow.base_tests import BaseTemplateTests
 from projects.admin import ProjectAdmin
 from projects.models import Project, ProjectUpdate
@@ -100,6 +103,49 @@ class AboutTests(BaseTemplateTests):
         content_blocks = soup.find_all(class_="content-block")
         self.assertGreaterEqual(len(content_blocks), 2, "Expected site & creator content blocks on about page")
         self.assertIn("notes on the creator:", soup.get_text())
+        self.assertIsNotNone(soup.find("a", href="/about/assets/"), "Expected link to /about/assets/ on readme page")
+
+
+class BrandAssetsTests(BaseTemplateTests):
+    url_path = "/about/assets/"
+    template_name = "home/assets.html"
+
+    def test_brand_assets_page_lists_all_downloadable_assets_and_bundle(self):
+        soup = self.get_soup()
+        header = soup.find("h1", class_="header-title")
+        self.assertIsNotNone(header)
+        self.assertEqual(header.text, "brand assets")
+
+        # Back link to readme
+        self.assertIsNotNone(soup.find("a", href="/about/"))
+
+        # Every brand asset file exists on disk and has a download link
+        static_root = Path(settings.BASE_DIR) / "laszershow" / "static"
+        download_links = {
+            a.get("download"): a.get("href")
+            for a in soup.find_all("a", attrs={"download": True})
+        }
+        self.assertIn(BRAND_BUNDLE["filename"], download_links)
+
+        for asset in BRAND_ASSETS:
+            self.assertIn(asset["filename"], download_links)
+            asset_path = static_root / asset["static_path"]
+            self.assertTrue(asset_path.is_file(), f"Missing brand asset file: {asset_path}")
+            if asset.get("png_static_path"):
+                self.assertIn(asset["png_filename"], download_links)
+                self.assertTrue((static_root / asset["png_static_path"]).is_file())
+
+        # Site-only chrome such as main_banner.svg must not appear as a brand download
+        self.assertNotIn("main_banner.svg", download_links)
+
+        # Zip bundle exists and contains every listed SVG plus README.txt
+        bundle_path = static_root / BRAND_BUNDLE["static_path"]
+        self.assertTrue(bundle_path.is_file(), f"Missing brand kit bundle: {bundle_path}")
+        with zipfile.ZipFile(bundle_path, "r") as zf:
+            names = set(zf.namelist())
+        self.assertIn("laszershow-brand-assets/README.txt", names)
+        for asset in BRAND_ASSETS:
+            self.assertIn(f"laszershow-brand-assets/{asset['filename']}", names)
 
 
 class PrivacyPolicyTests(BaseTemplateTests):

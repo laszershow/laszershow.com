@@ -124,6 +124,22 @@ class SecurityHardeningTests(TestCase):
         self.assertContains(resp, "Disallow: /secret-console/")
 
 
+class HealthCheckTests(TestCase):
+    def test_health_check_returns_200_with_database_ok(self):
+        resp = self.client.get(reverse("health_check"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "healthy", "database": "ok"})
+
+    def test_health_check_returns_503_when_database_fails(self):
+        from unittest.mock import patch
+        from django.db import DatabaseError
+
+        with patch("laszershow.views.connection.cursor", side_effect=DatabaseError("db down")):
+            resp = self.client.get(reverse("health_check"))
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(resp.json(), {"status": "unhealthy", "database": "error"})
+
+
 
 class ErrorPageTests(TestCase):
     def test_custom_404_template_renders(self):
@@ -196,13 +212,6 @@ class StaticSvgValidityTests(SimpleTestCase):
         for svg_path in svg_files:
             with self.subTest(svg=str(svg_path)):
                 ET.parse(svg_path)
-
-
-class HealthCheckTests(SimpleTestCase):
-    def test_health_check_returns_healthy_json(self):
-        response = self.client.get("/health/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "healthy"})
 
 
 class AdSenseGroundworkTests(TestCase):

@@ -100,7 +100,7 @@ if not IS_DOCKER_BUILD and CDN_DOMAIN and S3_STORAGE_BUCKET:
     STORAGES = {
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
         "staticfiles": {
-            "BACKEND": "storages.backends.s3.S3StaticStorage",
+            "BACKEND": "laszershow.storage.VersionedS3StaticStorage",
             "OPTIONS": {"location": STATIC_LOCATION},
         },
     }

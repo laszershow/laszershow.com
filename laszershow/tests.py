@@ -42,7 +42,7 @@ class SeoEndpointsTests(TestCase):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'class="site-banner-link"')
-        self.assertContains(resp, "main_banner.svg?v=4")
+        self.assertContains(resp, "main_banner.svg")
         self.assertContains(resp, "laszershow-mark-neon.svg")
         self.assertContains(resp, 'fetchpriority="high"')
 
@@ -73,6 +73,19 @@ class SeoEndpointsTests(TestCase):
         css = css_path.read_text(encoding="utf-8")
         self.assertIn(".sr-only {", css)
         self.assertIn("clip: rect(0, 0, 0, 0);", css)
+
+    @override_settings(STATIC_ASSET_VERSION="abc123def456")
+    def test_static_asset_version_appended_automatically(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "/static/laszershow/site.css?v=abc123def456")
+        self.assertContains(resp, "/static/laszershow/assets/main_banner.svg?v=abc123def456")
+
+    @override_settings(STATIC_ASSET_VERSION="")
+    def test_static_asset_version_omitted_when_blank(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'href="/static/laszershow/site.css"')
 
 
 class SecurityHardeningTests(TestCase):

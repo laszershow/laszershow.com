@@ -67,6 +67,78 @@ class SeoEndpointsTests(TestCase):
             stops.append((s.attrib["offset"], m.group(1).lower()))
         self.assertEqual(stops, expected_stops, "Gradient mismatch in main_banner.svg")
 
+    def test_sr_only_utility_class_defined_in_site_css(self):
+        css_path = Path(__file__).resolve().parent / "static" / "laszershow" / "site.css"
+        css = css_path.read_text(encoding="utf-8")
+        self.assertIn(".sr-only {", css)
+        self.assertIn("clip: rect(0, 0, 0, 0);", css)
+
+
+class SecurityHardeningTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_caddyfile_defines_csp_and_security_headers(self):
+        caddyfile = (Path(__file__).resolve().parent.parent / "Caddyfile").read_text(encoding="utf-8")
+        self.assertIn("Content-Security-Policy", caddyfile)
+        self.assertIn("Referrer-Policy", caddyfile)
+        self.assertIn("Permissions-Policy", caddyfile)
+        self.assertIn("frame-ancestors 'none'", caddyfile)
+        self.assertIn("-Server", caddyfile)
+
+    @override_settings(ADMIN_LOGIN_MAX_ATTEMPTS=3, ADMIN_LOGIN_LOCKOUT_SECONDS=900)
+    def test_admin_login_throttles_after_repeated_failures_and_resets_on_success(self):
+        User = get_user_model()
+        User.objects.create_superuser(username="sec_admin", email="sec@example.com", password="good-password-123")
+
+        for _ in range(3):
+            resp = self.client.post(
+                "/admin/login/",
+                data={"username": "sec_admin", "password": "wrong-password"},
+                REMOTE_ADDR="198.51.100.42",
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        locked = self.client.post(
+            "/admin/login/",
+            data={"username": "sec_admin", "password": "wrong-password"},
+            REMOTE_ADDR="198.51.100.42",
+        )
+        self.assertEqual(locked.status_code, 429)
+        self.assertEqual(locked["Retry-After"], "900")
+
+        # Different IP can still log in and clears its own counter on 302
+        ok = self.client.post(
+            "/admin/login/",
+            data={"username": "sec_admin", "password": "good-password-123"},
+            REMOTE_ADDR="198.51.100.99",
+        )
+        self.assertEqual(ok.status_code, 302)
+
+    @override_settings(ADMIN_URL_PATH="secret-console/")
+    def test_robots_txt_uses_configured_admin_url_path(self):
+        resp = self.client.get("/robots.txt")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Disallow: /secret-console/")
+
+
+class HealthCheckTests(TestCase):
+    def test_health_check_returns_200_with_database_ok(self):
+        resp = self.client.get(reverse("health_check"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "healthy", "database": "ok"})
+
+    def test_health_check_returns_503_when_database_fails(self):
+        from unittest.mock import patch
+        from django.db import DatabaseError
+
+        with patch("laszershow.views.connection.cursor", side_effect=DatabaseError("db down")):
+            resp = self.client.get(reverse("health_check"))
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(resp.json(), {"status": "unhealthy", "database": "error"})
+
 
 
 class ErrorPageTests(TestCase):
@@ -140,13 +212,6 @@ class StaticSvgValidityTests(SimpleTestCase):
         for svg_path in svg_files:
             with self.subTest(svg=str(svg_path)):
                 ET.parse(svg_path)
-
-
-class HealthCheckTests(SimpleTestCase):
-    def test_health_check_returns_healthy_json(self):
-        response = self.client.get("/health/")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "healthy"})
 
 
 class AdSenseGroundworkTests(TestCase):

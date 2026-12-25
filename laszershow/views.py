@@ -1,15 +1,24 @@
-"""Project-level utility views (healthcheck and ads.txt)."""
+"""Project-level utility views (healthcheck, ads.txt, and robots.txt)."""
 import logging
 from django.conf import settings
+from django.db import DatabaseError, connection
 from django.http import HttpResponse, JsonResponse
 
 logger = logging.getLogger(__name__)
 
 
 def health_check(request):
-    """Return a JSON health status response for container healthchecks."""
+    """Return 200 when Django and PostgreSQL/SQLite respond, or 503 on DB error."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except DatabaseError:
+        logger.exception("Health check failed: database unreachable")
+        return JsonResponse({"status": "unhealthy", "database": "error"}, status=503)
+
     logger.info("Health check performed")
-    return JsonResponse({"status": "healthy"})
+    return JsonResponse({"status": "healthy", "database": "ok"})
 
 
 def ads_txt(request):
@@ -31,9 +40,10 @@ def ads_txt(request):
 
 def robots_txt(request):
     """Serve /robots.txt referencing the dynamic XML sitemap."""
+    admin_prefix = getattr(settings, "ADMIN_URL_PATH", "admin/").strip("/")
     lines = [
         "User-agent: *",
-        "Disallow: /admin/",
+        f"Disallow: /{admin_prefix}/",
         "Disallow: /analytics/event/",
         "Sitemap: https://laszershow.com/sitemap.xml",
         "",

@@ -1,6 +1,15 @@
 {$SITE_ADDRESS:laszershow.com, www.laszershow.com} {
     encode gzip zstd
 
+    header {
+        -Server
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.cloudfront.net https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline' https://*.cloudfront.net https://fonts.googleapis.com; font-src 'self' data: https://*.cloudfront.net https://fonts.gstatic.com; img-src 'self' data: blob: https://*.cloudfront.net https://mirrors.creativecommons.org https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google; connect-src 'self' https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    }
+
     handle_path /media/* {
         root * /srv/mediafiles
         file_server

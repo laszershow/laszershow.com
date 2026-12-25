@@ -112,8 +112,8 @@ class PrivacyPolicyTests(BaseTemplateTests):
         self.assertContains(response, "privacy policy")
         self.assertContains(response, "Google AdSense")
         self.assertContains(response, "localStorage")
-        self.assertContains(response, "https://github.com/laszershow/laszershow.com")
-        self.assertNotContains(response, "mailto:")
+        self.assertContains(response, "https://github.com/laszershow/laszershow.com/issues")
+        self.assertContains(response, "mailto:contact@laszershow.com")
 
 
 class TermsOfUseTests(BaseTemplateTests):
@@ -127,7 +127,7 @@ class TermsOfUseTests(BaseTemplateTests):
         self.assertContains(response, "CC BY-SA 4.0")
         self.assertContains(response, 'href="/privacy/"')
         self.assertContains(response, 'href="/terms/"')
-        self.assertNotContains(response, "mailto:")
+        self.assertContains(response, "mailto:contact@laszershow.com")
 
 
 class SiteUpdateFeedTests(TestCase):

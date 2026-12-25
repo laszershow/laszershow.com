@@ -19,7 +19,7 @@ flowchart LR
 
     subgraph Lightsail["AWS Lightsail Instance ($7/mo · 1 GB RAM)"]
         Caddy["Caddy 2\n(Auto Let's Encrypt HTTPS)"]
-        Web["Django 4.2 + Gunicorn\n(Python 3.11 Slim)"]
+        Web["Django + Gunicorn\n(Python 3.12 Slim)"]
         DB[("PostgreSQL 16\n(Persistent Volume)")]
     end
 
@@ -44,10 +44,10 @@ flowchart LR
 | Layer | Technology | Approx. Cost |
 |---|---|---:|
 | **Compute & Reverse Proxy** | 1 × AWS Lightsail Linux Instance (Ubuntu, 1 GB RAM, 2 vCPU, 40 GB SSD) + Caddy 2 (auto Let's Encrypt TLS) | **$7.00/mo** |
-| **Application** | Django 4.2 + Gunicorn in a multi-stage `python:3.11-slim` Docker container (non-root) | $0.00/mo |
+| **Application** | Django + Gunicorn in a multi-stage `python:3.12-slim` Docker container (non-root) | $0.00/mo |
 | **Database** | PostgreSQL 16 in Docker Compose backed by a persistent named volume (`postgres_data`) | $0.00/mo |
 | **Static Assets & CDN** | AWS S3 + CloudFront (Always Free tier: 1 TB transfer / 10M requests; AWS Shield Standard included) | ~$0.00/mo |
-| **DNS** | AWS Lightsail DNS Zone (included free with Lightsail) | $0.00/mo |
+| **DNS & Email** | Cloudflare DNS + Email Routing (`contact@laszershow.com`) + Resend SMTP free tier (3,000/mo) | $0.00/mo |
 | **Container Registry & CI/CD** | GitHub Actions + GitHub Container Registry (`ghcr.io`) + GitHub Secrets | $0.00/mo |
 | **Total** | | **~$7.00/mo** |
 
@@ -118,11 +118,15 @@ The site will be available at `http://localhost:8080`.
 ### Invoke Task Shortcuts
 
 ```bash
-inv local.run         # Run local dev server
-inv local.test        # Run Django checks & test suite
-inv local.migrations  # Make and apply migrations
-inv local.init        # Copy .env.example -> .env
-inv local.superuser   # Create a local Django Admin superuser
+inv local.run             # Run local dev server
+inv local.test            # Run Django checks, tests, and coverage floor (>=80%)
+inv local.lint            # Run ruff static analysis
+inv local.e2e             # Run Playwright headless Chromium smoke tests
+inv local.smoke-dry-run   # Run Playwright smoke tests & print telemetry JSON payload
+inv local.refresh-puzzles # Manually rotate daily arcade puzzle letter values
+inv local.migrations      # Make and apply migrations
+inv local.init            # Copy .env.example -> .env
+inv local.superuser       # Create a local Django Admin superuser
 inv docker.build      # Build production Docker image locally
 inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
 inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)
@@ -180,6 +184,17 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
    | `S3_REGION` | Optional | AWS region (defaults to `us-west-2`) |
    | `S3_USER_ACCESS_KEY` | For CDN | IAM access key with S3 sync + CloudFront invalidation permissions |
    | `S3_USER_SECRET` | For CDN | IAM secret key for the CDN user |
+   | `BACKUP_S3_BUCKET` | Optional | Private S3 bucket name for nightly DB & media backups |
+   | `TEST_TELEMETRY_TOKEN` | Optional | Bearer token for CI / nightly QA telemetry (`POST /api/test-runs/`) |
+   | `ADMIN_URL_PATH` | Optional | Custom Django Admin URL path (defaults to `admin/`) |
+   | `EMAIL_HOST` | Optional | SMTP server (e.g. `smtp.resend.com`; blank = console fallback) |
+   | `EMAIL_PORT` | Optional | SMTP port (defaults to `587`) |
+   | `EMAIL_USE_TLS` | Optional | Enable STARTTLS (defaults to `true`) |
+   | `EMAIL_HOST_USER` | Optional | SMTP username (e.g. `resend`) |
+   | `EMAIL_HOST_PASSWORD` | Optional | SMTP password / API key |
+   | `DEFAULT_FROM_EMAIL` | Optional | Sender header (defaults to `laszershow.com <noreply@laszershow.com>`) |
+
+See [docs/email-and-dns.md](docs/email-and-dns.md) for the full Cloudflare DNS, Email Routing (`contact@laszershow.com`), and Resend SMTP runbook.
 
 4. **Deploy:** Merge to `main` (or trigger **Actions → Deploy laszershow.com → Run workflow**).
 

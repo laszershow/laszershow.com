@@ -135,6 +135,12 @@ jobs:
           BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET || '' }}
           TEST_TELEMETRY_TOKEN: ${{ secrets.TEST_TELEMETRY_TOKEN || '' }}
           ADMIN_URL_PATH: ${{ secrets.ADMIN_URL_PATH || 'admin/' }}
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST || '' }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT || '587' }}
+          EMAIL_USE_TLS: ${{ secrets.EMAIL_USE_TLS || 'true' }}
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER || '' }}
+          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD || '' }}
+          DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL || 'laszershow.com <noreply@laszershow.com>' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
@@ -172,6 +178,12 @@ jobs:
           BACKUP_S3_BUCKET=${BACKUP_S3_BUCKET}
           TEST_TELEMETRY_TOKEN=${TEST_TELEMETRY_TOKEN}
           ADMIN_URL_PATH=${ADMIN_URL_PATH}
+          EMAIL_HOST=${EMAIL_HOST}
+          EMAIL_PORT=${EMAIL_PORT}
+          EMAIL_USE_TLS=${EMAIL_USE_TLS}
+          EMAIL_HOST_USER=${EMAIL_HOST_USER}
+          EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
+          DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL}
           EOF
 
           # Pull new image, restart web (leaving persistent postgres_data volume untouched), migrate, and verify /health/

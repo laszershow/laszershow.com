@@ -1,0 +1,88 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | account settings{% endblock title %}
+
+{% block header_content %}
+<a href="{% url 'user_profile' username=request.user.username %}" class="back-link">&larr; back to @{{ request.user.username }}</a>
+<h1 class="header-title">account settings</h1>
+<p class="page-subtitle">Manage your profile, claim guest arcade scores, change your password, or delete your account.</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	{% if messages %}
+	<div class="auth-messages" role="status" aria-live="polite">
+		{% for message in messages %}
+			<div class="auth-alert auth-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	<section class="content-block pane-indigo auth-card">
+		<h2 class="content-header">profile details</h2>
+		<form method="post" class="auth-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_email">email (optional)</label>
+				{{ profile_form.email }}
+				{% for err in profile_form.email.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_bio">bio</label>
+				{{ profile_form.bio }}
+				{% for err in profile_form.bio.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">save profile</button>
+				<a href="{% url 'password_change' %}" class="neon-link-btn">change password &rarr;</a>
+			</div>
+		</form>
+	</section>
+
+	<section class="content-block pane-yellow auth-card">
+		<h2 class="content-header">claim guest arcade scores</h2>
+		<p class="stats-note">
+			Played in laszer//cade before signing up? Enter your browser's guest callsign below to attach any unclaimed scores to <strong>@{{ request.user.username }}</strong>.
+		</p>
+		<form method="post" action="{% url 'account_claim_scores' %}" class="auth-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_callsign">guest callsign</label>
+				{{ claim_form.callsign }}
+				<span id="settings-callsign-hint" class="field-help is-hidden"></span>
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">claim scores</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="content-block pane-red auth-card danger-zone">
+		<h2 class="content-header">delete account</h2>
+		<p class="stats-note">
+			Deleting your account permanently removes your profile, login credentials, and authored comments. This cannot be undone.
+		</p>
+		<form method="post" action="{% url 'account_delete' %}" class="auth-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_confirm_text">type DELETE to confirm</label>
+				{{ delete_form.confirm_text }}
+				{% for err in delete_form.confirm_text.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_password">current password</label>
+				{{ delete_form.password }}
+				{% for err in delete_form.password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm danger-btn">permanently delete account</button>
+			</div>
+		</form>
+	</section>
+</div>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/accounts.js' %}?v=1" defer></script>
+{% endblock extra_scripts %}

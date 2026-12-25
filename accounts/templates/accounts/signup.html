@@ -1,0 +1,66 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | sign up{% endblock title %}
+
+{% block header_content %}
+<h1 class="header-title">sign up</h1>
+<p class="page-subtitle">Create a lightweight account to claim your arcade scores and comment on laszer//focus posts. Guest play always stays free.</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	<section class="content-block pane-indigo auth-card">
+		<h2 class="content-header">create account</h2>
+		{% if form.non_field_errors %}
+			<div class="auth-alert auth-alert-error" role="alert">
+				{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}
+			</div>
+		{% endif %}
+		<form method="post" class="auth-form" novalidate>
+			{% csrf_token %}
+			{{ form.guest_callsign }}
+			<div class="hp-field" aria-hidden="true">
+				<label for="id_website">website</label>
+				{{ form.website }}
+			</div>
+			<div class="form-field">
+				<label for="id_username">username</label>
+				{{ form.username }}
+				{% for err in form.username.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+				<span class="field-help">3–24 characters (letters, numbers, underscores, or hyphens).</span>
+			</div>
+			<div class="form-field">
+				<label for="id_email">email (optional)</label>
+				{{ form.email }}
+				{% for err in form.email.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+				<span class="field-help">Only used if you ever need a password reset.</span>
+			</div>
+			<div class="form-field">
+				<label for="id_password1">password</label>
+				{{ form.password1 }}
+				{% for err in form.password1.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_password2">confirm password</label>
+				{{ form.password2 }}
+				{% for err in form.password2.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div id="signup-callsign-wrap" class="form-check-row is-hidden">
+				{{ form.claim_guest_scores }}
+				<label for="id_claim_guest_scores">
+					claim past arcade scores from guest callsign <code id="signup-callsign-label"></code>
+				</label>
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn">create account</button>
+			</div>
+		</form>
+		<p class="auth-switch">Already have an account? <a href="{% url 'account_login' %}">log in &rarr;</a></p>
+	</section>
+</div>
+{% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/accounts.js' %}?v=1" defer></script>
+{% endblock extra_scripts %}

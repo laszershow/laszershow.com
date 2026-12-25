@@ -43,9 +43,94 @@
 		{{ entry.body|linebreaks }}
 	</article>
 
-	<section class="content-block pane-red blog-comments-placeholder">
-		<h2 class="content-header">discussion:</h2>
-		<p>User accounts and comments are on the roadmap — check back soon to chime in or debate edge cases.</p>
+	<section id="discussion" class="content-block pane-red focus-comments-section" aria-labelledby="discussion-heading">
+		<h2 id="discussion-heading" class="content-header">discussion ({{ comment_count }})</h2>
+
+		{% if messages %}
+		<div class="auth-messages" role="status" aria-live="polite">
+			{% for message in messages %}
+				<div class="auth-alert auth-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+			{% endfor %}
+		</div>
+		{% endif %}
+
+		{% if request.user.is_authenticated %}
+		<form method="post" action="{% url 'focus_create_comment' slug=entry.slug %}" class="auth-form comment-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_comment_body">add a comment as @{{ request.user.username }}</label>
+				<textarea id="id_comment_body" name="body" rows="3" maxlength="1500" required placeholder="Share your thoughts or edge cases..."></textarea>
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">post comment</button>
+			</div>
+		</form>
+		{% else %}
+		<div class="comment-login-cta">
+			<p>Have a take or edge case to share? Sign in to join the discussion.</p>
+			<div class="auth-actions">
+				<a href="{% url 'account_login' %}?next={{ request.path|urlencode }}" class="neon-btn neon-btn-sm">log in to comment</a>
+				<a href="{% url 'account_signup' %}" class="neon-link-btn">create account &rarr;</a>
+			</div>
+		</div>
+		{% endif %}
+
+		{% if comments %}
+		<ol class="comment-list">
+			{% for comment in comments %}
+			<li class="comment-card" id="comment-{{ comment.pk }}">
+				<div class="comment-meta">
+					<a href="{% url 'user_profile' username=comment.author.username %}" class="comment-author">@{{ comment.author.username }}</a>
+					<time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"M j, Y · H:i" }} UTC</time>
+					{% if request.user.is_authenticated and request.user.pk == comment.author_id or request.user.is_staff %}
+					<form method="post" action="{% url 'focus_delete_comment' comment_id=comment.pk %}" class="inline-logout-form">
+						{% csrf_token %}
+						<button type="submit" class="comment-delete-btn">delete</button>
+					</form>
+					{% endif %}
+				</div>
+				<div class="comment-body">{{ comment.body|linebreaksbr }}</div>
+
+				{% if request.user.is_authenticated %}
+				<details class="comment-reply-details">
+					<summary class="comment-reply-toggle">reply</summary>
+					<form method="post" action="{% url 'focus_create_comment' slug=entry.slug %}" class="auth-form comment-reply-form">
+						{% csrf_token %}
+						<input type="hidden" name="parent_id" value="{{ comment.pk }}">
+						<div class="form-field">
+							<label for="reply-body-{{ comment.pk }}" class="sr-only">Reply to @{{ comment.author.username }}</label>
+							<textarea id="reply-body-{{ comment.pk }}" name="body" rows="2" maxlength="1500" required placeholder="Write a reply..."></textarea>
+						</div>
+						<button type="submit" class="neon-btn neon-btn-sm">post reply</button>
+					</form>
+				</details>
+				{% endif %}
+
+				{% if comment.visible_replies %}
+				<ol class="comment-replies">
+					{% for reply in comment.visible_replies %}
+					<li class="comment-card comment-reply-card" id="comment-{{ reply.pk }}">
+						<div class="comment-meta">
+							<a href="{% url 'user_profile' username=reply.author.username %}" class="comment-author">@{{ reply.author.username }}</a>
+							<time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:"M j, Y · H:i" }} UTC</time>
+							{% if request.user.is_authenticated and request.user.pk == reply.author_id or request.user.is_staff %}
+							<form method="post" action="{% url 'focus_delete_comment' comment_id=reply.pk %}" class="inline-logout-form">
+								{% csrf_token %}
+								<button type="submit" class="comment-delete-btn">delete</button>
+							</form>
+							{% endif %}
+						</div>
+						<div class="comment-body">{{ reply.body|linebreaksbr }}</div>
+					</li>
+					{% endfor %}
+				</ol>
+				{% endif %}
+			</li>
+			{% endfor %}
+		</ol>
+		{% else %}
+		<p class="stats-note">No comments yet — be the first to start the thread.</p>
+		{% endif %}
 	</section>
 
 	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.blog %}

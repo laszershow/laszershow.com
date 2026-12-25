@@ -1,0 +1,57 @@
+{% extends "laszershow/base.html" %}
+
+{% block title %}laszershow.com | @{{ profile_user.username }}{% endblock title %}
+
+{% block header_content %}
+<h1 class="header-title">@{{ profile_user.username }}</h1>
+<p class="page-subtitle">
+	Member since {{ profile_user.date_joined|date:"M Y" }} &middot; {{ total_runs }} recorded arcade score{{ total_runs|pluralize }}.
+</p>
+{% if is_owner %}
+<div class="profile-owner-actions">
+	<a href="{% url 'account_settings' %}" class="neon-btn neon-btn-sm">account settings</a>
+	<form method="post" action="{% url 'account_logout' %}" class="inline-logout-form">
+		{% csrf_token %}
+		<button type="submit" class="neon-link-btn">log out</button>
+	</form>
+</div>
+{% endif %}
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	{% if messages %}
+	<div class="auth-messages" role="status" aria-live="polite">
+		{% for message in messages %}
+			<div class="auth-alert auth-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+		{% endfor %}
+	</div>
+	{% endif %}
+
+	{% if profile.bio %}
+	<section class="content-block pane-indigo">
+		<h2 class="content-header">bio</h2>
+		<p>{{ profile.bio }}</p>
+	</section>
+	{% endif %}
+
+	<section class="content-block pane-red">
+		<div class="stats-header">
+			<h2 class="content-header">arcade personal bests</h2>
+			<a href="{% url 'arcade' %}" class="neon-btn neon-btn-sm">open laszer//cade</a>
+		</div>
+		{% if best_scores %}
+		<div class="metrics-kpi-grid">
+			{% for row in best_scores %}
+			<a href="{% url 'arcade_game' slug=row.game__slug %}" class="stat-tile profile-score-tile">
+				<span class="stat-label">{{ row.game__title|lower }}{% if row.mode != "default" %} ({{ row.mode }}){% endif %}</span>
+				<span class="stat-value">{{ row.best_score }}</span>
+			</a>
+			{% endfor %}
+		</div>
+		{% else %}
+		<p class="stats-note">No arcade scores recorded under @{{ profile_user.username }} yet.{% if is_owner %} Play a round or <a href="{% url 'account_settings' %}">claim past guest callsign scores</a>.{% endif %}</p>
+		{% endif %}
+	</section>
+</div>
+{% endblock page_content %}

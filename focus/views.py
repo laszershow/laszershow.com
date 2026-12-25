@@ -1,9 +1,21 @@
-"""Views for the laszer//focus app."""
+"""Views for the laszer//focus app and moderated post comments."""
 import logging
-from django.shortcuts import get_object_or_404, render
-from focus.models import FocusCategory, FocusEntry
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.db.models import Prefetch
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from focus.models import BlogComment, FocusCategory, FocusEntry
 
 logger = logging.getLogger(__name__)
+
+COMMENT_RATE_LIMIT = 5
+COMMENT_RATE_WINDOW = 300  # 5 minutes
+COMMENT_MAX_LENGTH = 1500
 
 
 def focus_index(request):
@@ -46,11 +58,101 @@ def focus_index(request):
 
 
 def view_focus_entry(request, slug):
-    """Render a single published laszer//focus entry by slug."""
+    """Render a single published laszer//focus entry with moderated comments."""
+    visible_replies = BlogComment.objects.filter(
+        is_approved=True,
+        is_deleted=False,
+    ).select_related("author")
+
     entry = get_object_or_404(
         FocusEntry.objects.select_related("category").prefetch_related("tags"),
         slug=slug,
         is_published=True,
     )
+    top_comments = list(
+        BlogComment.objects.filter(
+            entry=entry,
+            parent__isnull=True,
+            is_approved=True,
+            is_deleted=False,
+        )
+        .select_related("author")
+        .prefetch_related(Prefetch("replies", queryset=visible_replies, to_attr="visible_replies"))
+    )
+    comment_count = sum(1 + len(c.visible_replies) for c in top_comments)
+
     logger.info("Viewing focus entry: %s", entry.title)
-    return render(request, "focus/focus_entry.html", {"entry": entry})
+    return render(
+        request,
+        "focus/focus_entry.html",
+        {
+            "entry": entry,
+            "comments": top_comments,
+            "comment_count": comment_count,
+        },
+    )
+
+
+@login_required
+@require_POST
+def create_comment(request, slug):
+    """Create a plain-text comment or 1-level reply on a published laszer//focus post."""
+    entry = get_object_or_404(FocusEntry, slug=slug, is_published=True)
+
+    rate_key = f"focus_comment_rate:{request.user.pk}"
+    recent = cache.get(rate_key, 0)
+    if recent >= COMMENT_RATE_LIMIT:
+        return HttpResponse(
+            "Too many comments posted recently. Please wait a few minutes and try again.",
+            status=429,
+            content_type="text/plain",
+        )
+
+    body = (request.POST.get("body") or "").strip()
+    if len(body) < 2:
+        messages.error(request, "Comment must be at least 2 characters.")
+        return redirect(f"{entry.get_absolute_url()}#discussion")
+    if len(body) > COMMENT_MAX_LENGTH:
+        messages.error(request, f"Comment cannot exceed {COMMENT_MAX_LENGTH} characters.")
+        return redirect(f"{entry.get_absolute_url()}#discussion")
+
+    parent = None
+    raw_parent_id = (request.POST.get("parent_id") or "").strip()
+    if raw_parent_id.isdigit():
+        candidate = BlogComment.objects.filter(
+            pk=int(raw_parent_id),
+            entry=entry,
+            is_approved=True,
+            is_deleted=False,
+        ).first()
+        if candidate:
+            # Enforce 1-level threading by attaching replies to the root comment
+            parent = candidate.parent if candidate.parent_id else candidate
+
+    BlogComment.objects.create(
+        entry=entry,
+        author=request.user,
+        parent=parent,
+        body=body,
+        is_approved=True,
+    )
+    cache.set(rate_key, recent + 1, timeout=COMMENT_RATE_WINDOW)
+    messages.success(request, "Comment posted.")
+    return redirect(f"{entry.get_absolute_url()}#discussion")
+
+
+@login_required
+@require_POST
+def delete_comment(request, comment_id):
+    """Soft-delete a comment owned by the current user (or by staff)."""
+    comment = get_object_or_404(
+        BlogComment.objects.select_related("entry"),
+        pk=comment_id,
+    )
+    if comment.author_id != request.user.pk and not request.user.is_staff:
+        return HttpResponseForbidden("You can only delete your own comments.")
+
+    comment.is_deleted = True
+    comment.save(update_fields=["is_deleted", "updated_at"])
+    messages.info(request, "Comment deleted.")
+    return redirect(f"{comment.entry.get_absolute_url()}#discussion")

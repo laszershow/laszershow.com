@@ -1850,6 +1850,101 @@ a.status-badge:hover {
     color: #ff6b81 !important;
 }
 
+/* laszer//focus Discussion Comments */
+.focus-comments-section {
+    gap: 1.1rem;
+}
+
+.comment-form {
+    max-width: 100%;
+}
+
+.comment-login-cta {
+    padding: 0.9rem 1rem;
+    border-radius: 0.5rem;
+    background: rgba(0, 0, 0, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.comment-login-cta p {
+    margin: 0 0 0.7rem;
+}
+
+.comment-list,
+.comment-replies {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.comment-replies {
+    margin-top: 0.75rem;
+    padding-left: 1.15rem;
+    border-left: 2px solid rgba(0, 229, 255, 0.35);
+}
+
+.comment-card {
+    background: rgba(0, 0, 0, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0.5rem;
+    padding: 0.85rem 1rem;
+}
+
+.comment-reply-card {
+    background: rgba(0, 0, 0, 0.42);
+}
+
+.comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.84rem;
+    color: var(--color-light-gray);
+    margin-bottom: 0.45rem;
+}
+
+.comment-author {
+    font-weight: 800;
+    color: var(--color-cyan) !important;
+    text-decoration: none;
+}
+
+.comment-body {
+    font-size: 0.98rem;
+    line-height: 1.55;
+    word-break: break-word;
+}
+
+.comment-delete-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 45, 85, 0.55);
+    border-radius: 0.3rem;
+    color: #ff6b81;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.45rem;
+    cursor: pointer;
+}
+
+.comment-reply-details {
+    margin-top: 0.6rem;
+}
+
+.comment-reply-toggle {
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--color-yellow);
+}
+
+.comment-reply-form {
+    margin-top: 0.55rem;
+    max-width: 100%;
+}
+
 /* Optional AdSense Slot Container (only rendered when enabled) */
 .ad-slot-wrapper {
     background: var(--color-black-transparent);

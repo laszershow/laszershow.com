@@ -1,4 +1,5 @@
 """Database models for the laszer//focus blog app."""
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from taggit.managers import TaggableManager
@@ -67,3 +68,41 @@ class FocusEntry(models.Model):
         if len(text) <= 220:
             return text
         return text[:217].rsplit(" ", 1)[0] + "..."
+
+
+class BlogComment(models.Model):
+    """Moderated plain-text comment (with 1-level replies) on a laszer//focus post."""
+
+    entry = models.ForeignKey(
+        FocusEntry,
+        on_delete=models.CASCADE,
+        related_name="comments",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="focus_comments",
+    )
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="replies",
+    )
+    body = models.TextField(max_length=1500)
+    is_approved = models.BooleanField(default=True, db_index=True)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        indexes = [
+            models.Index(fields=["entry", "is_approved", "is_deleted", "created_at"]),
+        ]
+        verbose_name = "Focus comment"
+        verbose_name_plural = "Focus comments"
+
+    def __str__(self):
+        return f"@{self.author.username} on {self.entry.slug}"

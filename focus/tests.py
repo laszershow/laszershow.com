@@ -102,3 +102,77 @@ class FocusModelAndViewTests(TestCase):
 
         draft_resp = self.client.get(self.draft_entry.get_absolute_url())
         self.assertEqual(draft_resp.status_code, 404)
+
+
+class FocusCommentTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from django.core.cache import cache
+
+        cache.clear()
+        User = get_user_model()
+        self.alice = User.objects.create_user(username="alice_qa", password="Str0ngPass!99")
+        self.bob = User.objects.create_user(username="bob_dev", password="Str0ngPass!99")
+        self.entry = FocusEntry.objects.get(slug="the-currency-of-qa")
+
+    def test_guest_sees_login_cta_and_cannot_post(self):
+        resp = self.client.get(self.entry.get_absolute_url())
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "log in to comment")
+
+        post_resp = self.client.post(
+            reverse("focus_create_comment", kwargs={"slug": self.entry.slug}),
+            data={"body": "Guest attempt"},
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        self.assertIn("/accounts/login/", post_resp["Location"])
+
+    def test_authenticated_comment_reply_escaping_moderation_and_delete(self):
+        from focus.models import BlogComment
+
+        self.client.force_login(self.alice)
+        create_url = reverse("focus_create_comment", kwargs={"slug": self.entry.slug})
+
+        # Post comment containing HTML to verify strict escaping
+        r1 = self.client.post(create_url, data={"body": "Great post <script>alert(1)</script>!"})
+        self.assertEqual(r1.status_code, 302)
+        root_comment = BlogComment.objects.get(author=self.alice)
+
+        # Bob replies to Alice
+        self.client.force_login(self.bob)
+        r2 = self.client.post(create_url, data={"body": "Totally agree.", "parent_id": str(root_comment.pk)})
+        self.assertEqual(r2.status_code, 302)
+        reply = BlogComment.objects.get(author=self.bob)
+        self.assertEqual(reply.parent, root_comment)
+
+        # Page renders escaped HTML and both comments
+        page = self.client.get(self.entry.get_absolute_url())
+        self.assertContains(page, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertNotContains(page, "<script>alert(1)</script>")
+        self.assertContains(page, "Totally agree.")
+
+        # Bob cannot delete Alice's comment -> 403
+        forbid = self.client.post(reverse("focus_delete_comment", kwargs={"comment_id": root_comment.pk}))
+        self.assertEqual(forbid.status_code, 403)
+
+        # Unapproved comment is hidden
+        root_comment.is_approved = False
+        root_comment.save(update_fields=["is_approved"])
+        hidden_page = self.client.get(self.entry.get_absolute_url())
+        self.assertNotContains(hidden_page, "Great post")
+
+        # Bob deletes his own reply
+        ok_del = self.client.post(reverse("focus_delete_comment", kwargs={"comment_id": reply.pk}))
+        self.assertEqual(ok_del.status_code, 302)
+        reply.refresh_from_db()
+        self.assertTrue(reply.is_deleted)
+
+    def test_comment_rate_limit_returns_429(self):
+        self.client.force_login(self.alice)
+        create_url = reverse("focus_create_comment", kwargs={"slug": self.entry.slug})
+        for i in range(5):
+            r = self.client.post(create_url, data={"body": f"Comment number {i}"})
+            self.assertEqual(r.status_code, 302)
+
+        throttled = self.client.post(create_url, data={"body": "One too many"})
+        self.assertEqual(throttled.status_code, 429)

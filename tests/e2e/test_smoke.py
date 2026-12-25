@@ -26,6 +26,8 @@ STATIC_ROUTES = [
     "/focus/",
     "/metrics/",
     "/metrics/qa/",
+    "/accounts/login/",
+    "/accounts/signup/",
     "/about/",
     "/privacy/",
     "/terms/",

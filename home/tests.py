@@ -131,6 +131,9 @@ class BrandAssetsTests(BaseTemplateTests):
             self.assertIn(asset["filename"], download_links)
             asset_path = static_root / asset["static_path"]
             self.assertTrue(asset_path.is_file(), f"Missing brand asset file: {asset_path}")
+            if asset.get("png_static_path"):
+                self.assertIn(asset["png_filename"], download_links)
+                self.assertTrue((static_root / asset["png_static_path"]).is_file())
 
         # Site-only chrome such as main_banner.svg must not appear as a brand download
         self.assertNotIn("main_banner.svg", download_links)

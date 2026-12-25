@@ -118,10 +118,12 @@ BRAND_ASSETS = [
         "title": "primary neon mascot mark",
         "filename": "laszershow-mark-neon.svg",
         "static_path": "laszershow/assets/brand/laszershow-mark-neon.svg",
+        "png_filename": "laszershow-mark-neon.png",
+        "png_static_path": "laszershow/assets/brand/laszershow-mark-neon.png",
         "format": "svg",
         "dimensions": "512 × 512",
         "surface": "dark",
-        "description": "Full-color primary emblem pairing the laszershow.com mascot with the neon prism ring. Best for dark backgrounds, avatars, and embeds.",
+        "description": "Full-color primary emblem pairing the laszershow.com mascot with the neon prism ring. Best for dark backgrounds, avatars, and email signatures (PNG included).",
     },
     {
         "slug": "monogram-slashes",

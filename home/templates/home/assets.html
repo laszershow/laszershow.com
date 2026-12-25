@@ -43,6 +43,9 @@
 						<p class="brand-asset-desc">{{ asset.description }}</p>
 						<div class="brand-asset-actions">
 							<a class="btn-neon btn-neon-sm" href="{% static asset.static_path %}" download="{{ asset.filename }}">download {{ asset.format }}</a>
+							{% if asset.png_static_path %}
+								<a class="btn-neon btn-neon-sm" href="{% static asset.png_static_path %}" download="{{ asset.png_filename }}">download png</a>
+							{% endif %}
 							<a class="brand-open-link" href="{% static asset.static_path %}" target="_blank" rel="noopener noreferrer">open raw</a>
 						</div>
 					</div>

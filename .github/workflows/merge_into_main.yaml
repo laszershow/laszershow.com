@@ -134,6 +134,7 @@ jobs:
           ADSENSE_SLOT_ARCADE: ${{ secrets.ADSENSE_SLOT_ARCADE || '' }}
           BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET || '' }}
           TEST_TELEMETRY_TOKEN: ${{ secrets.TEST_TELEMETRY_TOKEN || '' }}
+          ADMIN_URL_PATH: ${{ secrets.ADMIN_URL_PATH || 'admin/' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
@@ -168,6 +169,7 @@ jobs:
           ADSENSE_SLOT_ARCADE=${ADSENSE_SLOT_ARCADE}
           BACKUP_S3_BUCKET=${BACKUP_S3_BUCKET}
           TEST_TELEMETRY_TOKEN=${TEST_TELEMETRY_TOKEN}
+          ADMIN_URL_PATH=${ADMIN_URL_PATH}
           EOF
 
           # Pull new image, restart web (leaving persistent postgres_data volume untouched), and migrate

@@ -31,9 +31,10 @@ def ads_txt(request):
 
 def robots_txt(request):
     """Serve /robots.txt referencing the dynamic XML sitemap."""
+    admin_prefix = getattr(settings, "ADMIN_URL_PATH", "admin/").strip("/")
     lines = [
         "User-agent: *",
-        "Disallow: /admin/",
+        f"Disallow: /{admin_prefix}/",
         "Disallow: /analytics/event/",
         "Sitemap: https://laszershow.com/sitemap.xml",
         "",

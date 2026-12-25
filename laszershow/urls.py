@@ -13,7 +13,7 @@ from laszershow.views import ads_txt, health_check, robots_txt
 configure_admin_site()
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL_PATH, admin.site.urls),
     path("", include("home.urls")),
     path("analytics/", include("analytics.urls")),
     path("laszercade/", include("arcade.urls")),

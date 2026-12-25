@@ -1111,16 +1111,79 @@ a.status-badge:hover {
     gap: 0.9rem;
 }
 
+.feed-item {
+    --feed-accent: var(--color-cyan);
+    --feed-border: rgba(0, 229, 255, 0.36);
+    --feed-bg: rgba(16, 12, 32, 0.56);
+    --feed-minor-bg: rgba(12, 10, 24, 0.52);
+    --feed-glow: rgba(0, 229, 255, 0.14);
+}
+
+.feed-item[data-category="blog"] {
+    --feed-accent: var(--color-cyan);
+    --feed-border: rgba(0, 229, 255, 0.38);
+    --feed-bg: rgba(0, 46, 60, 0.44);
+    --feed-minor-bg: rgba(0, 34, 46, 0.44);
+    --feed-glow: rgba(0, 229, 255, 0.16);
+}
+
+.feed-item[data-category="project"] {
+    --feed-accent: var(--color-lime);
+    --feed-border: rgba(57, 255, 20, 0.36);
+    --feed-bg: rgba(12, 50, 16, 0.44);
+    --feed-minor-bg: rgba(10, 38, 14, 0.44);
+    --feed-glow: rgba(57, 255, 20, 0.14);
+}
+
+.feed-item[data-category="game"] {
+    --feed-accent: var(--color-pink);
+    --feed-border: rgba(255, 0, 204, 0.38);
+    --feed-bg: rgba(60, 6, 48, 0.44);
+    --feed-minor-bg: rgba(46, 6, 38, 0.44);
+    --feed-glow: rgba(255, 0, 204, 0.16);
+}
+
+.feed-item[data-category="gallery"] {
+    --feed-accent: var(--color-yellow);
+    --feed-border: rgba(255, 255, 0, 0.36);
+    --feed-bg: rgba(56, 46, 4, 0.44);
+    --feed-minor-bg: rgba(44, 36, 4, 0.44);
+    --feed-glow: rgba(255, 255, 0, 0.14);
+}
+
+.feed-item[data-category="site"],
+.feed-item[data-category="other"] {
+    --feed-accent: rgba(255, 255, 255, 0.8);
+    --feed-border: rgba(255, 255, 255, 0.28);
+    --feed-bg: rgba(24, 18, 44, 0.5);
+    --feed-minor-bg: rgba(18, 14, 34, 0.48);
+    --feed-glow: rgba(255, 255, 255, 0.12);
+}
+
 .feed-card-major {
-    background: var(--color-black-transparent);
-    border: 1.5px solid rgba(0, 229, 255, 0.45);
-    border-left: 5px solid var(--color-cyan);
+    background: var(--feed-bg);
+    border: 1.5px solid var(--feed-border);
+    border-left: 5px solid var(--feed-accent);
     border-radius: 0.55rem;
     padding: 1.15rem 1.3rem;
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.52),
+        inset 0 0 28px var(--feed-glow);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.feed-card-major:hover {
+    border-color: var(--feed-accent);
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.62),
+        0 0 14px var(--feed-glow),
+        inset 0 0 32px var(--feed-glow);
+    transform: translateY(-1px);
 }
 
 .feed-card-major.is-pinned {
@@ -1143,9 +1206,18 @@ a.status-badge:hover {
     gap: 0.45rem;
 }
 
+.feed-badge-category::before {
+    margin-right: 0.35rem;
+    font-size: 0.8em;
+}
+
 .feed-cat-blog {
     border-color: var(--color-cyan);
     color: var(--color-cyan);
+}
+
+.feed-cat-blog::before {
+    content: "≡";
 }
 
 .feed-cat-project {
@@ -1153,9 +1225,17 @@ a.status-badge:hover {
     color: var(--color-lime);
 }
 
+.feed-cat-project::before {
+    content: "⬡";
+}
+
 .feed-cat-game {
     border-color: var(--color-pink);
     color: var(--color-pink);
+}
+
+.feed-cat-game::before {
+    content: "◆";
 }
 
 .feed-cat-gallery {
@@ -1163,10 +1243,22 @@ a.status-badge:hover {
     color: var(--color-yellow);
 }
 
+.feed-cat-gallery::before {
+    content: "▣";
+}
+
 .feed-cat-site,
 .feed-cat-other {
     border-color: var(--color-white);
     color: var(--color-white);
+}
+
+.feed-cat-site::before {
+    content: "★";
+}
+
+.feed-cat-other::before {
+    content: "•";
 }
 
 .feed-date {
@@ -1216,14 +1308,21 @@ a.status-badge:hover {
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
-    background: rgba(0, 0, 0, 0.62);
-    border: 1px dashed rgba(255, 255, 255, 0.28);
+    background: var(--feed-minor-bg);
+    border: 1px dashed var(--feed-border);
+    border-left: 3px solid var(--feed-accent);
     border-radius: 0.45rem;
     padding: 0.65rem 0.95rem;
+    transition: border-color 0.18s ease;
+}
+
+.feed-row-minor:hover {
+    border-color: var(--feed-accent);
 }
 
 .feed-row-minor.is-pinned {
     border-color: rgba(255, 255, 0, 0.55);
+    border-left-color: var(--color-yellow);
 }
 
 .feed-minor-marker {
@@ -1231,7 +1330,7 @@ a.status-badge:hover {
     height: 9px;
     margin-top: 0.42rem;
     flex-shrink: 0;
-    border: 2px solid var(--color-yellow);
+    border: 2px solid var(--feed-accent);
     transform: rotate(45deg);
 }
 

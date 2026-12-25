@@ -23,8 +23,8 @@ flowchart LR
 
 ## DNS Configuration (Cloudflare Free Plan)
 
-1. **Web traffic (`laszershow.com`, `www.laszershow.com`):**
-   - Point `A` records to the Lightsail Static IP.
+1. **Web traffic (`laszershow.com`, `www.laszershow.com`, `admin.laszershow.com`):**
+   - Point `A` records for `@`, `www`, and `admin` to the Lightsail Static IP.
    - **Keep Proxy Status = DNS only (grey cloud)** so Caddy on Lightsail renews Let's Encrypt TLS certificates directly without proxy/SSL redirect loops.
 2. **Inbound email (Cloudflare Email Routing):**
    - Managed automatically under **Cloudflare → Email → Email Routing**.

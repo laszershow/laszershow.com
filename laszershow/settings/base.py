@@ -39,6 +39,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "laszershow.middleware.AdminSubdomainMiddleware",
     "laszershow.middleware.AdminLoginThrottleMiddleware",
     "analytics.middleware.PageViewMiddleware",
 ]
@@ -89,6 +90,11 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
+STATIC_ASSET_VERSION = os.environ.get("STATIC_ASSET_VERSION", "").strip()
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "laszershow.storage.VersionedStaticFilesStorage"},
+}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "mediafiles"
@@ -107,9 +113,10 @@ ADSENSE_SLOT_ARCADE = os.environ.get("ADSENSE_SLOT_ARCADE", "").strip()
 # Bearer token authenticating CI/nightly QA telemetry POSTs to /api/test-runs/
 TEST_TELEMETRY_TOKEN = os.environ.get("TEST_TELEMETRY_TOKEN", "").strip()
 
-# Hardened Django Admin path & login brute-force lockout
+# Hardened Django Admin path, optional dedicated subdomain, & login brute-force lockout
 _raw_admin_path = os.environ.get("ADMIN_URL_PATH", "admin/").strip().strip("/")
 ADMIN_URL_PATH = f"{_raw_admin_path}/" if _raw_admin_path else "admin/"
+ADMIN_SUBDOMAIN_HOST = os.environ.get("ADMIN_SUBDOMAIN_HOST", "").strip().lower()
 ADMIN_LOGIN_MAX_ATTEMPTS = int(os.environ.get("ADMIN_LOGIN_MAX_ATTEMPTS", "5"))
 ADMIN_LOGIN_LOCKOUT_SECONDS = int(os.environ.get("ADMIN_LOGIN_LOCKOUT_SECONDS", "900"))
 

@@ -2,7 +2,7 @@
 from django.contrib import admin
 from django.templatetags.static import static
 from django.utils.html import format_html
-from focus.models import BlogComment, FocusCategory, FocusEntry
+from focus.models import BlogComment, FocusCategory, FocusEntry, next_wednesday_release
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
 
@@ -23,13 +23,26 @@ class FocusCategoryAdmin(admin.ModelAdmin):
 @admin.register(FocusEntry)
 class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
     form = FocusEntryAdminForm
-    list_display = ("title", "category", "tag_list", "comment_count", "is_published", "posted", "updated_at")
+    list_display = (
+        "title",
+        "category",
+        "status_badge",
+        "published_at",
+        "tag_list",
+        "comment_count",
+        "is_published",
+        "updated_at",
+    )
     list_editable = ("is_published",)
-    list_filter = ("is_published", "category", "posted")
+    list_filter = ("is_published", "category", "published_at")
     search_fields = ("title", "summary", "body")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("hero_preview",)
-    actions = ("publish_selected", "unpublish_selected")
+    actions = ("publish_selected", "schedule_next_wednesday", "unpublish_selected")
+
+    @admin.display(description="Status")
+    def status_badge(self, obj):
+        return obj.status_label
 
     @admin.display(description="Tags")
     def tag_list(self, obj):
@@ -54,6 +67,22 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
         updated = queryset.update(is_published=True)
         self.message_user(request, f"Published {updated} post(s).")
 
+    @admin.action(description="Schedule for next Wednesday (9:00 AM PT)")
+    def schedule_next_wednesday(self, request, queryset):
+        target = next_wednesday_release()
+        entries = list(queryset)
+        updated = queryset.update(is_published=True, published_at=target)
+        for entry in entries:
+            linked = SiteUpdate.for_source(entry)
+            if linked:
+                linked.is_published = True
+                linked.published_at = target
+                linked.save(update_fields=["is_published", "published_at", "updated_at"])
+        self.message_user(
+            request,
+            f"Scheduled {updated} post(s) for {target.strftime('%Y-%m-%d %H:%M UTC')} (Wednesday 9:00 AM PT).",
+        )
+
     @admin.action(description="Unpublish selected posts")
     def unpublish_selected(self, request, queryset):
         updated = queryset.update(is_published=False)
@@ -66,6 +95,7 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
             "summary": obj.excerpt,
             "url": obj.get_absolute_url(),
             "is_published": obj.is_published,
+            "published_at": obj.published_at,
         }
 
 

@@ -33,12 +33,16 @@ class SeoEndpointsTests(TestCase):
         self.assertContains(resp, 'name="description"')
         self.assertContains(resp, 'property="og:title"')
         self.assertContains(resp, 'rel="canonical"')
+        self.assertContains(resp, 'property="og:image"')
+        self.assertContains(resp, "laszershow-social-card.png")
+        self.assertContains(resp, 'name="twitter:card" content="summary_large_image"')
+        self.assertContains(resp, 'name="twitter:image"')
 
     def test_responsive_banner_picture_and_lightweight_svg(self):
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'class="site-banner-link"')
-        self.assertContains(resp, "main_banner.svg?v=4")
+        self.assertContains(resp, "main_banner.svg")
         self.assertContains(resp, "laszershow-mark-neon.svg")
         self.assertContains(resp, 'fetchpriority="high"')
 
@@ -69,6 +73,19 @@ class SeoEndpointsTests(TestCase):
         css = css_path.read_text(encoding="utf-8")
         self.assertIn(".sr-only {", css)
         self.assertIn("clip: rect(0, 0, 0, 0);", css)
+
+    @override_settings(STATIC_ASSET_VERSION="abc123def456")
+    def test_static_asset_version_appended_automatically(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "/static/laszershow/site.css?v=abc123def456")
+        self.assertContains(resp, "/static/laszershow/assets/main_banner.svg?v=abc123def456")
+
+    @override_settings(STATIC_ASSET_VERSION="")
+    def test_static_asset_version_omitted_when_blank(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'href="/static/laszershow/site.css"')
 
 
 class SecurityHardeningTests(TestCase):
@@ -119,6 +136,41 @@ class SecurityHardeningTests(TestCase):
         resp = self.client.get("/robots.txt")
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Disallow: /secret-console/")
+
+    @override_settings(
+        ADMIN_SUBDOMAIN_HOST="admin.laszershow.com",
+        ALLOWED_HOSTS=["laszershow.com", "admin.laszershow.com", "testserver"],
+        ADMIN_LOGIN_MAX_ATTEMPTS=2,
+        ADMIN_LOGIN_LOCKOUT_SECONDS=60,
+    )
+    def test_admin_subdomain_routing_and_main_domain_block(self):
+        main_admin = self.client.get("/admin/", HTTP_HOST="laszershow.com")
+        self.assertEqual(main_admin.status_code, 404)
+        main_login = self.client.get("/admin/login/", HTTP_HOST="laszershow.com")
+        self.assertEqual(main_login.status_code, 404)
+
+        sub_root = self.client.get("/", HTTP_HOST="admin.laszershow.com")
+        self.assertEqual(sub_root.status_code, 302)
+        self.assertIn("/login/", sub_root["Location"])
+
+        sub_login = self.client.get("/login/", HTTP_HOST="admin.laszershow.com")
+        self.assertEqual(sub_login.status_code, 200)
+
+        for _ in range(2):
+            resp = self.client.post(
+                "/login/",
+                {"username": "sec_admin", "password": "wrong-password"},
+                HTTP_HOST="admin.laszershow.com",
+                REMOTE_ADDR="203.0.113.55",
+            )
+            self.assertEqual(resp.status_code, 200)
+        locked = self.client.post(
+            "/login/",
+            {"username": "sec_admin", "password": "wrong-password"},
+            HTTP_HOST="admin.laszershow.com",
+            REMOTE_ADDR="203.0.113.55",
+        )
+        self.assertEqual(locked.status_code, 429)
 
 
 class HealthCheckTests(TestCase):

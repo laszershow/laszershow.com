@@ -1,8 +1,35 @@
 """Database models for the laszer//focus blog app."""
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 from taggit.managers import TaggableManager
+
+PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
+
+
+def next_wednesday_release(reference=None) -> datetime:
+    """
+    Return the next upcoming Wednesday at 9:00 AM America/Los_Angeles (as a UTC-aware datetime).
+
+    Always strictly in the future: if called on a Wednesday at or after 9:00 AM PT,
+    returns the following Wednesday.
+    """
+    now_pt = (reference or timezone.now()).astimezone(PACIFIC_TZ)
+    days_ahead = (2 - now_pt.weekday()) % 7  # Monday=0, Tuesday=1, Wednesday=2
+    target_date = now_pt.date() + timedelta(days=days_ahead)
+    target_pt = datetime.combine(target_date, time(9, 0), tzinfo=PACIFIC_TZ)
+    if target_pt <= now_pt:
+        target_pt = datetime.combine(target_date + timedelta(days=7), time(9, 0), tzinfo=PACIFIC_TZ)
+    return target_pt.astimezone(ZoneInfo("UTC"))
+
+
+class FocusEntryQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(is_published=True, published_at__lte=timezone.now())
 
 
 class FocusCategory(models.Model):
@@ -41,6 +68,11 @@ class FocusEntry(models.Model):
     )
     body = models.TextField()
     posted = models.DateField(db_index=True, auto_now_add=True)
+    published_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+        help_text="Release date/time. Defaults to now (same-day release); set a future timestamp to schedule.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
     category = models.ForeignKey("focus.FocusCategory", on_delete=models.CASCADE)
     tags = TaggableManager(blank=True)
@@ -49,8 +81,10 @@ class FocusEntry(models.Model):
         help_text="Uncheck to save as a private draft.",
     )
 
+    objects = FocusEntryQuerySet.as_manager()
+
     class Meta:
-        ordering = ["-posted", "-id"]
+        ordering = ["-published_at", "-id"]
         verbose_name = "Focus entry"
         verbose_name_plural = "Focus entries"
 
@@ -59,6 +93,14 @@ class FocusEntry(models.Model):
 
     def get_absolute_url(self):
         return reverse("view_focus_entry", kwargs={"slug": self.slug})
+
+    @property
+    def status_label(self) -> str:
+        if not self.is_published:
+            return "Draft"
+        if self.published_at and self.published_at > timezone.now():
+            return "Scheduled"
+        return "Live"
 
     @property
     def excerpt(self) -> str:

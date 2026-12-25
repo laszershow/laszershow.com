@@ -1,4 +1,4 @@
-{$SITE_ADDRESS:laszershow.com, www.laszershow.com} {
+{$SITE_ADDRESS:laszershow.com, www.laszershow.com, admin.laszershow.com} {
     encode gzip zstd
 
     header {

@@ -4,7 +4,7 @@
 {% block title %}laszershow.com | laszer//focus{% endblock title %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}">
 {% endblock extra_head %}
 
 {% block header_content %}
@@ -45,7 +45,7 @@
 			</div>
 
 			<p class="blog-meta">
-				<time datetime="{{ entry.posted|date:'Y-m-d' }}">{{ entry.posted|date:"M j, Y" }}</time>
+				<time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
 			</p>
 
 			<p>{{ entry.excerpt }}</p>

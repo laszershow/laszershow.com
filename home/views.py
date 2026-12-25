@@ -195,11 +195,13 @@ BRAND_ASSETS = [
         "title": "social share card",
         "filename": "laszershow-social-card.svg",
         "static_path": "laszershow/assets/brand/laszershow-social-card.svg",
+        "png_filename": "laszershow-social-card.png",
+        "png_static_path": "laszershow/assets/brand/laszershow-social-card.png",
         "format": "svg",
         "dimensions": "1200 × 630",
         "surface": "dark",
         "wide": True,
-        "description": "Standard 1200 × 630 Open Graph and link-preview card highlighting laszershow.com and its sub-brands.",
+        "description": "Standard 1200 × 630 Open Graph and link-preview card highlighting laszershow.com and its sub-brands (PNG included for social scrapers).",
     },
 ]
 

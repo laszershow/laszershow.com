@@ -182,6 +182,9 @@ class SiteUpdate(models.Model):
             if url and existing.url != url:
                 existing.url = url
                 changed_fields.append("url")
+            if published_at is not None and existing.published_at != published_at:
+                existing.published_at = published_at
+                changed_fields.append("published_at")
             if changed_fields:
                 changed_fields.append("updated_at")
                 existing.save(update_fields=changed_fields)

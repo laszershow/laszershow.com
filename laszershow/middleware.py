@@ -1,12 +1,49 @@
-"""Security middleware for Django Admin login brute-force throttling."""
+"""Security middleware for Django Admin subdomain routing and login brute-force throttling."""
 import hashlib
 import logging
 
 from django.conf import settings
 from django.core.cache import cache
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseNotFound
 
 logger = logging.getLogger(__name__)
+
+
+def _request_hostname(request) -> str:
+    """Return the normalized lowercase hostname (without port) for a request."""
+    return request.get_host().split(":", 1)[0].strip().lower()
+
+
+class AdminSubdomainMiddleware:
+    """
+    Route Django Admin exclusively to ADMIN_SUBDOMAIN_HOST when configured.
+
+    - Requests to ADMIN_SUBDOMAIN_HOST (e.g. admin.laszershow.com) use
+      `laszershow.admin_urls` so Django Admin is served at `/`.
+    - Requests to any other host (e.g. laszershow.com) receive 404 on
+      `ADMIN_URL_PATH` so the admin panel is never exposed on the main domain.
+    - When ADMIN_SUBDOMAIN_HOST is blank (local dev / tests), this middleware is a no-op.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        admin_host = getattr(settings, "ADMIN_SUBDOMAIN_HOST", "").strip().lower()
+        if not admin_host:
+            return self.get_response(request)
+
+        if _request_hostname(request) == admin_host:
+            request.urlconf = "laszershow.admin_urls"
+            return self.get_response(request)
+
+        admin_prefix = getattr(settings, "ADMIN_URL_PATH", "admin/").strip("/")
+        if admin_prefix and (
+            request.path == f"/{admin_prefix}" or request.path.startswith(f"/{admin_prefix}/")
+        ):
+            return HttpResponseNotFound("Not found.")
+
+        return self.get_response(request)
 
 
 class AdminLoginThrottleMiddleware:
@@ -32,6 +69,9 @@ class AdminLoginThrottleMiddleware:
     def _is_admin_login_post(request) -> bool:
         if request.method != "POST":
             return False
+        admin_host = getattr(settings, "ADMIN_SUBDOMAIN_HOST", "").strip().lower()
+        if admin_host and _request_hostname(request) == admin_host:
+            return request.path == "/login/"
         admin_prefix = getattr(settings, "ADMIN_URL_PATH", "admin/").strip("/")
         login_path = f"/{admin_prefix}/login/"
         return request.path == login_path

@@ -247,6 +247,7 @@ class SiteUpdateFeedTests(TestCase):
         # Major renders as card, minor renders as compact row (without extra level pills)
         self.assertIn("feed-card-major", html)
         self.assertIn("feed-row-minor", html)
+        self.assertIn('data-category="site"', html)
         self.assertNotIn("feed-level-tag", html)
         self.assertNotIn("feed-filter-bar", html)
 
@@ -328,6 +329,8 @@ class FeedAdminOptInTests(TestCase):
                 "body": entry.body,
                 "category": self.category.pk,
                 "tags": "",
+                "published_at_0": "2026-12-25",
+                "published_at_1": "12:00:00",
                 "is_published": True,
                 "feed_announcement": "",
             },
@@ -346,6 +349,8 @@ class FeedAdminOptInTests(TestCase):
                 "body": entry.body,
                 "category": self.category.pk,
                 "tags": "",
+                "published_at_0": "2026-12-25",
+                "published_at_1": "12:00:00",
                 "is_published": True,
                 "feed_announcement": SiteUpdate.Significance.MAJOR,
             },
@@ -361,7 +366,7 @@ class FeedAdminOptInTests(TestCase):
         self.assertEqual(linked.url, form_major.instance.get_absolute_url())
         self.assertTrue(linked.is_published)
 
-        # 3. Customizing feed summary is preserved on subsequent edits & level switches
+        # 3. Customizing feed summary is preserved on subsequent edits & rescheduling syncs published_at
         linked.summary = "Custom punchy feed summary!"
         linked.save()
 
@@ -373,6 +378,8 @@ class FeedAdminOptInTests(TestCase):
                 "body": "Typo fixed.",
                 "category": self.category.pk,
                 "tags": "",
+                "published_at_0": "2026-12-30",
+                "published_at_1": "17:00:00",
                 "is_published": True,
                 "feed_announcement": SiteUpdate.Significance.MINOR,
             },
@@ -385,6 +392,7 @@ class FeedAdminOptInTests(TestCase):
         self.assertEqual(SiteUpdate.objects.count(), 1)
         self.assertEqual(linked.significance, SiteUpdate.Significance.MINOR)
         self.assertEqual(linked.summary, "Custom punchy feed summary!")
+        self.assertEqual(linked.published_at, form_minor.instance.published_at)
 
         # 4. Unchecking is_published on FocusEntry hides the linked SiteUpdate
         form_unpub = FormClass(
@@ -395,6 +403,8 @@ class FeedAdminOptInTests(TestCase):
                 "body": "Typo fixed.",
                 "category": self.category.pk,
                 "tags": "",
+                "published_at_0": "2026-12-30",
+                "published_at_1": "17:00:00",
                 "is_published": False,
                 "feed_announcement": SiteUpdate.Significance.MINOR,
             },

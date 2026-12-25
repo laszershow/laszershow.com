@@ -16,11 +16,17 @@
 		<meta property="og:title" content="{% block og_title %}laszershow.com{% endblock og_title %}">
 		<meta property="og:description" content="{% block og_description %}Portfolio, engineering sandbox, laszer//cade browser games, and laszer//focus articles.{% endblock og_description %}">
 		<meta property="og:url" content="https://laszershow.com{{ request.path }}">
-		<meta name="twitter:card" content="summary">
+		{% static 'laszershow/assets/brand/laszershow-social-card.png' as default_og_image %}
+		<meta property="og:image" content="{% block og_image %}{% if default_og_image|slice:':4' == 'http' %}{{ default_og_image }}{% else %}https://laszershow.com{{ default_og_image }}{% endif %}{% endblock og_image %}">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="{% block og_image_alt %}laszershow.com — portfolio, engineering sandbox, and browser arcade{% endblock og_image_alt %}">
+		<meta name="twitter:card" content="summary_large_image">
+		<meta name="twitter:image" content="{% block twitter_image %}{% if default_og_image|slice:':4' == 'http' %}{{ default_og_image }}{% else %}https://laszershow.com{{ default_og_image }}{% endif %}{% endblock twitter_image %}">
 		<base href="/">
 		<link rel="icon" type="image/svg+xml" href="{% static 'laszershow/assets/brand/laszershow-mark-neon.svg' %}">
 		<link rel="apple-touch-icon" href="{% static 'laszershow/assets/brand/laszershow-mark-neon.png' %}">
-		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=24">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}">
 		{% block extra_head %}{% endblock extra_head %}
 		{% if adsense.enabled %}
 		<meta name="google-adsense-account" content="{{ adsense.client_id }}">
@@ -33,7 +39,7 @@
 
 		<header class="site-banner">
 			<a href="{% url 'home' %}" class="site-banner-link" aria-label="laszershow.com home">
-				<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}?v=4" alt="laszershow.com banner" fetchpriority="high">
+				<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner" fetchpriority="high">
 			</a>
 		</header>
 

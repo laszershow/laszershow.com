@@ -119,6 +119,7 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APP_IMAGE: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          STATIC_ASSET_VERSION: ${{ github.sha }}
           DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
           DB_NAME: ${{ secrets.DB_NAME || 'laszershow' }}
           DB_USER: ${{ secrets.DB_USER || 'laszershow' }}
@@ -160,6 +161,7 @@ jobs:
           # Write .env securely on the server without echoing secrets into shell args
           ssh ${SSH_OPTS} "${REMOTE}" "umask 077 && cat > /opt/laszershow/.env" <<EOF
           APP_IMAGE=${APP_IMAGE}
+          STATIC_ASSET_VERSION=${STATIC_ASSET_VERSION:0:12}
           DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
           DB_NAME=${DB_NAME}
           DB_USER=${DB_USER}

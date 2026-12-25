@@ -145,6 +145,13 @@ class AccountsFlowTests(TestCase):
         self.assertEqual(reset_resp.status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["qa_runner@example.com"])
+        self.assertIn("noreply@laszershow.com", mail.outbox[0].body)
+        self.assertIn("support@laszershow.com", mail.outbox[0].body)
+        self.assertTrue(mail.outbox[0].alternatives)
+        html_body, mime_type = mail.outbox[0].alternatives[0]
+        self.assertEqual(mime_type, "text/html")
+        self.assertIn("laszershow-mark-neon.png", html_body)
+        self.assertIn("support@laszershow.com", html_body)
 
         # Self-service account deletion requires DELETE + correct password
         self.client.force_login(user)

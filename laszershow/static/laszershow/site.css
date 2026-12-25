@@ -137,7 +137,7 @@ a:hover {
     width: 100%;
     max-width: 100%;
     height: auto;
-    aspect-ratio: 148.77248 / 14.808687;
+    aspect-ratio: 10 / 1;
     margin: auto;
     padding: 10px;
     filter: drop-shadow(0 0 1vmax var(--color-white-transparent));

@@ -18,8 +18,9 @@
 		<meta property="og:url" content="https://laszershow.com{{ request.path }}">
 		<meta name="twitter:card" content="summary">
 		<base href="/">
-		<link rel="icon" href="{% static 'laszershow/assets/icons/icon.svg' %}">
-		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=23">
+		<link rel="icon" type="image/svg+xml" href="{% static 'laszershow/assets/brand/laszershow-mark-neon.svg' %}">
+		<link rel="apple-touch-icon" href="{% static 'laszershow/assets/brand/laszershow-mark-neon.png' %}">
+		<link rel="stylesheet" href="{% static 'laszershow/site.css' %}?v=24">
 		{% block extra_head %}{% endblock extra_head %}
 		{% if adsense.enabled %}
 		<meta name="google-adsense-account" content="{{ adsense.client_id }}">
@@ -32,7 +33,7 @@
 
 		<header class="site-banner">
 			<a href="{% url 'home' %}" class="site-banner-link" aria-label="laszershow.com home">
-				<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}?v=3" alt="laszershow.com banner" fetchpriority="high">
+				<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}?v=4" alt="laszershow.com banner" fetchpriority="high">
 			</a>
 		</header>
 

@@ -124,6 +124,41 @@ class SecurityHardeningTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Disallow: /secret-console/")
 
+    @override_settings(
+        ADMIN_SUBDOMAIN_HOST="admin.laszershow.com",
+        ALLOWED_HOSTS=["laszershow.com", "admin.laszershow.com", "testserver"],
+        ADMIN_LOGIN_MAX_ATTEMPTS=2,
+        ADMIN_LOGIN_LOCKOUT_SECONDS=60,
+    )
+    def test_admin_subdomain_routing_and_main_domain_block(self):
+        main_admin = self.client.get("/admin/", HTTP_HOST="laszershow.com")
+        self.assertEqual(main_admin.status_code, 404)
+        main_login = self.client.get("/admin/login/", HTTP_HOST="laszershow.com")
+        self.assertEqual(main_login.status_code, 404)
+
+        sub_root = self.client.get("/", HTTP_HOST="admin.laszershow.com")
+        self.assertEqual(sub_root.status_code, 302)
+        self.assertIn("/login/", sub_root["Location"])
+
+        sub_login = self.client.get("/login/", HTTP_HOST="admin.laszershow.com")
+        self.assertEqual(sub_login.status_code, 200)
+
+        for _ in range(2):
+            resp = self.client.post(
+                "/login/",
+                {"username": "sec_admin", "password": "wrong-password"},
+                HTTP_HOST="admin.laszershow.com",
+                REMOTE_ADDR="203.0.113.55",
+            )
+            self.assertEqual(resp.status_code, 200)
+        locked = self.client.post(
+            "/login/",
+            {"username": "sec_admin", "password": "wrong-password"},
+            HTTP_HOST="admin.laszershow.com",
+            REMOTE_ADDR="203.0.113.55",
+        )
+        self.assertEqual(locked.status_code, 429)
+
 
 class HealthCheckTests(TestCase):
     def test_health_check_returns_200_with_database_ok(self):

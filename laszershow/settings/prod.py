@@ -15,20 +15,29 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("DJANGO_SECRET_KEY environment variable must be set in production.")
 
+# Dedicated Django Admin subdomain (blocks /admin/ on main domain)
+ADMIN_SUBDOMAIN_HOST = os.environ.get("ADMIN_SUBDOMAIN_HOST", "admin.laszershow.com").strip().lower()
+
 # Allowed hosts (production domains + optional comma-separated ALLOWED_HOSTS env var)
 _extra_hosts = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 ALLOWED_HOSTS = [
     "laszershow.com",
     "www.laszershow.com",
+    "admin.laszershow.com",
     "localhost",
     "127.0.0.1",
     *_extra_hosts,
 ]
+if ADMIN_SUBDOMAIN_HOST and ADMIN_SUBDOMAIN_HOST not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(ADMIN_SUBDOMAIN_HOST)
 
 CSRF_TRUSTED_ORIGINS = [
     "https://laszershow.com",
     "https://www.laszershow.com",
+    "https://admin.laszershow.com",
 ]
+if ADMIN_SUBDOMAIN_HOST and f"https://{ADMIN_SUBDOMAIN_HOST}" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{ADMIN_SUBDOMAIN_HOST}")
 
 CORS_ALLOWED_ORIGINS = [
     "https://laszershow.com",

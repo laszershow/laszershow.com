@@ -6,6 +6,7 @@ services:
     image: laszershow:local
     environment:
       SECURE_SSL_REDIRECT: "false"
+      ADMIN_SUBDOMAIN_HOST: ""
 
   caddy:
     environment:

@@ -45,7 +45,7 @@
 			</div>
 
 			<p class="blog-meta">
-				<time datetime="{{ entry.posted|date:'Y-m-d' }}">{{ entry.posted|date:"M j, Y" }}</time>
+				<time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
 			</p>
 
 			<p>{{ entry.excerpt }}</p>

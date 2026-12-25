@@ -12,7 +12,10 @@
 	</div>
 </div>
 <p class="blog-meta blog-hero-meta">
-	posted <time datetime="{{ entry.posted|date:'Y-m-d' }}">{{ entry.posted|date:"M j, Y" }}</time>
+	posted <time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
+	{% if is_preview %}
+		<span class="status-badge badge-featured">staff preview ({{ entry.status_label|lower }})</span>
+	{% endif %}
 </p>
 
 {% if entry.tags.all %}

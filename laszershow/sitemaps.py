@@ -34,7 +34,7 @@ class FocusEntrySitemap(Sitemap):
     priority = 0.7
 
     def items(self):
-        return FocusEntry.objects.filter(is_published=True)
+        return FocusEntry.objects.published()
 
     def lastmod(self, obj):
         return obj.updated_at

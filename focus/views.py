@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.db.models import Prefetch
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from focus.models import BlogComment, FocusCategory, FocusEntry
@@ -22,9 +23,10 @@ def focus_index(request):
     """Render the laszer//focus index with optional category or tag filtering."""
     active_category = request.GET.get("category", "").strip()
     active_tag = request.GET.get("tag", "").strip()
+    now = timezone.now()
 
     entries = (
-        FocusEntry.objects.filter(is_published=True)
+        FocusEntry.objects.published()
         .select_related("category")
         .prefetch_related("tags")
     )
@@ -35,7 +37,10 @@ def focus_index(request):
         entries = entries.filter(tags__slug=active_tag).distinct()
 
     categories = (
-        FocusCategory.objects.filter(focusentry__is_published=True)
+        FocusCategory.objects.filter(
+            focusentry__is_published=True,
+            focusentry__published_at__lte=now,
+        )
         .distinct()
         .order_by("title")
     )
@@ -58,17 +63,18 @@ def focus_index(request):
 
 
 def view_focus_entry(request, slug):
-    """Render a single published laszer//focus entry with moderated comments."""
+    """Render a single published laszer//focus entry (or staff preview for scheduled/draft posts)."""
     visible_replies = BlogComment.objects.filter(
         is_approved=True,
         is_deleted=False,
     ).select_related("author")
 
-    entry = get_object_or_404(
-        FocusEntry.objects.select_related("category").prefetch_related("tags"),
-        slug=slug,
-        is_published=True,
-    )
+    base_qs = FocusEntry.objects.select_related("category").prefetch_related("tags")
+    if request.user.is_staff:
+        entry = get_object_or_404(base_qs, slug=slug)
+    else:
+        entry = get_object_or_404(base_qs.published(), slug=slug)
+
     top_comments = list(
         BlogComment.objects.filter(
             entry=entry,
@@ -89,6 +95,7 @@ def view_focus_entry(request, slug):
             "entry": entry,
             "comments": top_comments,
             "comment_count": comment_count,
+            "is_preview": entry.status_label != "Live",
         },
     )
 
@@ -97,7 +104,7 @@ def view_focus_entry(request, slug):
 @require_POST
 def create_comment(request, slug):
     """Create a plain-text comment or 1-level reply on a published laszer//focus post."""
-    entry = get_object_or_404(FocusEntry, slug=slug, is_published=True)
+    entry = get_object_or_404(FocusEntry.objects.published(), slug=slug)
 
     rate_key = f"focus_comment_rate:{request.user.pk}"
     recent = cache.get(rate_key, 0)

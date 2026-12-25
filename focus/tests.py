@@ -176,3 +176,102 @@ class FocusCommentTests(TestCase):
 
         throttled = self.client.post(create_url, data={"body": "One too many"})
         self.assertEqual(throttled.status_code, 429)
+
+
+class FocusScheduledPublishingTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.contrib.auth import get_user_model
+        from django.utils import timezone
+
+        User = get_user_model()
+        self.staff = User.objects.create_superuser(
+            username="sched_admin",
+            email="sched@example.com",
+            password="Str0ngPassword!123",
+        )
+        self.future_cat = FocusCategory.objects.create(title="Future Drops", slug="future-drops")
+        self.future_at = timezone.now() + timedelta(days=5)
+        self.scheduled = FocusEntry.objects.create(
+            title="Next Wednesday Deep Dive",
+            slug="next-wednesday-deep-dive",
+            summary="Queued for Wednesday.",
+            body="Scheduled body text.",
+            category=self.future_cat,
+            is_published=True,
+            published_at=self.future_at,
+        )
+        self.scheduled.tags.add("wednesday")
+
+    def test_scheduled_post_hidden_from_public_and_sitemap_but_visible_to_staff(self):
+        self.assertEqual(self.scheduled.status_label, "Scheduled")
+
+        # Hidden from index, category/tag filters, and sitemap
+        idx = self.client.get(reverse("focus"))
+        self.assertNotContains(idx, "Next Wednesday Deep Dive")
+        self.assertNotContains(idx, "Future Drops")
+
+        tag_resp = self.client.get(reverse("focus") + "?tag=wednesday")
+        self.assertNotContains(tag_resp, "Next Wednesday Deep Dive")
+
+        sitemap_resp = self.client.get("/sitemap.xml")
+        self.assertNotContains(sitemap_resp, "next-wednesday-deep-dive")
+
+        # Anonymous visitor gets 404 on detail URL
+        anon_detail = self.client.get(self.scheduled.get_absolute_url())
+        self.assertEqual(anon_detail.status_code, 404)
+
+        # Staff user can preview scheduled post before release
+        self.client.force_login(self.staff)
+        staff_detail = self.client.get(self.scheduled.get_absolute_url())
+        self.assertEqual(staff_detail.status_code, 200)
+        self.assertContains(staff_detail, "Next Wednesday Deep Dive")
+        self.assertContains(staff_detail, "staff preview (scheduled)")
+
+    def test_next_wednesday_release_helper_and_admin_action_syncs_feed(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from django.contrib.admin.sites import AdminSite
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.test import RequestFactory
+        from focus.admin import FocusEntryAdmin
+        from focus.models import PACIFIC_TZ, next_wednesday_release
+        from home.models import SiteUpdate
+
+        # On a Wednesday AFTER 9:00 AM PT, next_wednesday_release must jump 7 days ahead
+        wed_afternoon = datetime(2026, 12, 30, 10, 30, tzinfo=PACIFIC_TZ)  # Dec 30 2026 is Wednesday
+        target = next_wednesday_release(reference=wed_afternoon)
+        target_pt = target.astimezone(PACIFIC_TZ)
+        self.assertEqual(target_pt.weekday(), 2)
+        self.assertEqual((target_pt.hour, target_pt.minute), (9, 0))
+        self.assertEqual(target_pt.date().isoformat(), "2027-01-06")
+
+        # On a Tuesday, next_wednesday_release picks tomorrow at 9:00 AM PT
+        tue_evening = datetime(2026, 12, 29, 18, 0, tzinfo=PACIFIC_TZ)
+        next_day = next_wednesday_release(reference=tue_evening).astimezone(PACIFIC_TZ)
+        self.assertEqual(next_day.date().isoformat(), "2026-12-30")
+        self.assertEqual(next_day.tzinfo, PACIFIC_TZ)
+
+        # Admin action schedules post and syncs linked SiteUpdate.published_at
+        linked = SiteUpdate.sync_from_source(
+            self.scheduled,
+            SiteUpdate.Significance.MAJOR,
+            category=SiteUpdate.Category.BLOG,
+            title=self.scheduled.title,
+            summary=self.scheduled.summary,
+            url=self.scheduled.get_absolute_url(),
+            is_published=True,
+            published_at=self.scheduled.published_at,
+        )
+        req = RequestFactory().post("/admin/")
+        req.user = self.staff
+        req.session = {}
+        req._messages = FallbackStorage(req)
+
+        admin_inst = FocusEntryAdmin(FocusEntry, AdminSite())
+        admin_inst.schedule_next_wednesday(req, FocusEntry.objects.filter(pk=self.scheduled.pk))
+
+        self.scheduled.refresh_from_db()
+        linked.refresh_from_db()
+        self.assertEqual(self.scheduled.published_at, linked.published_at)
+        self.assertEqual(self.scheduled.published_at.astimezone(ZoneInfo("America/Los_Angeles")).weekday(), 2)

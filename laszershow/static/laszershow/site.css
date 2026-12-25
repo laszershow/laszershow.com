@@ -1702,10 +1702,11 @@ a.status-badge:hover {
 
 /* Accounts, Auth Forms & Profiles */
 .nav-link-account {
-    border: 1px solid rgba(0, 229, 255, 0.45);
-    border-radius: 999px;
-    padding: 0.25rem 0.75rem !important;
-    color: var(--color-cyan) !important;
+    color: var(--color-cyan);
+}
+
+a.nav-link.nav-link-account:hover {
+    color: var(--color-lime) !important;
 }
 
 .auth-card {

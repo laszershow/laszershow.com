@@ -190,7 +190,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guide.
    | `EMAIL_HOST` | Optional | SMTP server (e.g. `smtp.resend.com`; blank = console fallback) |
    | `EMAIL_HOST_USER` | Optional | SMTP username (e.g. `resend`) |
    | `EMAIL_HOST_PASSWORD` | Optional | SMTP password / API key |
-   | `DEFAULT_FROM_EMAIL` | Optional | Sender header (defaults to `laszershow.com <noreply@laszershow.com>`) |
+   | `EMAIL_DEFAULT_ADDRESS` | Optional | Sender header (defaults to `laszershow.com <noreply@laszershow.com>`) |
 
 See [docs/email-and-dns.md](docs/email-and-dns.md) for the full Cloudflare DNS, Email Routing (`contact@laszershow.com`), and Resend SMTP runbook.
 

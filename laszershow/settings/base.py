@@ -120,7 +120,8 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "true").lower() == "true"
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "").strip()
 DEFAULT_FROM_EMAIL = (
-    os.environ.get("DEFAULT_FROM_EMAIL", "").strip()
+    os.environ.get("EMAIL_DEFAULT_ADDRESS", "").strip()
+    or os.environ.get("DEFAULT_FROM_EMAIL", "").strip()
     or "laszershow.com <noreply@laszershow.com>"
 )
 SERVER_EMAIL = DEFAULT_FROM_EMAIL

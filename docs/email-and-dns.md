@@ -46,7 +46,7 @@ Configured in **GitHub → Settings → Secrets and variables → Actions** and 
 | `EMAIL_USE_TLS` | `true` |
 | `EMAIL_HOST_USER` | `resend` |
 | `EMAIL_HOST_PASSWORD` | `<Resend API key>` |
-| `DEFAULT_FROM_EMAIL` | `laszershow.com <noreply@laszershow.com>` |
+| `EMAIL_DEFAULT_ADDRESS` | `laszershow.com <noreply@laszershow.com>` |
 
 ### Verifying Live Delivery on Lightsail
 

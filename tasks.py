@@ -174,6 +174,84 @@ def superuser(c):
     c.run("python manage.py createsuperuser", pty=True)
 
 
+def _git_lines(args: list[str]) -> list[str]:
+    """Run a git command and return stripped non-empty output lines."""
+    output = subprocess.check_output(["git", *args], text=True)
+    return [line.strip() for line in output.splitlines() if line.strip()]
+
+
+@task
+def cleanup_branches(c, dry_run=False, remote=True):
+    """Sync main and prune merged/gone local and remote branches (safe for Squash & Merge)."""
+    protected = {"main", "master"}
+
+    dirty = _git_lines(["status", "--porcelain"])
+    if dirty and not dry_run:
+        print("Working tree has uncommitted changes. Commit or stash them before cleaning up branches.")
+        raise SystemExit(1)
+
+    print("Fetching and pruning stale remote references...")
+    c.run("git fetch --prune origin")
+
+    current_branch = _git_lines(["branch", "--show-current"])
+    if not dry_run:
+        if not current_branch or current_branch[0] != "main":
+            c.run("git checkout main")
+        c.run("git pull --ff-only origin main")
+
+    # Local branches merged into main OR whose remote tracking branch is [gone] (Squash & Merge)
+    merged_local = {
+        line.lstrip("* ").strip()
+        for line in _git_lines(["branch", "--merged", "origin/main"])
+    }
+    gone_local: set[str] = set()
+    for line in _git_lines(
+        ["for-each-ref", "--format=%(refname:short)|%(upstream:track)", "refs/heads"]
+    ):
+        branch_name, _, track = line.partition("|")
+        if "[gone]" in track:
+            gone_local.add(branch_name.strip())
+
+    local_targets = sorted((merged_local | gone_local) - protected)
+    if local_targets:
+        for branch in local_targets:
+            if dry_run:
+                print(f"[dry-run] Would delete local branch: {branch}")
+            else:
+                c.run(f"git branch -D {branch}")
+    else:
+        print("No merged or gone local branches to delete.")
+
+    # Stale remote branches already merged into origin/main
+    if remote:
+        remote_targets: list[str] = []
+        for ref in _git_lines(["branch", "-r", "--merged", "origin/main"]):
+            if "->" in ref or not ref.startswith("origin/"):
+                continue
+            branch_name = ref.removeprefix("origin/")
+            if branch_name not in protected:
+                remote_targets.append(branch_name)
+
+        if remote_targets:
+            for branch in sorted(remote_targets):
+                if dry_run:
+                    print(f"[dry-run] Would delete remote branch: origin/{branch}")
+                else:
+                    c.run(f"git push origin --delete {branch}")
+        else:
+            print("No merged remote branches to delete.")
+
+    remaining = [
+        b.lstrip("* ").strip()
+        for b in _git_lines(["branch"])
+        if b.lstrip("* ").strip() not in protected and b.lstrip("* ").strip() not in set(local_targets)
+    ]
+    if remaining:
+        print(f"Kept active/unmerged local branch(es): {', '.join(remaining)}")
+    else:
+        print("All tidy — only main remains locally.")
+
+
 # =============================================================================
 # DOCKER TASKS
 # =============================================================================
@@ -304,6 +382,7 @@ local_ns.add_task(smoke_dry_run, "smoke-dry-run")
 local_ns.add_task(refresh_puzzles, "refresh-puzzles")
 local_ns.add_task(init_local_env, "init")
 local_ns.add_task(superuser, "superuser")
+local_ns.add_task(cleanup_branches, "cleanup-branches")
 
 docker_ns = Collection("docker")
 docker_ns.add_task(build_image, "build")

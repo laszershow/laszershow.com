@@ -140,6 +140,24 @@ class HealthCheckTests(TestCase):
         self.assertEqual(resp.json(), {"status": "unhealthy", "database": "error"})
 
 
+class EmailConfigurationTests(TestCase):
+    def test_send_test_email_command_delivers_message(self):
+        from django.core import mail
+        from django.core.management import call_command
+
+        call_command("send_test_email", "qa@example.com")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["qa@example.com"])
+        self.assertIn("laszershow.com", mail.outbox[0].subject)
+
+    def test_send_test_email_rejects_invalid_address(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("send_test_email", "not-an-email")
+
+
 
 class ErrorPageTests(TestCase):
     def test_custom_404_template_renders(self):

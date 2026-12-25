@@ -586,7 +586,8 @@ class CipherShiftEngineAndApiTests(TestCase):
         resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
-        self.assertLess(html.index('id="csh-form"'), html.index('id="csh-board"'))
+        # Input form sits below the results board so latest guesses stack upward above the keyboard
+        self.assertLess(html.index('id="csh-board"'), html.index('id="csh-form"'))
         self.assertIn("csh-details", html)
         self.assertIn('id="csh-hierarchy-bar"', html)
         self.assertIn('id="csh-sort-btn"', html)

@@ -127,6 +127,7 @@ inv local.refresh-puzzles # Manually rotate daily arcade puzzle letter values
 inv local.migrations      # Make and apply migrations
 inv local.init            # Copy .env.example -> .env
 inv local.superuser       # Create a local Django Admin superuser
+inv local.cleanup-branches # Sync main and prune merged/gone local & remote branches
 inv docker.build      # Build production Docker image locally
 inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
 inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)

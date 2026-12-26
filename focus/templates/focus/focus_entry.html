@@ -48,6 +48,23 @@
 		{{ entry.body_html }}
 	</article>
 
+	{% if prev_entry or next_entry %}
+	<nav class="content-block pane-indigo focus-post-nav" aria-label="Adjacent articles">
+		<div class="focus-post-nav-item">
+			{% if prev_entry %}
+				<span class="focus-post-nav-label">&larr; previous post</span>
+				<a href="{{ prev_entry.get_absolute_url }}" class="focus-post-nav-link">{{ prev_entry.title }}</a>
+			{% endif %}
+		</div>
+		<div class="focus-post-nav-item focus-post-nav-next">
+			{% if next_entry %}
+				<span class="focus-post-nav-label">next post &rarr;</span>
+				<a href="{{ next_entry.get_absolute_url }}" class="focus-post-nav-link">{{ next_entry.title }}</a>
+			{% endif %}
+		</div>
+	</nav>
+	{% endif %}
+
 	<section id="discussion" class="content-block pane-red focus-comments-section" aria-labelledby="discussion-heading">
 		<h2 id="discussion-heading" class="content-header">discussion ({{ comment_count }})</h2>
 

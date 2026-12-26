@@ -323,3 +323,88 @@ class FocusMarkdownAndReadingTimeTests(TestCase):
             is_published=True,
         )
         self.assertEqual(long_entry.reading_time_minutes, 3)
+
+
+class FocusSearchPaginationNavAndRssTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        self.cat = FocusCategory.objects.create(title="QA Notes", slug="qa-notes")
+        now = timezone.now()
+        self.entries = []
+        for idx in range(10):
+            entry = FocusEntry.objects.create(
+                title=f"QA Dispatch #{idx + 1}",
+                slug=f"qa-dispatch-{idx + 1}",
+                summary=f"Summary about selenium-free testing #{idx + 1}",
+                body=f"Detailed notes for dispatch #{idx + 1}.",
+                category=self.cat,
+                is_published=True,
+                published_at=now - timedelta(hours=10 - idx),
+            )
+            self.entries.append(entry)
+
+        self.draft = FocusEntry.objects.create(
+            title="Secret Draft Post",
+            slug="secret-draft-post",
+            body="Do not leak.",
+            category=self.cat,
+            is_published=False,
+        )
+        self.future = FocusEntry.objects.create(
+            title="Future Wednesday Post",
+            slug="future-wednesday-post",
+            body="Not live yet.",
+            category=self.cat,
+            is_published=True,
+            published_at=now + timedelta(days=4),
+        )
+
+    def test_search_and_pagination_preserve_query_params(self):
+        page1 = self.client.get(reverse("focus") + "?category=qa-notes&q=Dispatch")
+        self.assertEqual(page1.status_code, 200)
+        self.assertContains(page1, "QA Dispatch #10")
+        self.assertContains(page1, "page 1 of 2")
+        self.assertContains(page1, "category=qa-notes")
+        self.assertContains(page1, "q=Dispatch")
+        self.assertContains(page1, "page=2")
+        self.assertNotContains(page1, "Secret Draft Post")
+        self.assertNotContains(page1, "Future Wednesday Post")
+
+        page2 = self.client.get(reverse("focus") + "?category=qa-notes&q=Dispatch&page=2")
+        self.assertEqual(page2.status_code, 200)
+        self.assertContains(page2, "QA Dispatch #1")
+        self.assertContains(page2, "page 2 of 2")
+
+    def test_next_and_previous_post_navigation_on_detail_page(self):
+        middle = self.entries[5]  # QA Dispatch #6
+        resp = self.client.get(middle.get_absolute_url())
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "previous post")
+        self.assertContains(resp, "QA Dispatch #5")
+        self.assertContains(resp, "next post")
+        self.assertContains(resp, "QA Dispatch #7")
+        self.assertNotContains(resp, "Future Wednesday Post")
+
+    def test_rss_feeds_are_valid_xml_and_exclude_drafts_and_scheduled(self):
+        import xml.etree.ElementTree as ET
+
+        focus_feed = self.client.get(reverse("focus_feed"))
+        self.assertEqual(focus_feed.status_code, 200)
+        focus_xml = focus_feed.content.decode("utf-8")
+        root = ET.fromstring(focus_xml)
+        self.assertEqual(root.tag, "rss")
+        self.assertIn("QA Dispatch #10", focus_xml)
+        self.assertNotIn("Secret Draft Post", focus_xml)
+        self.assertNotIn("Future Wednesday Post", focus_xml)
+
+        site_feed = self.client.get(reverse("site_feed"))
+        self.assertEqual(site_feed.status_code, 200)
+        site_root = ET.fromstring(site_feed.content.decode("utf-8"))
+        self.assertEqual(site_root.tag, "rss")
+
+        home_resp = self.client.get(reverse("home"))
+        self.assertContains(home_resp, 'type="application/rss+xml"')
+        self.assertContains(home_resp, reverse("focus_feed"))
+        self.assertContains(home_resp, reverse("site_feed"))

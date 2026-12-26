@@ -2436,6 +2436,92 @@ a.nav-link.nav-link-account:hover {
 .codehilite .o, .codehilite .ow { color: #ff6b81; }
 .codehilite .nd, .codehilite .na { color: #ffb84d; }
 
+/* laszer//focus Search, Pagination, & Post Navigation */
+.focus-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.focus-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 280px;
+}
+
+.focus-search-input {
+    flex: 1 1 200px;
+    min-width: 160px;
+    padding: 0.48rem 0.85rem;
+    border-radius: 0.45rem;
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    background: rgba(8, 4, 18, 0.85);
+    color: var(--color-white);
+    font-size: 0.95rem;
+}
+
+.focus-search-input:focus {
+    outline: none;
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2);
+}
+
+.focus-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+}
+
+.focus-pagination-meta {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-light-gray);
+}
+
+.focus-post-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+}
+
+.focus-post-nav-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.focus-post-nav-next {
+    text-align: right;
+    align-items: flex-end;
+}
+
+.focus-post-nav-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-light-gray);
+}
+
+.focus-post-nav-link {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-cyan) !important;
+    text-decoration: none;
+}
+
+.focus-post-nav-link:hover {
+    color: var(--color-lime) !important;
+    text-decoration: underline;
+}
+
 /* Optional Supporter / Sponsor Bar (zero DB writes; dormant unless configured) */
 .supporter-bar {
     padding: 1.15rem 1.4rem;

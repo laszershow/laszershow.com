@@ -1,10 +1,12 @@
 """Views for the laszer//focus app and moderated post comments."""
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.db.models import Prefetch
+from django.core.paginator import Paginator
+from django.db.models import Prefetch, Q
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,27 +16,73 @@ from focus.models import BlogComment, FocusCategory, FocusEntry
 
 logger = logging.getLogger(__name__)
 
+FOCUS_PAGE_SIZE = 8
 COMMENT_RATE_LIMIT = 5
 COMMENT_RATE_WINDOW = 300  # 5 minutes
 COMMENT_MAX_LENGTH = 1500
 
 
+def _build_focus_query_string(*, category: str = "", tag: str = "", q: str = "", page: int = 1) -> str:
+    params = {}
+    if category:
+        params["category"] = category
+    if tag:
+        params["tag"] = tag
+    if q:
+        params["q"] = q
+    if page and int(page) > 1:
+        params["page"] = int(page)
+    encoded = urlencode(params)
+    return f"?{encoded}" if encoded else ""
+
+
 def focus_index(request):
-    """Render the laszer//focus index with optional category or tag filtering."""
+    """Render the laszer//focus index with optional category, tag, keyword search, and pagination."""
     active_category = request.GET.get("category", "").strip()
     active_tag = request.GET.get("tag", "").strip()
+    search_query = request.GET.get("q", "").strip()[:100]
     now = timezone.now()
 
-    entries = (
+    entries_qs = (
         FocusEntry.objects.published()
         .select_related("category")
         .prefetch_related("tags")
     )
 
     if active_category:
-        entries = entries.filter(category__slug=active_category)
+        entries_qs = entries_qs.filter(category__slug=active_category)
     if active_tag:
-        entries = entries.filter(tags__slug=active_tag).distinct()
+        entries_qs = entries_qs.filter(tags__slug=active_tag).distinct()
+    if search_query:
+        entries_qs = entries_qs.filter(
+            Q(title__icontains=search_query)
+            | Q(summary__icontains=search_query)
+            | Q(body__icontains=search_query)
+        )
+
+    paginator = Paginator(entries_qs, FOCUS_PAGE_SIZE)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    prev_page_qs = (
+        _build_focus_query_string(
+            category=active_category,
+            tag=active_tag,
+            q=search_query,
+            page=page_obj.previous_page_number(),
+        )
+        if page_obj.has_previous()
+        else ""
+    )
+    next_page_qs = (
+        _build_focus_query_string(
+            category=active_category,
+            tag=active_tag,
+            q=search_query,
+            page=page_obj.next_page_number(),
+        )
+        if page_obj.has_next()
+        else ""
+    )
 
     categories = (
         FocusCategory.objects.filter(
@@ -46,18 +94,24 @@ def focus_index(request):
     )
 
     logger.info(
-        "laszer//focus page accessed (category=%s, tag=%s)",
+        "laszer//focus page accessed (category=%s, tag=%s, q=%s, page=%s)",
         active_category or "all",
         active_tag or "all",
+        search_query or "none",
+        page_obj.number,
     )
     return render(
         request,
         "focus/focus.html",
         {
-            "entries": entries,
+            "entries": page_obj,
+            "page_obj": page_obj,
+            "prev_page_qs": prev_page_qs,
+            "next_page_qs": next_page_qs,
             "categories": categories,
             "active_category": active_category,
             "active_tag": active_tag,
+            "search_query": search_query,
         },
     )
 
@@ -74,6 +128,24 @@ def view_focus_entry(request, slug):
         entry = get_object_or_404(base_qs, slug=slug)
     else:
         entry = get_object_or_404(base_qs.published(), slug=slug)
+
+    published_qs = FocusEntry.objects.published()
+    prev_entry = (
+        published_qs.filter(
+            Q(published_at__lt=entry.published_at)
+            | Q(published_at=entry.published_at, pk__lt=entry.pk)
+        )
+        .order_by("-published_at", "-pk")
+        .first()
+    )
+    next_entry = (
+        published_qs.filter(
+            Q(published_at__gt=entry.published_at)
+            | Q(published_at=entry.published_at, pk__gt=entry.pk)
+        )
+        .order_by("published_at", "pk")
+        .first()
+    )
 
     top_comments = list(
         BlogComment.objects.filter(
@@ -93,6 +165,8 @@ def view_focus_entry(request, slug):
         "focus/focus_entry.html",
         {
             "entry": entry,
+            "prev_entry": prev_entry,
+            "next_entry": next_entry,
             "comments": top_comments,
             "comment_count": comment_count,
             "is_preview": entry.status_label != "Live",

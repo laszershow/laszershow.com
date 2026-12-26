@@ -48,13 +48,13 @@ DIFFICULTIES = {
         "label": "Hard",
         "range_label": "1 to 26",
         "description": (
-            "Separate daily cipher (1–26) with zero hints and no hierarchy tracker. "
+            "Separate daily cipher (1–26) with zero starting anchor hints and live discovered letter hierarchy. "
             "Only your single highest-scoring word counts!"
         ),
         "hint_count": 0,
         "hint_vowels": 0,
         "hint_consonants": 0,
-        "show_hierarchy": False,
+        "show_hierarchy": True,
     },
 }
 

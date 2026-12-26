@@ -580,7 +580,7 @@ class CipherShiftEngineAndApiTests(TestCase):
         self.assertEqual(hard_resp.status_code, 200)
         hard_data = hard_resp.json()
         self.assertEqual(hard_data["hints"], {})
-        self.assertFalse(hard_data["show_hierarchy"])
+        self.assertTrue(hard_data["show_hierarchy"])
 
     def test_cabinet_places_input_above_board_with_expandable_instructions(self):
         resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))

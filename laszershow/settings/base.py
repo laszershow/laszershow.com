@@ -123,6 +123,10 @@ ADMIN_LOGIN_LOCKOUT_SECONDS = int(os.environ.get("ADMIN_LOGIN_LOCKOUT_SECONDS", 
 # Short-TTL read cache (0 = off in local dev/tests; overridden to 30s in prod.py)
 HOT_READ_CACHE_TTL = int(os.environ.get("HOT_READ_CACHE_TTL", "0"))
 
+# Cache-buffered PageViewMiddleware writes (off in dev/tests; enabled in prod.py)
+ANALYTICS_BUFFER_ENABLED = os.environ.get("ANALYTICS_BUFFER_ENABLED", "false").lower() == "true"
+ANALYTICS_FLUSH_INTERVAL_SECONDS = int(os.environ.get("ANALYTICS_FLUSH_INTERVAL_SECONDS", "60"))
+
 # Transactional SMTP email (e.g., Resend free tier smtp.resend.com:587; console fallback when unset)
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))

@@ -90,6 +90,7 @@ if not IS_DOCKER_BUILD and REDIS_URL:
     }
 
 HOT_READ_CACHE_TTL = int(os.environ.get("HOT_READ_CACHE_TTL", "30"))
+ANALYTICS_BUFFER_ENABLED = os.environ.get("ANALYTICS_BUFFER_ENABLED", "true").lower() == "true"
 
 # Static files: AWS S3 + CloudFront CDN when configured at runtime
 CDN_DOMAIN = os.environ.get("CDN_DOMAIN")

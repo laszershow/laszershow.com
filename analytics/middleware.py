@@ -1,6 +1,9 @@
 """Zero-PII pageview counting middleware."""
 import logging
 
+from django.conf import settings
+
+from analytics.buffer import maybe_trigger_async_flush, record_buffered_pageview
 from analytics.models import ActiveVisitorBucket, DailyMetric
 
 logger = logging.getLogger(__name__)
@@ -73,8 +76,12 @@ class PageViewMiddleware:
         response = self.get_response(request)
         if should_count_pageview(request, response):
             try:
-                DailyMetric.record(DailyMetric.EventType.PAGEVIEW, request.path)
-                ActiveVisitorBucket.record_visit(request)
+                if getattr(settings, "ANALYTICS_BUFFER_ENABLED", False):
+                    record_buffered_pageview(request)
+                    maybe_trigger_async_flush()
+                else:
+                    DailyMetric.record(DailyMetric.EventType.PAGEVIEW, request.path)
+                    ActiveVisitorBucket.record_visit(request)
             except Exception:
                 logger.warning("Failed to record pageview metric for %s", request.path, exc_info=True)
         return response

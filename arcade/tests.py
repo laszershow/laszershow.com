@@ -728,3 +728,36 @@ class CipherShiftEngineAndApiTests(TestCase):
         shift_resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
         self.assertContains(shift_resp, 'id="csh-board" class="cs-board is-hidden"')
         self.assertContains(shift_resp, 'class="cs-row is-hidden"')
+
+    def test_leaderboard_read_cache_serves_and_invalidates_on_new_score(self):
+        from django.core.cache import cache
+        from django.test import override_settings
+
+        cache.clear()
+        url = reverse("arcade_leaderboard", kwargs={"slug": "bug-zapper"})
+        with override_settings(HOT_READ_CACHE_TTL=30):
+            first = self.client.get(url)
+            self.assertEqual(first.status_code, 200)
+            self.assertEqual(first.json()["entries"], [])
+
+            # Submit a valid score via play token; leaderboard cache should invalidate immediately
+            token = self.client.post(
+                reverse("arcade_play_token", kwargs={"slug": "bug-zapper"}),
+                data=json.dumps({"mode": "default"}),
+                content_type="application/json",
+            ).json()["token"]
+            from arcade.views import _token_signer
+            old_token = _token_signer.sign("bug-zapper:default:1000.000")
+            post_resp = self.client.post(
+                url,
+                data=json.dumps({"play_token": old_token, "score": 420, "player_name": "CacheAce"}),
+                content_type="application/json",
+            )
+            self.assertIn(post_resp.status_code, (200, 201))
+            self.assertTrue(token)
+
+            refreshed = self.client.get(url)
+            self.assertEqual(refreshed.status_code, 200)
+            entries = refreshed.json()["entries"]
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["score"], 420)

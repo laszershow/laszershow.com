@@ -74,9 +74,22 @@ else:
             "PASSWORD": os.environ.get("DB_PASSWORD", ""),
             "HOST": os.environ.get("DB_HOST", "db"),
             "PORT": os.environ.get("DB_PORT", "5432"),
-            "CONN_MAX_AGE": 60,
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
         }
     }
+
+# Shared Redis cache in production (shares rate-limiters, hot reads, & analytics buffer across workers)
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+if not IS_DOCKER_BUILD and REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": "laszershow",
+        }
+    }
+
+HOT_READ_CACHE_TTL = int(os.environ.get("HOT_READ_CACHE_TTL", "30"))
 
 # Static files: AWS S3 + CloudFront CDN when configured at runtime
 CDN_DOMAIN = os.environ.get("CDN_DOMAIN")

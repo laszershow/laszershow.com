@@ -7,6 +7,7 @@ django-taggit>=7.0.0,<8.0
 # Production Server & Database
 gunicorn>=27.0.1,<28.0
 psycopg2-binary>=2.9.13,<3.0
+redis>=5.0.0,<8.0
 
 # AWS SDK (S3/CloudFront static asset delivery)
 boto3>=1.45.7,<2.0

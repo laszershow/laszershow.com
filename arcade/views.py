@@ -6,6 +6,7 @@ import logging
 import time
 from urllib.parse import urlparse
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
 from django.http import JsonResponse
@@ -150,6 +151,27 @@ def _resolve_mode_and_date(slug: str, raw_mode: str = "", raw_date: str = ""):
     return mode, puzzle_date, is_daily
 
 
+def _leaderboard_cache_key(game_slug: str, mode: str, puzzle_date) -> str:
+    day_key = puzzle_date.isoformat() if puzzle_date else "all"
+    return f"arcade:lb:{game_slug}:{mode}:{day_key}"
+
+
+def _get_cached_leaderboard(game, *, mode: str, puzzle_date):
+    ttl = int(getattr(settings, "HOT_READ_CACHE_TTL", 0))
+    if ttl <= 0:
+        return ArcadeScore.top_scores(game, mode=mode, puzzle_date=puzzle_date)
+    key = _leaderboard_cache_key(game.slug, mode, puzzle_date)
+    entries = cache.get(key)
+    if entries is None:
+        entries = ArcadeScore.top_scores(game, mode=mode, puzzle_date=puzzle_date)
+        cache.set(key, entries, timeout=ttl)
+    return entries
+
+
+def _invalidate_leaderboard_cache(game_slug: str, mode: str, puzzle_date) -> None:
+    cache.delete(_leaderboard_cache_key(game_slug, mode, puzzle_date))
+
+
 def arcade_home(request):
     """Render the laszer//cade lobby listing published games and experiments."""
     games = list(ArcadeGame.objects.filter(is_published=True))
@@ -170,7 +192,7 @@ def play_game(request, slug):
     game = get_object_or_404(ArcadeGame, slug=slug, is_published=True)
     other_games = ArcadeGame.objects.filter(is_published=True).exclude(pk=game.pk)
     mode, puzzle_date, is_daily = _resolve_mode_and_date(game.slug)
-    initial_leaderboard = ArcadeScore.top_scores(
+    initial_leaderboard = _get_cached_leaderboard(
         game,
         mode=mode,
         puzzle_date=puzzle_date,
@@ -293,6 +315,7 @@ def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key
                         player_name=player_name,
                         score=final_score,
                     )
+                    _invalidate_leaderboard_cache(game.slug, difficulty, puzzle_day)
 
             result["player_name"] = player_name
             result["leaderboard"] = ArcadeScore.top_scores(
@@ -354,7 +377,7 @@ def leaderboard(request, slug):
             request.GET.get("mode", ""),
             request.GET.get("date", ""),
         )
-        entries = ArcadeScore.top_scores(game, mode=mode, puzzle_date=puzzle_date)
+        entries = _get_cached_leaderboard(game, mode=mode, puzzle_date=puzzle_date)
         return JsonResponse(
             {
                 "game": game.slug,
@@ -436,6 +459,7 @@ def leaderboard(request, slug):
             player_name=player_name,
             score=score,
         )
+        _invalidate_leaderboard_cache(game.slug, mode, puzzle_date)
 
     entries = ArcadeScore.top_scores(game, mode=mode, puzzle_date=puzzle_date)
     return JsonResponse(

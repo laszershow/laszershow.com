@@ -829,3 +829,47 @@ class CipherShiftEngineAndApiTests(TestCase):
             ).count(),
             0,
         )
+
+    def test_lobby_displays_live_champions_and_genre_filters(self):
+        # Initially empty boards show NO CHAMPION YET
+        empty_resp = self.client.get(reverse("arcade"))
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertContains(empty_resp, "NO CHAMPION YET")
+        self.assertContains(empty_resp, "filter by genre:")
+
+        # Seed a Bug Zapper champion and verify lobby surfaces #1
+        bz = ArcadeGame.objects.get(slug="bug-zapper")
+        ArcadeScore.objects.create(game=bz, mode="default", player_name="LASER-OWL-77", score=999)
+        ArcadeScore.objects.create(game=bz, mode="default", player_name="RUNNER-UP-11", score=500)
+
+        champ_resp = self.client.get(reverse("arcade"))
+        self.assertEqual(champ_resp.status_code, 200)
+        self.assertContains(champ_resp, "LASER-OWL-77")
+        self.assertContains(champ_resp, "999 PTS")
+        self.assertNotContains(champ_resp, "RUNNER-UP-11")
+
+        # Genre filter narrows displayed cabinets
+        filtered = self.client.get(reverse("arcade") + f"?genre={bz.genre.lower()}")
+        self.assertEqual(filtered.status_code, 200)
+        self.assertContains(filtered, bz.title)
+
+    def test_callsign_reroll_endpoint_and_lobby_player_card(self):
+        from arcade.models import CALLSIGN_PATTERN
+
+        resp = self.client.post(reverse("arcade_reroll_callsign"))
+        self.assertEqual(resp.status_code, 200)
+        callsign = resp.json()["callsign"]
+        self.assertRegex(callsign, CALLSIGN_PATTERN)
+
+        lobby = self.client.get(reverse("arcade"))
+        self.assertContains(lobby, 'id="arcade-player-card"')
+        self.assertContains(lobby, 'id="lobby-reroll-btn"')
+
+        cabinet = self.client.get(reverse("arcade_game", kwargs={"slug": "bug-zapper"}))
+        self.assertContains(cabinet, 'id="lb-reroll-btn"')
+        self.assertContains(cabinet, "arcade_audio.js")
+        self.assertContains(cabinet, "arcade-mute-btn")
+
+        home_resp = self.client.get(reverse("home"))
+        self.assertContains(home_resp, "arcade_audio.js")
+        self.assertContains(home_resp, "arcade-mute-btn")

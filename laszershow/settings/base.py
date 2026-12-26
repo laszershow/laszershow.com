@@ -107,10 +107,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 ADSENSE_CLIENT_ID = os.environ.get("ADSENSE_CLIENT_ID", "").strip()
 ADSENSE_PUBLISHER_ID = os.environ.get("ADSENSE_PUBLISHER_ID", "").strip()
 ADSENSE_ENABLE_IN_DEBUG = os.environ.get("ADSENSE_ENABLE_IN_DEBUG", "false").lower() == "true"
-ADSENSE_SLOT_HOME = os.environ.get("ADSENSE_SLOT_HOME", "").strip()
-ADSENSE_SLOT_BLOG = os.environ.get("ADSENSE_SLOT_BLOG", "").strip()
-ADSENSE_SLOT_PROJECTS = os.environ.get("ADSENSE_SLOT_PROJECTS", "").strip()
-ADSENSE_SLOT_ARCADE = os.environ.get("ADSENSE_SLOT_ARCADE", "").strip()
+ADSENSE_SLOT_BASE = os.environ.get("ADSENSE_SLOT_BASE", "").strip()
+ADSENSE_SLOT_CADE = os.environ.get("ADSENSE_SLOT_CADE", "").strip()
+ADSENSE_SLOT_FOCUS = os.environ.get("ADSENSE_SLOT_FOCUS", "").strip()
+ADSENSE_SLOT_LAB = os.environ.get("ADSENSE_SLOT_LAB", "").strip()
 
 # Optional zero-write supporter / sponsor links (dormant until set to an https:// URL)
 SPONSOR_URL = os.environ.get("SPONSOR_URL", "").strip()

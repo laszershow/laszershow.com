@@ -21,10 +21,10 @@ In **GitHub → Settings → Secrets and variables → Actions**, add these 6 re
 |---|---|---|
 | `ADSENSE_CLIENT_ID` | `ca-pub-1234567890123456` | Enables the AdSense meta tag, loader script, and slots |
 | `ADSENSE_PUBLISHER_ID` | `pub-1234567890123456` | Serves `/ads.txt` (falls back to stripping `ca-` from client ID) |
-| `ADSENSE_SLOT_HOME` | `1234567890` | Slot ID for the homepage bottom ad |
-| `ADSENSE_SLOT_BLOG` | `2345678901` | Slot ID for `laszer//focus` article bottom ads |
-| `ADSENSE_SLOT_PROJECTS` | `3456789012` | Slot ID for the projects index bottom ad |
-| `ADSENSE_SLOT_ARCADE` | `4567890123` | Slot ID for `laszer//cade` lobby & cabinet bottom ads |
+| `ADSENSE_SLOT_BASE` | `1234567890` | Slot ID for the `base` homepage bottom ad |
+| `ADSENSE_SLOT_CADE` | `4567890123` | Slot ID for `laszer//cade` lobby & cabinet bottom ads |
+| `ADSENSE_SLOT_FOCUS` | `2345678901` | Slot ID for `laszer//focus` article bottom ads |
+| `ADSENSE_SLOT_LAB` | `3456789012` | Slot ID for the `laszer//lab` index bottom ad |
 
 > Adding these secrets in GitHub also clears the IDE warning `Context access might be invalid: ADSENSE_*` inside `.github/workflows/merge_into_main.yaml` once the GitHub Actions extension refreshes.
 

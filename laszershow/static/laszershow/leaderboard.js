@@ -2,10 +2,12 @@
   'use strict';
 
   var CALLSIGN_KEY = 'laszercade_callsign';
+  var LOCAL_STATS_KEY = 'laszercade_local_stats_v1';
   var panel = document.getElementById('arcade-leaderboard');
   var listEl = document.getElementById('lb-list');
   var scopeEl = document.getElementById('lb-scope');
   var callsignEl = document.getElementById('lb-callsign');
+  var lobbyCallsignEl = document.getElementById('lobby-callsign');
   var activePlayTokens = {};
 
   function getCallsign() {
@@ -24,6 +26,100 @@
     if (callsignEl) {
       callsignEl.textContent = name;
     }
+    if (lobbyCallsignEl && !lobbyCallsignEl.textContent.trim().startsWith('@')) {
+      lobbyCallsignEl.textContent = name;
+    }
+  }
+
+  function loadLocalStats() {
+    try {
+      var raw = window.localStorage.getItem(LOCAL_STATS_KEY);
+      if (!raw) return { gamesPlayed: 0, bestByGame: {}, lastDailyDate: '', dailyStreak: 0 };
+      var parsed = JSON.parse(raw);
+      return {
+        gamesPlayed: Number(parsed.gamesPlayed) || 0,
+        bestByGame: parsed.bestByGame && typeof parsed.bestByGame === 'object' ? parsed.bestByGame : {},
+        lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : '',
+        dailyStreak: Number(parsed.dailyStreak) || 0
+      };
+    } catch (e) {
+      return { gamesPlayed: 0, bestByGame: {}, lastDailyDate: '', dailyStreak: 0 };
+    }
+  }
+
+  function saveLocalStats(stats) {
+    try {
+      window.localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(stats));
+    } catch (e) {}
+  }
+
+  function recordLocalRun(slug, score, puzzleDate) {
+    if (!slug) return;
+    var stats = loadLocalStats();
+    stats.gamesPlayed += 1;
+    var numericScore = Number(score) || 0;
+    if (numericScore > (Number(stats.bestByGame[slug]) || 0)) {
+      stats.bestByGame[slug] = numericScore;
+    }
+    if (puzzleDate) {
+      if (stats.lastDailyDate !== puzzleDate) {
+        if (stats.lastDailyDate) {
+          var prev = new Date(stats.lastDailyDate + 'T00:00:00Z');
+          var curr = new Date(puzzleDate + 'T00:00:00Z');
+          var diffDays = Math.round((curr - prev) / 86400000);
+          stats.dailyStreak = diffDays === 1 ? stats.dailyStreak + 1 : 1;
+        } else {
+          stats.dailyStreak = 1;
+        }
+        stats.lastDailyDate = puzzleDate;
+      }
+    }
+    saveLocalStats(stats);
+    renderLobbyPlayerCard();
+  }
+
+  function renderLobbyPlayerCard() {
+    var card = document.getElementById('arcade-player-card');
+    if (!card) return;
+    var stats = loadLocalStats();
+    var runsEl = document.getElementById('lobby-stat-runs');
+    var streakEl = document.getElementById('lobby-stat-streak');
+    var bestsEl = document.getElementById('lobby-stat-bests');
+    if (runsEl) runsEl.textContent = String(stats.gamesPlayed);
+    if (streakEl) streakEl.textContent = String(stats.dailyStreak);
+    if (bestsEl) {
+      var keys = Object.keys(stats.bestByGame);
+      if (!keys.length) {
+        bestsEl.textContent = 'not played yet';
+      } else {
+        bestsEl.textContent = keys
+          .sort()
+          .map(function (k) { return k + ': ' + stats.bestByGame[k]; })
+          .join(' · ');
+      }
+    }
+  }
+
+  function rerollCallsign(btn) {
+    if (!window.fetch) return Promise.resolve('');
+    var url = (btn && btn.getAttribute('data-reroll-url')) || '/laszercade/api/callsign/reroll/';
+    if (btn) btn.disabled = true;
+    return fetch(url, {
+      method: 'POST',
+      headers: { Accept: 'application/json' }
+    })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (data && data.callsign) {
+          setCallsign(data.callsign);
+          return data.callsign;
+        }
+        return '';
+      })
+      .catch(function () { return ''; })
+      .finally(function () {
+        if (btn) btn.disabled = false;
+      });
   }
 
   function updateScope(mode, dateStr, isDaily) {
@@ -173,6 +269,7 @@
         if (data.player_name) {
           setCallsign(data.player_name);
         }
+        recordLocalRun(slug, score, data.puzzle_date || '');
         if (panel && panel.getAttribute('data-game-slug') === slug && Array.isArray(data.entries)) {
           updateScope(data.mode, data.puzzle_date, data.is_daily);
           renderEntries(data.entries);
@@ -184,6 +281,8 @@
   window.laszerLeaderboard = {
     getCallsign: getCallsign,
     setCallsign: setCallsign,
+    recordLocalRun: recordLocalRun,
+    rerollCallsign: rerollCallsign,
     load: load,
     render: render,
     startRun: startRun,
@@ -195,4 +294,17 @@
   if (existing && callsignEl && callsignEl.textContent.trim() === 'assigned on first run') {
     callsignEl.textContent = existing;
   }
+  if (existing && lobbyCallsignEl && lobbyCallsignEl.textContent.trim() === 'GUEST (UNASSIGNED)') {
+    lobbyCallsignEl.textContent = existing;
+  }
+  renderLobbyPlayerCard();
+
+  ['lb-reroll-btn', 'lobby-reroll-btn'].forEach(function (btnId) {
+    var btn = document.getElementById(btnId);
+    if (btn) {
+      btn.addEventListener('click', function () {
+        rerollCallsign(btn);
+      });
+    }
+  });
 })();

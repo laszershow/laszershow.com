@@ -437,11 +437,21 @@
         }
 
         if (!isRestoring) {
+          if (window.laszerAudio) {
+            if (state.completed) {
+              window.laszerAudio.roundClear();
+            } else {
+              window.laszerAudio.submitWord();
+            }
+          }
           if (state.guesses.length === 1 && typeof window.laszerTrack === 'function') {
             window.laszerTrack('game_start', 'cipher_shift');
           }
           if (state.completed && typeof window.laszerTrack === 'function') {
             window.laszerTrack('game_over', 'cipher_shift');
+          }
+          if (state.completed && window.laszerLeaderboard && typeof window.laszerLeaderboard.recordLocalRun === 'function') {
+            window.laszerLeaderboard.recordLocalRun('cipher-shift', state.peakScore, state.date);
           }
         }
         return true;

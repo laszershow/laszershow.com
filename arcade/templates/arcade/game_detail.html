@@ -25,7 +25,12 @@
 		<div class="arcade-marquee-bar">
 			<span class="arcade-led" aria-hidden="true"></span>
 			<span class="arcade-mono">LASZER//CADE // {{ game.title|upper }}</span>
-			<span class="arcade-mono arcade-marquee-credit">{{ game.get_status_display|upper }}</span>
+			<div class="arcade-marquee-actions">
+				{% if game.is_playable %}
+					<button type="button" class="arcade-mute-btn arcade-mono" aria-pressed="false" aria-label="Toggle arcade sound effects">sfx: on</button>
+				{% endif %}
+				<span class="arcade-mono arcade-marquee-credit">{{ game.get_status_display|upper }}</span>
+			</div>
 		</div>
 
 		{% if game.is_playable %}
@@ -83,6 +88,7 @@
 
 {% block extra_scripts %}
 	{% if game.is_playable %}
+		<script src="{% static 'laszershow/arcade_audio.js' %}" defer></script>
 		<script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
 		{% if game.script_path %}
 			<script src="{% static game.script_path %}" defer></script>

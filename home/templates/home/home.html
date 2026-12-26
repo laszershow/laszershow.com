@@ -25,7 +25,10 @@
 	<section class="content-block pane-indigo game-section" aria-label="Featured laszer//cade game: {{ featured_game.title }}">
 		<div class="home-featured-header">
 			<h2 class="content-header">{{ featured_game.title }}:</h2>
-			<a href="{{ featured_game.get_absolute_url }}" class="neon-link-btn arcade-mono">full cabinet &amp; high scores &rarr;</a>
+			<div class="home-featured-actions">
+				<button type="button" class="arcade-mute-btn arcade-mono" aria-pressed="false" aria-label="Toggle arcade sound effects">sfx: on</button>
+				<a href="{{ featured_game.get_absolute_url }}" class="neon-link-btn arcade-mono">full cabinet &amp; high scores &rarr;</a>
+			</div>
 		</div>
 		<p class="game-intro">
 			Featured from <a href="{% url 'arcade' %}">laszer//cade</a> — {{ featured_game.tagline }}
@@ -89,6 +92,7 @@
 
 {% block extra_scripts %}
 {% if featured_game %}
+<script src="{% static 'laszershow/arcade_audio.js' %}" defer></script>
 <script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
 {% if featured_game.script_path %}
 <script src="{% static featured_game.script_path %}" defer></script>

@@ -437,6 +437,13 @@
         }
 
         if (!isRestoring) {
+          if (window.laszerAudio) {
+            if (state.completed) {
+              window.laszerAudio.roundClear();
+            } else {
+              window.laszerAudio.submitWord();
+            }
+          }
           if (state.guesses.length === 1 && typeof window.laszerTrack === 'function') {
             window.laszerTrack('game_start', 'cipher_shift');
           }

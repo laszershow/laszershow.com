@@ -867,3 +867,9 @@ class CipherShiftEngineAndApiTests(TestCase):
 
         cabinet = self.client.get(reverse("arcade_game", kwargs={"slug": "bug-zapper"}))
         self.assertContains(cabinet, 'id="lb-reroll-btn"')
+        self.assertContains(cabinet, "arcade_audio.js")
+        self.assertContains(cabinet, "arcade-mute-btn")
+
+        home_resp = self.client.get(reverse("home"))
+        self.assertContains(home_resp, "arcade_audio.js")
+        self.assertContains(home_resp, "arcade-mute-btn")

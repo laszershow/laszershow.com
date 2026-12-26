@@ -29,7 +29,9 @@
 		</div>
 
 		{% if game.is_playable %}
-			{% include game.cabinet_template %}
+			<div class="arcade-play-stage">
+				{% include game.cabinet_template %}
+			</div>
 		{% else %}
 		<div class="arcade-coming-soon-stage">
 			<p class="arcade-mono arcade-coming-soon-heading">UNDER CONSTRUCTION</p>

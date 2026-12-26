@@ -32,6 +32,11 @@
   var alphabetGridEl = document.getElementById('csh-alphabet-grid');
   var sortBtn = document.getElementById('csh-sort-btn');
   var shareBtn = document.getElementById('csh-share-btn');
+  var prevDayBtn = document.getElementById('csh-prev-day');
+  var nextDayBtn = document.getElementById('csh-next-day');
+  var datePickerEl = document.getElementById('csh-date-picker');
+  var todayBtn = document.getElementById('csh-today-btn');
+  var archiveBadgeEl = document.getElementById('csh-archive-badge');
 
   var SHIFT_SYMBOLS = {
     up: '▲',
@@ -48,6 +53,10 @@
   var state = {
     difficulty: 'normal',
     date: '',
+    selectedDate: '',
+    minDate: '',
+    maxDate: '',
+    isArchive: false,
     puzzleNumber: 1,
     seedRevision: 0,
     guesses: [],
@@ -385,6 +394,7 @@
       },
       body: JSON.stringify({
         difficulty: state.difficulty,
+        date: state.date || state.selectedDate || '',
         guesses: guessesList,
         player_name: getStoredCallsign(),
         record_score: !isRestoring
@@ -447,8 +457,37 @@
       });
   }
 
-  function loadDifficulty(difficulty) {
+  function shiftIsoDate(isoDate, deltaDays) {
+    var parts = isoDate.split('-').map(Number);
+    var d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function updateArchiveControls() {
+    if (datePickerEl && state.date) {
+      datePickerEl.value = state.date;
+      if (state.minDate) datePickerEl.min = state.minDate;
+      if (state.maxDate) datePickerEl.max = state.maxDate;
+    }
+    if (prevDayBtn) {
+      prevDayBtn.disabled = !state.date || (state.minDate && state.date <= state.minDate);
+    }
+    if (nextDayBtn) {
+      nextDayBtn.disabled = !state.date || (state.maxDate && state.date >= state.maxDate);
+    }
+    if (todayBtn) {
+      todayBtn.classList.toggle('is-hidden', !state.isArchive);
+    }
+    if (archiveBadgeEl) {
+      archiveBadgeEl.classList.toggle('is-hidden', !state.isArchive);
+    }
+  }
+
+  function loadDifficulty(difficulty, targetDate) {
     state.difficulty = difficulty;
+    if (typeof targetDate === 'string') {
+      state.selectedDate = targetDate;
+    }
     state.guesses = [];
     state.results = [];
     state.peakScore = null;
@@ -456,7 +495,7 @@
     state.peakRank = null;
     state.totalWords = 0;
     state.bestWordPlayed = '';
-    state.showHierarchy = difficulty !== 'hard';
+    state.showHierarchy = true;
     state.hierarchy = [];
     state.completed = false;
     state.reveal = null;
@@ -471,20 +510,37 @@
     renderBoard();
     renderReveal();
 
-    fetch(dailyUrl + '?difficulty=' + encodeURIComponent(difficulty), {
+    var url = dailyUrl + '?difficulty=' + encodeURIComponent(difficulty);
+    if (state.selectedDate) {
+      url += '&date=' + encodeURIComponent(state.selectedDate);
+    }
+
+    fetch(url, {
       headers: { Accept: 'application/json' }
     })
       .then(function (resp) {
-        return resp.json();
+        return resp.json().then(function (data) {
+          return { ok: resp.ok, data: data };
+        });
       })
-      .then(function (data) {
+      .then(function (res) {
+        if (!res.ok) {
+          setFeedback(res.data.error || 'Could not load that archive date.', true);
+          return;
+        }
+        var data = res.data;
         state.date = data.date;
+        state.minDate = data.min_date || '';
+        state.maxDate = data.max_date || data.date;
+        state.isArchive = Boolean(data.is_archive);
         state.puzzleNumber = data.puzzle_number;
         state.seedRevision = Number(data.seed_revision) || 0;
         state.showHierarchy = Boolean(data.show_hierarchy);
-        metaEl.textContent = 'DAILY #' + data.puzzle_number + ' // ' + data.difficulty_label.toUpperCase() + ' // ' + data.date;
+        var prefix = state.isArchive ? 'ARCHIVE #' : 'DAILY #';
+        metaEl.textContent = prefix + data.puzzle_number + ' // ' + data.difficulty_label.toUpperCase() + ' // ' + data.date;
         descEl.textContent = data.description;
         renderHints(data.hints);
+        updateArchiveControls();
 
         if (window.laszerLeaderboard) {
           window.laszerLeaderboard.load('cipher-shift', difficulty, data.date);
@@ -501,6 +557,35 @@
         metaEl.textContent = 'DAILY CIPHER OFFLINE';
         setFeedback('Failed to load daily puzzle metadata.', true);
       });
+  }
+
+  if (prevDayBtn) {
+    prevDayBtn.addEventListener('click', function () {
+      if (!state.date || (state.minDate && state.date <= state.minDate)) return;
+      loadDifficulty(state.difficulty, shiftIsoDate(state.date, -1));
+    });
+  }
+
+  if (nextDayBtn) {
+    nextDayBtn.addEventListener('click', function () {
+      if (!state.date || (state.maxDate && state.date >= state.maxDate)) return;
+      var next = shiftIsoDate(state.date, 1);
+      loadDifficulty(state.difficulty, next === state.maxDate ? '' : next);
+    });
+  }
+
+  if (todayBtn) {
+    todayBtn.addEventListener('click', function () {
+      loadDifficulty(state.difficulty, '');
+    });
+  }
+
+  if (datePickerEl) {
+    datePickerEl.addEventListener('change', function () {
+      var picked = (datePickerEl.value || '').trim();
+      if (!picked) return;
+      loadDifficulty(state.difficulty, picked === state.maxDate ? '' : picked);
+    });
   }
 
   tabs.forEach(function (tab) {

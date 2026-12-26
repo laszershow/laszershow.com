@@ -580,7 +580,7 @@ class CipherShiftEngineAndApiTests(TestCase):
         self.assertEqual(hard_resp.status_code, 200)
         hard_data = hard_resp.json()
         self.assertEqual(hard_data["hints"], {})
-        self.assertFalse(hard_data["show_hierarchy"])
+        self.assertTrue(hard_data["show_hierarchy"])
 
     def test_cabinet_places_input_above_board_with_expandable_instructions(self):
         resp = self.client.get(reverse("arcade_game", kwargs={"slug": "cipher-shift"}))
@@ -771,3 +771,61 @@ class CipherShiftEngineAndApiTests(TestCase):
             self.assertEqual(daily_resp.status_code, 200)
             self.assertIn("s-maxage=60", daily_resp["Cache-Control"])
             self.assertIn("stale-while-revalidate=120", daily_resp["Cache-Control"])
+
+    def test_cipher_shift_archive_dates_and_leaderboard_isolation(self):
+        from datetime import timedelta
+        from arcade.cipher_score import get_puzzle_date
+
+        today = get_puzzle_date()
+        archive_day = date(2026, 12, 22)
+
+        # Valid archive date returns deterministic metadata with is_archive=True
+        arch_resp = self.client.get(
+            reverse("cipher_shift_daily") + f"?difficulty=normal&date={archive_day.isoformat()}"
+        )
+        self.assertEqual(arch_resp.status_code, 200)
+        arch_data = arch_resp.json()
+        self.assertEqual(arch_data["date"], archive_day.isoformat())
+        self.assertEqual(arch_data["puzzle_number"], 1)
+        self.assertTrue(arch_data["is_archive"])
+        self.assertEqual(arch_data["min_date"], "2026-12-22")
+
+        # Future date is rejected with 400
+        tomorrow = (today + timedelta(days=1)).isoformat()
+        future_resp = self.client.get(reverse("cipher_shift_daily") + f"?date={tomorrow}")
+        self.assertEqual(future_resp.status_code, 400)
+
+        # Pre-epoch date is rejected with 400
+        pre_epoch = self.client.get(reverse("cipher_shift_daily") + "?date=2026-12-01")
+        self.assertEqual(pre_epoch.status_code, 400)
+
+        # Submitting 5 words to an archive date records score on that archive date only
+        submit_resp = self.client.post(
+            reverse("cipher_shift_submit"),
+            data=json.dumps({
+                "difficulty": "normal",
+                "date": archive_day.isoformat(),
+                "guesses": ["CRANE", "GAMES", "LASER", "PIXEL", "SASSY"],
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(submit_resp.status_code, 200)
+        sub_data = submit_resp.json()
+        self.assertEqual(sub_data["date"], archive_day.isoformat())
+        self.assertTrue(sub_data["completed"])
+        self.assertEqual(
+            ArcadeScore.objects.filter(
+                game__slug="cipher-shift",
+                mode="normal",
+                puzzle_date=archive_day,
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            ArcadeScore.objects.filter(
+                game__slug="cipher-shift",
+                mode="normal",
+                puzzle_date=today,
+            ).count(),
+            0,
+        )

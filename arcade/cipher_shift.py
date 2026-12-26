@@ -48,13 +48,13 @@ DIFFICULTIES = {
         "label": "Hard",
         "range_label": "1 to 26",
         "description": (
-            "Separate daily cipher (1–26) with zero hints and no hierarchy tracker. "
+            "Separate daily cipher (1–26) with zero starting anchor hints and live discovered letter hierarchy. "
             "Only your single highest-scoring word counts!"
         ),
         "hint_count": 0,
         "hint_vowels": 0,
         "hint_consonants": 0,
-        "show_hierarchy": False,
+        "show_hierarchy": True,
     },
 }
 
@@ -62,6 +62,30 @@ DIFFICULTIES = {
 def get_puzzle_number(puzzle_date: date) -> int:
     """Return 1-indexed daily puzzle number since Cipher Shift launch epoch."""
     return max(1, (puzzle_date - EPOCH_DATE).days + 1)
+
+
+def resolve_archive_date(raw_date: str | None = None) -> tuple[date, bool]:
+    """
+    Validate an optional YYYY-MM-DD archive date against [EPOCH_DATE, today].
+
+    Returns (puzzle_date, is_archive). Raises ValueError on invalid, pre-epoch,
+    or future dates so players can never peek ahead at upcoming puzzles.
+    """
+    today = get_puzzle_date()
+    cleaned = str(raw_date or "").strip()
+    if not cleaned:
+        return today, False
+
+    try:
+        target = date.fromisoformat(cleaned)
+    except ValueError as exc:
+        raise ValueError("Invalid date format (expected YYYY-MM-DD).") from exc
+
+    if target > today:
+        raise ValueError("Future puzzles are not available yet.")
+    if target < EPOCH_DATE:
+        raise ValueError(f"Archive begins on {EPOCH_DATE.isoformat()}.")
+    return target, target < today
 
 
 @lru_cache(maxsize=128)
@@ -283,10 +307,14 @@ def build_daily_metadata(
 ) -> dict:
     """Return spoiler-free metadata for starting a Cipher Shift puzzle."""
     day = get_puzzle_date(puzzle_date)
+    today = get_puzzle_date()
     meta = DIFFICULTIES[difficulty]
     return {
         "date": day.isoformat(),
         "puzzle_number": get_puzzle_number(day),
+        "is_archive": day < today,
+        "min_date": EPOCH_DATE.isoformat(),
+        "max_date": today.isoformat(),
         "seed_revision": seed_revision,
         "difficulty": difficulty,
         "difficulty_label": meta["label"],

@@ -294,8 +294,20 @@ def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key
     guesses = payload.get("guesses")
     record_score = bool(payload.get("record_score", True))
 
+    puzzle_date_arg = None
+    if game_slug == "cipher-shift" and payload.get("date"):
+        try:
+            puzzle_date_arg, _is_archive = cipher_shift.resolve_archive_date(payload.get("date"))
+        except ValueError as exc:
+            return JsonResponse({"error": str(exc)}, status=400)
+
     try:
-        result = evaluator(guesses, difficulty, seed_revision=_get_seed_revision(game_slug))
+        result = evaluator(
+            guesses,
+            difficulty,
+            puzzle_date=puzzle_date_arg,
+            seed_revision=_get_seed_revision(game_slug),
+        )
     except ValueError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
 
@@ -350,13 +362,18 @@ def cipher_score_submit(request):
 
 @require_GET
 def cipher_shift_daily(request):
-    """Return spoiler-free metadata (and anchor hints) for today's Cipher Shift puzzle."""
+    """Return spoiler-free metadata (and anchor hints) for today's or an archive Cipher Shift puzzle."""
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in cipher_shift.DIFFICULTIES:
         difficulty = "normal"
+    try:
+        target_date, _is_archive = cipher_shift.resolve_archive_date(request.GET.get("date"))
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
     resp = JsonResponse(
         cipher_shift.build_daily_metadata(
             difficulty,
+            puzzle_date=target_date,
             seed_revision=_get_seed_revision("cipher-shift"),
         )
     )

@@ -275,3 +275,51 @@ class FocusScheduledPublishingTests(TestCase):
         linked.refresh_from_db()
         self.assertEqual(self.scheduled.published_at, linked.published_at)
         self.assertEqual(self.scheduled.published_at.astimezone(ZoneInfo("America/Los_Angeles")).weekday(), 2)
+
+
+class FocusMarkdownAndReadingTimeTests(TestCase):
+    def setUp(self):
+        self.category = FocusCategory.objects.create(title="Engineering", slug="engineering")
+
+    def test_markdown_renders_code_highlighting_tables_and_strips_xss(self):
+        md = (
+            "## Heading Two\n\n"
+            "Paragraph with [safe link](https://laszershow.com) and "
+            "[bad link](javascript:alert(1)).\n\n"
+            "<script>alert('xss')</script>\n"
+            '<img src="https://example.com/a.png" onerror="alert(1)" alt="ok">\n\n'
+            "```python\ndef hello(name):\n    return f'hi {name}'\n```\n\n"
+            "| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n"
+        )
+        entry = FocusEntry.objects.create(
+            title="Markdown Deep Dive",
+            slug="markdown-deep-dive",
+            body=md,
+            category=self.category,
+            is_published=True,
+        )
+
+        html = entry.body_html
+        self.assertIn("<h2>Heading Two</h2>", html)
+        self.assertIn("codehilite", html)
+        self.assertIn("<table>", html)
+        self.assertIn('href="https://laszershow.com"', html)
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("onerror=", html)
+        self.assertNotIn("javascript:", html)
+
+        detail = self.client.get(entry.get_absolute_url())
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "<h2>Heading Two</h2>")
+        self.assertContains(detail, "1 min read")
+        self.assertNotContains(detail, "<script>alert")
+
+    def test_reading_time_scales_with_word_count(self):
+        long_entry = FocusEntry.objects.create(
+            title="Long Read",
+            slug="long-read",
+            body=" ".join(["testing"] * 450),
+            category=self.category,
+            is_published=True,
+        )
+        self.assertEqual(long_entry.reading_time_minutes, 3)

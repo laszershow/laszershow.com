@@ -13,6 +13,8 @@
 </div>
 <p class="blog-meta blog-hero-meta">
 	posted <time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
+	<span aria-hidden="true">&middot;</span>
+	<span>{{ entry.reading_time_minutes }} min read</span>
 	{% if is_preview %}
 		<span class="status-badge badge-featured">staff preview ({{ entry.status_label|lower }})</span>
 	{% endif %}
@@ -43,7 +45,7 @@
 	{% endif %}
 
 	<article class="content-block pane-indigo blog-body">
-		{{ entry.body|linebreaks }}
+		{{ entry.body_html }}
 	</article>
 
 	<section id="discussion" class="content-block pane-red focus-comments-section" aria-labelledby="discussion-heading">

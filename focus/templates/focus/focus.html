@@ -46,6 +46,8 @@
 
 			<p class="blog-meta">
 				<time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
+				<span aria-hidden="true">&middot;</span>
+				<span>{{ entry.reading_time_minutes }} min read</span>
 			</p>
 
 			<p>{{ entry.excerpt }}</p>

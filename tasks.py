@@ -174,6 +174,16 @@ def superuser(c):
     c.run("python manage.py createsuperuser", pty=True)
 
 
+@task
+def load_test(c, base_url="http://127.0.0.1:8000", requests=60, concurrency=8):
+    """Run the lightweight HTTP load-test baseline against a local or staging server."""
+    c.run(
+        f"python scripts/load_test.py --base-url {base_url} "
+        f"--requests {requests} --concurrency {concurrency}",
+        pty=True,
+    )
+
+
 def _git_lines(args: list[str]) -> list[str]:
     """Run a git command and return stripped non-empty output lines."""
     output = subprocess.check_output(["git", *args], text=True)
@@ -382,6 +392,7 @@ local_ns.add_task(smoke_dry_run, "smoke-dry-run")
 local_ns.add_task(refresh_puzzles, "refresh-puzzles")
 local_ns.add_task(init_local_env, "init")
 local_ns.add_task(superuser, "superuser")
+local_ns.add_task(load_test, "load-test")
 local_ns.add_task(cleanup_branches, "cleanup-branches")
 
 docker_ns = Collection("docker")

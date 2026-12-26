@@ -19,7 +19,7 @@
 		<h2 class="content-header">shareable logos &amp; icons:</h2>
 		<p>These are the official shareable marks, wordmarks, and social cards for laszershow.com. Download any SVG individually below, or grab the complete kit as a single zip archive.</p>
 		<div class="brand-bundle-actions">
-			<a class="btn-neon" href="{% static brand_bundle.static_path %}" download="{{ brand_bundle.filename }}">download full kit (.zip)</a>
+			<a class="neon-btn neon-btn-sm" href="{% static brand_bundle.static_path %}" download="{{ brand_bundle.filename }}">download full kit (.zip)</a>
 			<span class="brand-bundle-meta">{{ brand_assets|length }} vector SVGs + palette README.txt</span>
 		</div>
 	</div>
@@ -42,9 +42,9 @@
 						</div>
 						<p class="brand-asset-desc">{{ asset.description }}</p>
 						<div class="brand-asset-actions">
-							<a class="btn-neon btn-neon-sm" href="{% static asset.static_path %}" download="{{ asset.filename }}">download {{ asset.format }}</a>
+							<a class="neon-btn neon-btn-sm" href="{% static asset.static_path %}" download="{{ asset.filename }}">download {{ asset.format }}</a>
 							{% if asset.png_static_path %}
-								<a class="btn-neon btn-neon-sm" href="{% static asset.png_static_path %}" download="{{ asset.png_filename }}">download png</a>
+								<a class="neon-btn neon-btn-sm" href="{% static asset.png_static_path %}" download="{{ asset.png_filename }}">download png</a>
 							{% endif %}
 							<a class="brand-open-link" href="{% static asset.static_path %}" target="_blank" rel="noopener noreferrer">open raw</a>
 						</div>

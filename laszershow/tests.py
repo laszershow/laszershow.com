@@ -446,5 +446,24 @@ class SupporterLinksTests(TestCase):
         resp = self.client.get("/about/")
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "supporter-bar")
+
+
+class LoadTestScriptTests(SimpleTestCase):
+    def test_summarize_results_computes_percentiles_and_error_rate(self):
+        from scripts.load_test import percentile, summarize_results
+
+        self.assertEqual(percentile([10.0, 20.0, 30.0, 40.0, 50.0], 50), 30.0)
+        self.assertEqual(percentile([10.0, 20.0, 30.0, 40.0, 50.0], 95), 50.0)
+
+        summary = summarize_results(
+            [(200, 12.4), (200, 24.6), (200, 48.2), (500, 100.0)],
+            total_seconds=2.0,
+        )
+        self.assertEqual(summary["total"], 4)
+        self.assertEqual(summary["ok"], 3)
+        self.assertEqual(summary["errors"], 1)
+        self.assertEqual(summary["error_rate_pct"], 25.0)
+        self.assertEqual(summary["rps"], 2.0)
+        self.assertEqual(summary["max_ms"], 100.0)
         self.assertIsNone(compute_next_version("v1.0.0", "chore: tidy gitignore"))
         self.assertIsNone(compute_next_version("v1.0.0", "ci: speed up caching"))

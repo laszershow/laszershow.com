@@ -10,7 +10,7 @@
 {% block header_content %}
 <a href="{% url 'arcade' %}" class="back-link">&larr; back to laszer//cade</a>
 <div class="project-detail-hero">
-	<h1 class="arcade-detail-title">{{ game.title }}</h1>
+	<h1 class="header-title arcade-detail-title">{{ game.title }}</h1>
 	<div class="arcade-badges">
 		<span class="arcade-genre-chip arcade-mono">{{ game.genre|lower }}</span>
 		<span class="status-badge arcade-status-{{ game.status }}">{{ game.get_status_display|lower }}</span>

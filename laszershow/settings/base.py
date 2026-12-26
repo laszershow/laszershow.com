@@ -41,6 +41,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "laszershow.middleware.AdminSubdomainMiddleware",
     "laszershow.middleware.AdminLoginThrottleMiddleware",
+    "laszershow.middleware.PrivateNoStoreMiddleware",
     "analytics.middleware.PageViewMiddleware",
 ]
 

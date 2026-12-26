@@ -758,6 +758,16 @@ class CipherShiftEngineAndApiTests(TestCase):
 
             refreshed = self.client.get(url)
             self.assertEqual(refreshed.status_code, 200)
+            self.assertEqual(
+                refreshed["Cache-Control"],
+                "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+            )
             entries = refreshed.json()["entries"]
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["score"], 420)
+
+        for daily_url in (reverse("cipher_shift_daily"), reverse("cipher_score_daily")):
+            daily_resp = self.client.get(daily_url)
+            self.assertEqual(daily_resp.status_code, 200)
+            self.assertIn("s-maxage=60", daily_resp["Cache-Control"])
+            self.assertIn("stale-while-revalidate=120", daily_resp["Cache-Control"])

@@ -254,15 +254,24 @@ def _get_seed_revision(game_slug: str) -> int:
     return int(rev or 0)
 
 
+def _apply_edge_cache(response, *, max_age: int = 30, s_maxage: int = 60, swr: int = 120):
+    """Attach public edge-caching headers for read-only arcade APIs."""
+    response["Cache-Control"] = (
+        f"public, max-age={max_age}, s-maxage={s_maxage}, stale-while-revalidate={swr}"
+    )
+    return response
+
+
 @require_GET
 def cipher_score_daily(request):
     """Return spoiler-free metadata (and Easy anchor hints) for today's Cipher Score puzzle."""
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in DIFFICULTIES:
         difficulty = "normal"
-    return JsonResponse(
+    resp = JsonResponse(
         build_daily_metadata(difficulty, seed_revision=_get_seed_revision("cipher-score"))
     )
+    return _apply_edge_cache(resp)
 
 
 def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key: str):
@@ -345,12 +354,13 @@ def cipher_shift_daily(request):
     difficulty = request.GET.get("difficulty", "normal").strip().lower()
     if difficulty not in cipher_shift.DIFFICULTIES:
         difficulty = "normal"
-    return JsonResponse(
+    resp = JsonResponse(
         cipher_shift.build_daily_metadata(
             difficulty,
             seed_revision=_get_seed_revision("cipher-shift"),
         )
     )
+    return _apply_edge_cache(resp)
 
 
 @csrf_exempt
@@ -378,7 +388,7 @@ def leaderboard(request, slug):
             request.GET.get("date", ""),
         )
         entries = _get_cached_leaderboard(game, mode=mode, puzzle_date=puzzle_date)
-        return JsonResponse(
+        resp = JsonResponse(
             {
                 "game": game.slug,
                 "mode": mode,
@@ -387,6 +397,7 @@ def leaderboard(request, slug):
                 "entries": entries,
             }
         )
+        return _apply_edge_cache(resp)
 
     # POST: record score for client-side cabinets (server-scored word puzzles record on try #5)
     if game.slug in SERVER_SCORED_GAMES:

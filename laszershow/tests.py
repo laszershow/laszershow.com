@@ -87,6 +87,15 @@ class SeoEndpointsTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'href="/static/laszershow/site.css"')
 
+    def test_account_and_admin_routes_emit_private_no_store_cache_control(self):
+        login_resp = self.client.get("/accounts/login/")
+        self.assertEqual(login_resp.status_code, 200)
+        self.assertEqual(login_resp["Cache-Control"], "private, no-store")
+
+        admin_login = self.client.get("/admin/login/")
+        self.assertEqual(admin_login.status_code, 200)
+        self.assertEqual(admin_login["Cache-Control"], "private, no-store")
+
 
 class SecurityHardeningTests(TestCase):
     def setUp(self):

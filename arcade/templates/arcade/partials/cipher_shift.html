@@ -67,11 +67,6 @@
 	</div>
 
 	<div class="csh-playfield">
-		<div id="csh-hierarchy-bar" class="csh-hierarchy-bar is-hidden" aria-live="polite">
-			<span class="arcade-mono csh-hierarchy-label">discovered hierarchy:</span>
-			<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
-		</div>
-
 		<div id="csh-board" class="cs-board is-hidden" aria-label="Cipher Shift guesses">
 			{% for row in "12345" %}
 			<div class="cs-row is-hidden" data-row="{{ forloop.counter0 }}">
@@ -110,6 +105,11 @@
 		</form>
 
 		<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
+
+		<div id="csh-hierarchy-bar" class="csh-hierarchy-bar is-hidden" aria-live="polite">
+			<span class="arcade-mono csh-hierarchy-label">discovered hierarchy:</span>
+			<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
+		</div>
 	</div>
 
 	<div id="csh-reveal" class="cs-reveal is-hidden" aria-live="polite">

@@ -302,6 +302,9 @@ class QaTelemetryTests(TestCase):
         self.assertEqual(summary["latest_coverage_pct"], 91.2)
         self.assertEqual(summary["latest_nightly"].status, TestRun.Status.PASSED)
         self.assertEqual(summary["top_failures"][0]["test_name"], "tests/e2e/test_smoke.py::test_navbar")
+        self.assertEqual(len(summary["coverage_daily"]), 7)
+        self.assertEqual(summary["coverage_daily"][-1]["value"], 91.2)
+        self.assertLessEqual(len(summary["recent_runs"]), 15)
 
         dash_resp = self.client.get(reverse("qa_metrics"))
         self.assertEqual(dash_resp.status_code, 200)

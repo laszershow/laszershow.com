@@ -85,11 +85,11 @@
 
 	{% if coverage_chart %}
 	<section class="content-block pane-yellow" aria-labelledby="qa-cov-heading">
-		<h2 id="qa-cov-heading" class="content-header">coverage trend (80% floor)</h2>
-		<div class="metrics-bar-chart qa-cov-chart" role="img" aria-label="Unit test coverage percentage across recent runs">
+		<h2 id="qa-cov-heading" class="content-header">coverage trend (last 7 days &middot; 80% floor)</h2>
+		<div class="metrics-bar-chart qa-cov-chart" role="img" aria-label="Daily average unit test coverage over the last 7 days">
 			{% for item in coverage_chart %}
-			<div class="metrics-bar-col" title="{{ item.label }} ({{ item.sha }}): {{ item.value }}%">
-				<span class="metrics-bar-count">{{ item.value }}%</span>
+			<div class="metrics-bar-col" title="{{ item.label }}: {% if item.value is not None %}{{ item.value }}% avg ({{ item.runs }} run{{ item.runs|pluralize }}){% else %}no runs{% endif %}">
+				<span class="metrics-bar-count">{% if item.value is not None %}{{ item.value }}%{% else %}&mdash;{% endif %}</span>
 				<div class="metrics-bar-track">
 					<div class="metrics-bar-fill" data-pct="{{ item.pct }}"></div>
 				</div>

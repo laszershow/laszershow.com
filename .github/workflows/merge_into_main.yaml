@@ -142,6 +142,8 @@ jobs:
           EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER || '' }}
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD || '' }}
           DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL || 'laszershow.com <noreply@laszershow.com>' }}
+          SPONSOR_URL: ${{ secrets.SPONSOR_URL || '' }}
+          KOFI_URL: ${{ secrets.KOFI_URL || '' }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${LIGHTSAIL_SSH_KEY}" > ~/.ssh/lightsail_key
@@ -186,6 +188,8 @@ jobs:
           EMAIL_HOST_USER=${EMAIL_HOST_USER}
           EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD}
           DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL}
+          SPONSOR_URL=${SPONSOR_URL}
+          KOFI_URL=${KOFI_URL}
           EOF
 
           # Pull new image, restart web (leaving persistent postgres_data volume untouched), migrate, and verify /health/

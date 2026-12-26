@@ -368,5 +368,56 @@ class VersionScriptTests(SimpleTestCase):
 
     def test_non_release_types_return_none(self):
         self.assertIsNone(compute_next_version("v1.0.0", "docs: update contributing guide"))
+
+
+class StaticAssetBudgetTests(SimpleTestCase):
+    """Guard CloudFront egress and mobile LCP by capping static asset sizes in CI."""
+
+    MAX_BYTES_BY_EXT = {
+        ".svg": 60 * 1024,
+        ".css": 100 * 1024,
+        ".js": 100 * 1024,
+        ".png": 350 * 1024,
+        ".jpg": 350 * 1024,
+        ".jpeg": 350 * 1024,
+        ".webp": 350 * 1024,
+        ".zip": 500 * 1024,
+    }
+    HOME_INITIAL_BUNDLE_MAX_BYTES = 250 * 1024
+    HOME_INITIAL_ASSETS = (
+        "laszershow/site.css",
+        "laszershow/arcade.css",
+        "laszershow/scripts.js",
+        "laszershow/analytics.js",
+        "laszershow/feed.js",
+        "laszershow/leaderboard.js",
+        "laszershow/cipher_shift.js",
+        "laszershow/assets/main_banner.svg",
+        "laszershow/assets/bg_images/base.png",
+    )
+
+    def test_individual_static_assets_stay_within_size_budgets(self):
+        static_root = Path(__file__).resolve().parent / "static"
+        oversized = []
+        for path in static_root.rglob("*"):
+            if not path.is_file() or path.name == ".DS_Store":
+                continue
+            limit = self.MAX_BYTES_BY_EXT.get(path.suffix.lower())
+            if limit is None:
+                continue
+            size = path.stat().st_size
+            if size > limit:
+                rel = path.relative_to(static_root)
+                oversized.append(f"{rel} ({size / 1024:.1f} KB > {limit / 1024:.0f} KB)")
+        self.assertEqual(oversized, [], f"Static assets exceed size budget: {oversized}")
+
+    def test_home_initial_bundle_stays_under_budget(self):
+        static_root = Path(__file__).resolve().parent / "static"
+        total = sum((static_root / rel).stat().st_size for rel in self.HOME_INITIAL_ASSETS)
+        self.assertLessEqual(
+            total,
+            self.HOME_INITIAL_BUNDLE_MAX_BYTES,
+            f"Initial home bundle is {total / 1024:.1f} KB (limit {self.HOME_INITIAL_BUNDLE_MAX_BYTES / 1024:.0f} KB)",
+        )
         self.assertIsNone(compute_next_version("v1.0.0", "chore: tidy gitignore"))
         self.assertIsNone(compute_next_version("v1.0.0", "ci: speed up caching"))

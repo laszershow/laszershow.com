@@ -2305,6 +2305,34 @@ a.nav-link.nav-link-account:hover {
     color: var(--color-cyan);
 }
 
+/* Optional Supporter / Sponsor Bar (zero DB writes; dormant unless configured) */
+.supporter-bar {
+    padding: 1.15rem 1.4rem;
+}
+
+.supporter-bar-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.25rem;
+}
+
+.supporter-bar-text {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.9);
+    flex: 1 1 320px;
+}
+
+.supporter-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
 /* Mobile Optimizations */
 @media (max-width: 768px) {
     .brand-asset-grid {

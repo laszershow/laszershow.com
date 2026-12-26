@@ -419,5 +419,32 @@ class StaticAssetBudgetTests(SimpleTestCase):
             self.HOME_INITIAL_BUNDLE_MAX_BYTES,
             f"Initial home bundle is {total / 1024:.1f} KB (limit {self.HOME_INITIAL_BUNDLE_MAX_BYTES / 1024:.0f} KB)",
         )
+
+
+class SupporterLinksTests(TestCase):
+    @override_settings(SPONSOR_URL="", KOFI_URL="")
+    def test_supporter_bar_dormant_when_unconfigured(self):
+        for url in ("/about/", "/laszercade/", "/focus/the-currency-of-qa/"):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertNotContains(resp, "supporter-bar")
+
+    @override_settings(
+        SPONSOR_URL="https://github.com/sponsors/laszershow",
+        KOFI_URL="https://ko-fi.com/laszershow",
+    )
+    def test_supporter_bar_renders_on_readme_arcade_and_focus_when_configured(self):
+        for url in ("/about/", "/laszercade/", "/focus/the-currency-of-qa/"):
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "supporter-bar")
+            self.assertContains(resp, "https://github.com/sponsors/laszershow")
+            self.assertContains(resp, "https://ko-fi.com/laszershow")
+
+    @override_settings(SPONSOR_URL="http://insecure.example.com", KOFI_URL="unset")
+    def test_supporter_bar_ignores_non_https_or_placeholder_urls(self):
+        resp = self.client.get("/about/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "supporter-bar")
         self.assertIsNone(compute_next_version("v1.0.0", "chore: tidy gitignore"))
         self.assertIsNone(compute_next_version("v1.0.0", "ci: speed up caching"))

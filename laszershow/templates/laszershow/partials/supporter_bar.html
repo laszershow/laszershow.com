@@ -1,0 +1,17 @@
+{% if supporter.enabled %}
+<aside class="content-block pane-indigo supporter-bar" aria-label="Support laszershow.com">
+	<div class="supporter-bar-body">
+		<p class="supporter-bar-text">
+			laszershow.com runs on a lean $7/mo server with zero tracking cookies. If you enjoy the arcade games or QA deep dives, you can help keep the lights on.
+		</p>
+		<div class="supporter-bar-actions">
+			{% if supporter.kofi_url %}
+				<a class="neon-btn neon-btn-sm" href="{{ supporter.kofi_url }}" target="_blank" rel="noopener noreferrer">&#9733; tip on ko-fi &#8599;</a>
+			{% endif %}
+			{% if supporter.sponsor_url %}
+				<a class="neon-btn neon-btn-sm" href="{{ supporter.sponsor_url }}" target="_blank" rel="noopener noreferrer">&#9829; github sponsors &#8599;</a>
+			{% endif %}
+		</div>
+	</div>
+</aside>
+{% endif %}

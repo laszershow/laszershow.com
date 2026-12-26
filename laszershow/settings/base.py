@@ -61,6 +61,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.static",
                 "laszershow.context_processors.adsense_config",
+                "laszershow.context_processors.supporter_config",
             ],
         },
     },
@@ -110,6 +111,10 @@ ADSENSE_SLOT_HOME = os.environ.get("ADSENSE_SLOT_HOME", "").strip()
 ADSENSE_SLOT_BLOG = os.environ.get("ADSENSE_SLOT_BLOG", "").strip()
 ADSENSE_SLOT_PROJECTS = os.environ.get("ADSENSE_SLOT_PROJECTS", "").strip()
 ADSENSE_SLOT_ARCADE = os.environ.get("ADSENSE_SLOT_ARCADE", "").strip()
+
+# Optional zero-write supporter / sponsor links (dormant until set to an https:// URL)
+SPONSOR_URL = os.environ.get("SPONSOR_URL", "").strip()
+KOFI_URL = os.environ.get("KOFI_URL", "").strip()
 
 # Bearer token authenticating CI/nightly QA telemetry POSTs to /api/test-runs/
 TEST_TELEMETRY_TOKEN = os.environ.get("TEST_TELEMETRY_TOKEN", "").strip()

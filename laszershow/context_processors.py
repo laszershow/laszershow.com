@@ -26,3 +26,22 @@ def adsense_config(request) -> dict:
             },
         }
     }
+
+
+def _clean_https_url(raw_value: str) -> str:
+    """Return a validated https:// URL string, or empty string for unset/invalid values."""
+    cleaned = str(raw_value or "").strip()
+    return cleaned if cleaned.startswith("https://") and len(cleaned) > 10 else ""
+
+
+def supporter_config(request) -> dict:
+    """Expose optional, zero-write supporter/sponsor URLs (dormant unless configured)."""
+    sponsor_url = _clean_https_url(getattr(settings, "SPONSOR_URL", ""))
+    kofi_url = _clean_https_url(getattr(settings, "KOFI_URL", ""))
+    return {
+        "supporter": {
+            "enabled": bool(sponsor_url or kofi_url),
+            "sponsor_url": sponsor_url,
+            "kofi_url": kofi_url,
+        }
+    }

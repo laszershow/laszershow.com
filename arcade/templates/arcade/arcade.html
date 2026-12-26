@@ -30,6 +30,21 @@
 			Every cabinet is built for desktop and mobile play with color-blind friendly visuals.
 			Curious how it's built? Check out the <a href="/lab/laszercade/">laszercade lab page</a>.
 		</p>
+
+		<div id="arcade-player-card" class="arcade-player-card arcade-mono" aria-label="My Arcade Stats">
+			<div class="arcade-player-card-head">
+				<span class="arcade-player-card-label">PLAYER CARD //</span>
+				<span id="lobby-callsign" class="arcade-player-card-callsign">{% if request.user.is_authenticated %}@{{ request.user.username }}{% else %}GUEST (UNASSIGNED){% endif %}</span>
+				{% if not request.user.is_authenticated %}
+				<button type="button" id="lobby-reroll-btn" class="lb-reroll-btn arcade-mono" data-reroll-url="{% url 'arcade_reroll_callsign' %}">reroll callsign</button>
+				{% endif %}
+			</div>
+			<div class="arcade-player-card-stats">
+				<span class="arcade-player-stat">runs: <strong id="lobby-stat-runs">0</strong></span>
+				<span class="arcade-player-stat">daily streak: <strong id="lobby-stat-streak">0</strong>d</span>
+				<span class="arcade-player-stat">personal bests: <strong id="lobby-stat-bests">not played yet</strong></span>
+			</div>
+		</div>
 	</section>
 
 	{% if genres %}
@@ -137,3 +152,7 @@
 	{% include "laszershow/partials/ad_slot.html" with slot_id=adsense.slots.arcade %}
 </div>
 {% endblock page_content %}
+
+{% block extra_scripts %}
+<script src="{% static 'laszershow/leaderboard.js' %}" defer></script>
+{% endblock extra_scripts %}

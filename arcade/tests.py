@@ -852,3 +852,18 @@ class CipherShiftEngineAndApiTests(TestCase):
         filtered = self.client.get(reverse("arcade") + f"?genre={bz.genre.lower()}")
         self.assertEqual(filtered.status_code, 200)
         self.assertContains(filtered, bz.title)
+
+    def test_callsign_reroll_endpoint_and_lobby_player_card(self):
+        from arcade.models import CALLSIGN_PATTERN
+
+        resp = self.client.post(reverse("arcade_reroll_callsign"))
+        self.assertEqual(resp.status_code, 200)
+        callsign = resp.json()["callsign"]
+        self.assertRegex(callsign, CALLSIGN_PATTERN)
+
+        lobby = self.client.get(reverse("arcade"))
+        self.assertContains(lobby, 'id="arcade-player-card"')
+        self.assertContains(lobby, 'id="lobby-reroll-btn"')
+
+        cabinet = self.client.get(reverse("arcade_game", kwargs={"slug": "bug-zapper"}))
+        self.assertContains(cabinet, 'id="lb-reroll-btn"')

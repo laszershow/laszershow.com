@@ -25,11 +25,18 @@
 			<span id="lb-callsign" class="lb-callsign-value">
 				{% if request.user.is_authenticated %}{{ request.user.username }}{% else %}assigned on first run{% endif %}
 			</span>
+			{% if not request.user.is_authenticated %}
+			<button type="button" id="lb-reroll-btn" class="lb-reroll-btn arcade-mono" data-reroll-url="{% url 'arcade_reroll_callsign' %}">reroll</button>
+			{% endif %}
 		</div>
 	</div>
 
 	<p class="lb-guest-note">
-		Guest players automatically receive a random retro callsign until user accounts launch.
+		{% if request.user.is_authenticated %}
+			Signed in as <strong>@{{ request.user.username }}</strong> — scores are linked to your profile.
+		{% else %}
+			Guest players get a random retro callsign (reroll anytime), or <a href="{% url 'account_login' %}">log in</a> to claim scores on your profile.
+		{% endif %}
 	</p>
 
 	<ol id="lb-list" class="lb-list" aria-live="polite">

@@ -443,6 +443,9 @@
           if (state.completed && typeof window.laszerTrack === 'function') {
             window.laszerTrack('game_over', 'cipher_shift');
           }
+          if (state.completed && window.laszerLeaderboard && typeof window.laszerLeaderboard.recordLocalRun === 'function') {
+            window.laszerLeaderboard.recordLocalRun('cipher-shift', state.peakScore, state.date);
+          }
         }
         return true;
       })

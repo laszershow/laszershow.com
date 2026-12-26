@@ -24,7 +24,7 @@ from arcade.cipher_score import (
     evaluate_guesses,
     get_puzzle_date,
 )
-from arcade.models import ArcadeGame, ArcadeScore, resolve_player_name
+from arcade.models import ArcadeGame, ArcadeScore, generate_arcade_callsign, resolve_player_name
 
 logger = logging.getLogger(__name__)
 
@@ -259,6 +259,17 @@ def play_game(request, slug):
             "initial_leaderboard": initial_leaderboard,
         },
     )
+
+
+@csrf_exempt
+@require_POST
+def reroll_callsign(request):
+    """Generate a fresh random retro guest callsign (rate-limited, zero DB writes)."""
+    if not _is_same_host_origin(request):
+        return JsonResponse({"error": "invalid origin"}, status=403)
+    if not _check_rate_limit(request, "callsign_reroll", limit=30, window_seconds=60):
+        return JsonResponse({"error": "rate limit exceeded"}, status=429)
+    return JsonResponse({"callsign": generate_arcade_callsign()})
 
 
 @csrf_exempt

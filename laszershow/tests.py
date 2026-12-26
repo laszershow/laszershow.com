@@ -305,7 +305,7 @@ class AdSenseGroundworkTests(TestCase):
         DEBUG=False,
         ADSENSE_CLIENT_ID="ca-pub-1234567890123456",
         ADSENSE_PUBLISHER_ID="",
-        ADSENSE_SLOT_HOME="9876543210",
+        ADSENSE_SLOT_BASE="9876543210",
     )
     def test_adsense_activates_when_configured_in_production(self):
         ads_resp = self.client.get("/ads.txt")
@@ -329,7 +329,7 @@ class AdSenseGroundworkTests(TestCase):
         DEBUG=False,
         ADSENSE_CLIENT_ID="ca-pub-1234567890123456",
         ADSENSE_PUBLISHER_ID="",
-        ADSENSE_SLOT_HOME="unset",
+        ADSENSE_SLOT_BASE="disabled",
     )
     def test_adsense_ignores_non_numeric_placeholder_slot_ids(self):
         home_resp = self.client.get("/")

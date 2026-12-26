@@ -19,10 +19,10 @@ def adsense_config(request) -> dict:
             "enabled": enabled,
             "client_id": client_id,
             "slots": {
-                "home": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_HOME", "")),
-                "blog": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_BLOG", "")),
-                "projects": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_PROJECTS", "")),
-                "arcade": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_ARCADE", "")),
+                "base": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_BASE", "")),
+                "cade": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_CADE", "")),
+                "focus": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_FOCUS", "")),
+                "lab": _clean_slot_id(getattr(settings, "ADSENSE_SLOT_LAB", "")),
             },
         }
     }

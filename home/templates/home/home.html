@@ -31,7 +31,9 @@
 			Featured from <a href="{% url 'arcade' %}">laszer//cade</a> — {{ featured_game.tagline }}
 		</p>
 
-		{% include featured_game.cabinet_template %}
+		<div class="arcade-play-stage">
+			{% include featured_game.cabinet_template %}
+		</div>
 	</section>
 	{% endif %}
 

@@ -1,9 +1,14 @@
 {% extends "laszershow/base.html" %}
+{% load static %}
 
 {% block title %}laszershow.com | laszer//lab{% endblock title %}
 
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}">
+{% endblock extra_head %}
+
 {% block header_content %}
-<h1 class="header-title">laszer//lab</h1>
+<h1 class="header-title arcade-title">laszer<span class="arcade-slash">//</span>lab</h1>
 <div class="typewriter-container typewriter-compact">
 	<h2 class="typewriter">
 		things i've built for<br>

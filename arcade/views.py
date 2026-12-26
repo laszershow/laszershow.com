@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.core.cache import cache
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -172,17 +173,65 @@ def _invalidate_leaderboard_cache(game_slug: str, mode: str, puzzle_date) -> Non
     cache.delete(_leaderboard_cache_key(game_slug, mode, puzzle_date))
 
 
+def _fetch_lobby_champions(games: list) -> dict:
+    """Return {game_id: {'player_name': str, 'score': int, 'is_daily': bool}} in a single DB query."""
+    if not games:
+        return {}
+
+    query = Q()
+    board_meta = {}
+    for game in games:
+        mode, puzzle_date, is_daily = _resolve_mode_and_date(game.slug)
+        board_meta[game.pk] = (mode, puzzle_date, is_daily)
+        if puzzle_date is not None:
+            query |= Q(game_id=game.pk, mode=mode, puzzle_date=puzzle_date)
+        else:
+            query |= Q(game_id=game.pk, mode=mode, puzzle_date__isnull=True)
+
+    champions = {}
+    rows = (
+        ArcadeScore.objects.filter(query)
+        .order_by("game_id", "-score", "created_at")
+        .values("game_id", "player_name", "score")
+    )
+    for row in rows:
+        gid = row["game_id"]
+        if gid not in champions:
+            champions[gid] = {
+                "player_name": row["player_name"],
+                "score": row["score"],
+                "is_daily": board_meta[gid][2],
+            }
+    return champions
+
+
 def arcade_home(request):
-    """Render the laszer//cade lobby listing published games and experiments."""
-    games = list(ArcadeGame.objects.filter(is_published=True))
-    playable_count = sum(1 for game in games if game.is_playable)
-    logger.info("laszer//cade lobby accessed (%d games)", len(games))
+    """Render the laszer//cade lobby listing published games, live #1 champions, and genre filters."""
+    all_games = list(ArcadeGame.objects.filter(is_published=True))
+    genres = sorted({g.genre.strip().lower() for g in all_games if g.genre.strip()})
+    active_genre = request.GET.get("genre", "").strip().lower()
+    if active_genre and active_genre not in genres:
+        active_genre = ""
+
+    games = (
+        [g for g in all_games if g.genre.strip().lower() == active_genre]
+        if active_genre
+        else all_games
+    )
+    champions = _fetch_lobby_champions(games)
+    for game in games:
+        game.champion = champions.get(game.pk)
+
+    playable_count = sum(1 for game in all_games if game.is_playable)
+    logger.info("laszer//cade lobby accessed (%d games, genre=%s)", len(games), active_genre or "all")
     return render(
         request,
         "arcade/arcade.html",
         {
             "games": games,
             "playable_count": playable_count,
+            "genres": genres,
+            "active_genre": active_genre,
         },
     )
 

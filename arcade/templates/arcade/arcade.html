@@ -32,6 +32,16 @@
 		</p>
 	</section>
 
+	{% if genres %}
+	<nav class="tech-filter-bar" aria-label="Filter arcade cabinets by genre">
+		<span class="filter-label">filter by genre:</span>
+		<a href="{% url 'arcade' %}" class="tech-pill {% if not active_genre %}is-active{% endif %}">all</a>
+		{% for genre in genres %}
+			<a href="{% url 'arcade' %}?genre={{ genre|urlencode }}" class="tech-pill {% if active_genre == genre %}is-active{% endif %}">{{ genre }}</a>
+		{% endfor %}
+	</nav>
+	{% endif %}
+
 	<section class="arcade-grid" aria-label="Playable arcade cabinets">
 		{% for game in games %}
 		<article class="content-block {% cycle 'pane-red' 'pane-indigo' %} arcade-cabinet arcade-cabinet-wide">
@@ -65,6 +75,19 @@
 					</h2>
 
 					<p class="arcade-cabinet-tagline">{{ game.tagline }}</p>
+
+					{% if game.is_playable %}
+					<div class="arcade-champion-strip arcade-mono">
+						{% if game.champion %}
+							<span class="arcade-champion-label">{% if game.champion.is_daily %}TODAY'S #1{% else %}TOP SCORE{% endif %} //</span>
+							<span class="arcade-champion-name">{{ game.champion.player_name }}</span>
+							<span class="arcade-champion-score">{{ game.champion.score }} PTS</span>
+						{% else %}
+							<span class="arcade-champion-label">TOP SCORE //</span>
+							<span class="arcade-champion-empty">NO CHAMPION YET</span>
+						{% endif %}
+					</div>
+					{% endif %}
 
 					{% if game.controls_hint %}
 					<p class="arcade-controls arcade-mono">

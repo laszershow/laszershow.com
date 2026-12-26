@@ -281,6 +281,38 @@
     color: var(--color-yellow);
 }
 
+.arcade-champion-strip {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.32rem 0.65rem;
+    border-radius: 0.4rem;
+    background: rgba(4, 2, 14, 0.82);
+    border: 1px solid rgba(255, 255, 0, 0.38);
+    font-size: 0.78rem;
+    width: fit-content;
+}
+
+.arcade-champion-label {
+    color: var(--color-yellow);
+    font-weight: 700;
+}
+
+.arcade-champion-name {
+    color: var(--color-white);
+    font-weight: 800;
+}
+
+.arcade-champion-score {
+    color: var(--color-cyan);
+    font-weight: 800;
+}
+
+.arcade-champion-empty {
+    color: var(--color-light-gray);
+}
+
 .arcade-cabinet-top {
     display: flex;
     flex-wrap: wrap;

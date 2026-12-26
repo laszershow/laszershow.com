@@ -2317,6 +2317,211 @@ a.nav-link.nav-link-account:hover {
     color: var(--color-cyan);
 }
 
+/* Rendered Markdown & Pygments Syntax Highlighting inside laszer//focus */
+.blog-body h2,
+.blog-body h3,
+.blog-body h4 {
+    margin: 1.5rem 0 0.65rem;
+    font-weight: 800;
+    color: var(--color-cyan);
+    line-height: 1.25;
+}
+
+.blog-body h2 {
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+.blog-body h3 {
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    color: var(--color-yellow);
+}
+
+.blog-body p {
+    margin-bottom: 1rem;
+    line-height: 1.72;
+}
+
+.blog-body ul,
+.blog-body ol {
+    margin: 0 0 1rem;
+    padding-left: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.blog-body blockquote {
+    margin: 1.15rem 0;
+    padding: 0.75rem 1.1rem;
+    border-left: 4px solid var(--color-pink);
+    background: rgba(255, 0, 204, 0.08);
+    border-radius: 0 0.45rem 0.45rem 0;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.blog-body blockquote p:last-child {
+    margin-bottom: 0;
+}
+
+.blog-body code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+    padding: 0.12rem 0.38rem;
+    border-radius: 0.3rem;
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(0, 229, 255, 0.28);
+    color: var(--color-cyan);
+}
+
+.blog-body pre,
+.blog-body .codehilite pre {
+    margin: 1.1rem 0;
+    padding: 0.95rem 1.1rem;
+    border-radius: 0.55rem;
+    background: rgba(4, 2, 14, 0.92);
+    border: 1.5px solid rgba(0, 229, 255, 0.35);
+    overflow-x: auto;
+    line-height: 1.55;
+    font-size: 0.9rem;
+}
+
+.blog-body pre code {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #f4f2fa;
+}
+
+.blog-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.15rem 0;
+    font-size: 0.94rem;
+    display: block;
+    overflow-x: auto;
+}
+
+.blog-body th,
+.blog-body td {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    text-align: left;
+}
+
+.blog-body th {
+    background: rgba(0, 229, 255, 0.12);
+    color: var(--color-yellow);
+    font-weight: 700;
+}
+
+.blog-body img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.blog-body hr {
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    margin: 1.5rem 0;
+}
+
+/* Neon Dark Pygments Token Palette */
+.codehilite .k, .codehilite .kd, .codehilite .kn, .codehilite .kp, .codehilite .kr, .codehilite .kt { color: #ff4fd8; font-weight: 700; }
+.codehilite .s, .codehilite .s1, .codehilite .s2, .codehilite .sb, .codehilite .sd, .codehilite .si { color: #6dff59; }
+.codehilite .c, .codehilite .c1, .codehilite .cm, .codehilite .ch { color: #9c93b8; font-style: italic; }
+.codehilite .nf, .codehilite .nc, .codehilite .nb, .codehilite .fm { color: #00e5ff; }
+.codehilite .mi, .codehilite .mf, .codehilite .mh, .codehilite .mo { color: #ffee00; }
+.codehilite .o, .codehilite .ow { color: #ff6b81; }
+.codehilite .nd, .codehilite .na { color: #ffb84d; }
+
+/* laszer//focus Search, Pagination, & Post Navigation */
+.focus-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.focus-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 280px;
+}
+
+.focus-search-input {
+    flex: 1 1 200px;
+    min-width: 160px;
+    padding: 0.48rem 0.85rem;
+    border-radius: 0.45rem;
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    background: rgba(8, 4, 18, 0.85);
+    color: var(--color-white);
+    font-size: 0.95rem;
+}
+
+.focus-search-input:focus {
+    outline: none;
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.2);
+}
+
+.focus-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+}
+
+.focus-pagination-meta {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-light-gray);
+}
+
+.focus-post-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+}
+
+.focus-post-nav-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.focus-post-nav-next {
+    text-align: right;
+    align-items: flex-end;
+}
+
+.focus-post-nav-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-light-gray);
+}
+
+.focus-post-nav-link {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-cyan) !important;
+    text-decoration: none;
+}
+
+.focus-post-nav-link:hover {
+    color: var(--color-lime) !important;
+    text-decoration: underline;
+}
+
 /* Optional Supporter / Sponsor Bar (zero DB writes; dormant unless configured) */
 .supporter-bar {
     padding: 1.15rem 1.4rem;

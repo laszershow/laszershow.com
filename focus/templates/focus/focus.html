@@ -19,12 +19,34 @@
 
 {% block page_content %}
 <div class="content">
+	<div class="focus-toolbar">
+		<form method="get" action="{% url 'focus' %}" class="focus-search-form" role="search" aria-label="Search laszer//focus articles">
+			{% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+			{% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+			<label for="focus-search-input" class="sr-only">Search articles</label>
+			<input
+				id="focus-search-input"
+				type="search"
+				name="q"
+				value="{{ search_query }}"
+				placeholder="search articles..."
+				class="focus-search-input"
+				maxlength="100"
+			>
+			<button type="submit" class="neon-btn neon-btn-sm">search</button>
+			{% if search_query %}
+				<a href="{% url 'focus' %}" class="neon-link-btn">clear</a>
+			{% endif %}
+		</form>
+		<a href="{% url 'focus_feed' %}" class="tech-pill focus-rss-pill" title="Subscribe via RSS">rss feed</a>
+	</div>
+
 	{% if categories %}
 	<nav class="tech-filter-bar" aria-label="Filter posts by topic">
 		<span class="filter-label">filter by topic:</span>
-		<a href="{% url 'focus' %}" class="tech-pill {% if not active_category and not active_tag %}is-active{% endif %}">all</a>
+		<a href="{% url 'focus' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}" class="tech-pill {% if not active_category and not active_tag %}is-active{% endif %}">all</a>
 		{% for cat in categories %}
-			<a href="{% url 'focus' %}?category={{ cat.slug }}" class="tech-pill {% if active_category == cat.slug %}is-active{% endif %}">{{ cat.title }}</a>
+			<a href="{% url 'focus' %}?category={{ cat.slug }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" class="tech-pill {% if active_category == cat.slug %}is-active{% endif %}">{{ cat.title }}</a>
 		{% endfor %}
 		{% if active_tag %}
 			<span class="tech-pill is-active">#{{ active_tag }}</span>
@@ -46,6 +68,8 @@
 
 			<p class="blog-meta">
 				<time datetime="{{ entry.published_at|date:'Y-m-d' }}">{{ entry.published_at|date:"M j, Y" }}</time>
+				<span aria-hidden="true">&middot;</span>
+				<span>{{ entry.reading_time_minutes }} min read</span>
 			</p>
 
 			<p>{{ entry.excerpt }}</p>
@@ -74,7 +98,23 @@
 			</div>
 		</article>
 		{% endfor %}
-	{% elif active_category or active_tag %}
+
+		{% if page_obj.paginator.num_pages > 1 %}
+		<nav class="focus-pagination" aria-label="laszer//focus pagination">
+			<div class="focus-pagination-slot">
+				{% if page_obj.has_previous %}
+					<a href="{% url 'focus' %}{{ prev_page_qs }}" class="neon-btn neon-btn-sm">&larr; newer posts</a>
+				{% endif %}
+			</div>
+			<span class="focus-pagination-meta">page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+			<div class="focus-pagination-slot">
+				{% if page_obj.has_next %}
+					<a href="{% url 'focus' %}{{ next_page_qs }}" class="neon-btn neon-btn-sm">older posts &rarr;</a>
+				{% endif %}
+			</div>
+		</nav>
+		{% endif %}
+	{% elif active_category or active_tag or search_query %}
 		<section class="content-block pane-indigo">
 			<h2 class="content-header">nothing matches that filter yet:</h2>
 			<p>No published posts match that filter right now — <a href="{% url 'focus' %}">show all posts</a>.</p>

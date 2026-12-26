@@ -6,7 +6,10 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 from taggit.managers import TaggableManager
+
+from focus.markdown_utils import estimate_reading_time, render_markdown
 
 PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
 
@@ -110,6 +113,14 @@ class FocusEntry(models.Model):
         if len(text) <= 220:
             return text
         return text[:217].rsplit(" ", 1)[0] + "..."
+
+    @property
+    def body_html(self) -> str:
+        return mark_safe(render_markdown(self.body))
+
+    @property
+    def reading_time_minutes(self) -> int:
+        return estimate_reading_time(self.body)
 
 
 class BlogComment(models.Model):

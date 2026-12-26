@@ -11,6 +11,8 @@
 		<title>{% block title %}laszershow.com{% endblock title %}</title>
 		<meta name="description" content="{% block meta_description %}laszershow.com — portfolio, engineering sandbox, laszer//cade browser games, and laszer//focus deep dives.{% endblock meta_description %}">
 		<link rel="canonical" href="{% block canonical_url %}https://laszershow.com{{ request.path }}{% endblock canonical_url %}">
+		<link rel="alternate" type="application/rss+xml" title="laszershow.com — site updates" href="{% url 'site_feed' %}">
+		<link rel="alternate" type="application/rss+xml" title="laszer//focus — articles" href="{% url 'focus_feed' %}">
 		<meta property="og:site_name" content="laszershow.com">
 		<meta property="og:type" content="{% block og_type %}website{% endblock og_type %}">
 		<meta property="og:title" content="{% block og_title %}laszershow.com{% endblock og_title %}">

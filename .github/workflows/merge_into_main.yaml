@@ -103,7 +103,7 @@ jobs:
 
           aws s3 sync ./staticfiles_export "s3://${S3_STORAGE_BUCKET}/static/" \
             --delete \
-            --cache-control "public, max-age=0, s-maxage=86400, must-revalidate"
+            --cache-control "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400"
 
           if [ -n "${CDN_DISTRIBUTION_ID}" ]; then
             aws cloudfront create-invalidation \

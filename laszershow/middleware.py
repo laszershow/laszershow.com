@@ -103,3 +103,21 @@ class AdminLoginThrottleMiddleware:
             cache.set(cache_key, attempts + 1, timeout=lockout_seconds)
 
         return response
+
+
+class PrivateNoStoreMiddleware:
+    """Prevent shared proxies/CDNs from caching account or admin pages."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        admin_prefix = getattr(settings, "ADMIN_URL_PATH", "admin/").strip("/")
+        is_private_path = request.path.startswith("/accounts/") or (
+            admin_prefix and request.path.startswith(f"/{admin_prefix}/")
+        )
+        admin_host = getattr(settings, "ADMIN_SUBDOMAIN_HOST", "").strip().lower()
+        if is_private_path or (admin_host and _request_hostname(request) == admin_host):
+            response["Cache-Control"] = "private, no-store"
+        return response

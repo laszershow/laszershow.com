@@ -351,3 +351,41 @@ class QaTelemetryTests(TestCase):
             self.assertEqual(payload["coverage_pct"], 91.46)
             self.assertEqual(payload["failures"][0]["category"], "TimeoutError")
             self.assertNotIn("stack trace", json.dumps(payload))
+
+
+class BufferedPageViewTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        DailyMetric.objects.all().delete()
+        ActiveVisitorBucket.objects.all().delete()
+
+    @override_settings(ANALYTICS_BUFFER_ENABLED=True, ANALYTICS_FLUSH_INTERVAL_SECONDS=0)
+    def test_buffered_pageviews_avoid_sync_db_writes_and_flush_accurately(self):
+        from django.core.management import call_command
+
+        # Two requests from visitor A, one from visitor B -> zero DB writes yet
+        for ip in ("198.51.100.1", "198.51.100.1", "198.51.100.2"):
+            resp = self.client.get(
+                reverse("about"),
+                REMOTE_ADDR=ip,
+                HTTP_USER_AGENT="Mozilla/5.0",
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        self.assertEqual(DailyMetric.objects.count(), 0)
+        self.assertEqual(ActiveVisitorBucket.objects.count(), 0)
+
+        # Management command flushes buffered counters and deduplicated visitor hashes
+        out = io.StringIO()
+        call_command("flush_analytics", stdout=out)
+        self.assertIn("Flushed 3 pageview(s)", out.getvalue())
+
+        metric = DailyMetric.objects.get(event_type=DailyMetric.EventType.PAGEVIEW, target="/about/")
+        self.assertEqual(metric.count, 3)
+
+        counts = ActiveVisitorBucket.get_active_counts()
+        self.assertEqual(counts["dau"], 2)
+        self.assertEqual(counts["mau"], 2)
+        self.assertEqual(counts["yau"], 2)

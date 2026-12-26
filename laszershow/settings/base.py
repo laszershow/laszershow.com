@@ -41,6 +41,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "laszershow.middleware.AdminSubdomainMiddleware",
     "laszershow.middleware.AdminLoginThrottleMiddleware",
+    "laszershow.middleware.PrivateNoStoreMiddleware",
     "analytics.middleware.PageViewMiddleware",
 ]
 
@@ -119,6 +120,13 @@ ADMIN_URL_PATH = f"{_raw_admin_path}/" if _raw_admin_path else "admin/"
 ADMIN_SUBDOMAIN_HOST = os.environ.get("ADMIN_SUBDOMAIN_HOST", "").strip().lower()
 ADMIN_LOGIN_MAX_ATTEMPTS = int(os.environ.get("ADMIN_LOGIN_MAX_ATTEMPTS", "5"))
 ADMIN_LOGIN_LOCKOUT_SECONDS = int(os.environ.get("ADMIN_LOGIN_LOCKOUT_SECONDS", "900"))
+
+# Short-TTL read cache (0 = off in local dev/tests; overridden to 30s in prod.py)
+HOT_READ_CACHE_TTL = int(os.environ.get("HOT_READ_CACHE_TTL", "0"))
+
+# Cache-buffered PageViewMiddleware writes (off in dev/tests; enabled in prod.py)
+ANALYTICS_BUFFER_ENABLED = os.environ.get("ANALYTICS_BUFFER_ENABLED", "false").lower() == "true"
+ANALYTICS_FLUSH_INTERVAL_SECONDS = int(os.environ.get("ANALYTICS_FLUSH_INTERVAL_SECONDS", "60"))
 
 # Transactional SMTP email (e.g., Resend free tier smtp.resend.com:587; console fallback when unset)
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()

@@ -13,6 +13,15 @@
 		<span id="csh-puzzle-meta" class="cs-puzzle-meta arcade-mono">loading daily cipher...</span>
 	</div>
 
+	<div class="csh-archive-bar" aria-label="Cipher Shift puzzle archive">
+		<span class="csh-archive-label arcade-mono">puzzle date:</span>
+		<button type="button" id="csh-prev-day" class="csh-archive-btn arcade-mono" aria-label="Previous day puzzle">&larr; prev</button>
+		<input type="date" id="csh-date-picker" class="csh-date-picker arcade-mono" aria-label="Select Cipher Shift puzzle date">
+		<button type="button" id="csh-next-day" class="csh-archive-btn arcade-mono" aria-label="Next day puzzle">next &rarr;</button>
+		<button type="button" id="csh-today-btn" class="csh-archive-btn csh-today-btn arcade-mono is-hidden">today</button>
+		<span id="csh-archive-badge" class="csh-archive-badge arcade-mono is-hidden">archive</span>
+	</div>
+
 	<p id="csh-mode-desc" class="cs-mode-desc">
 		Submit 5 words; each tile compares higher (▲), lower (▼), or equal (=) to the tile directly above. Only your highest word counts.
 	</p>

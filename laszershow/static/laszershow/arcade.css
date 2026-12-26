@@ -108,6 +108,70 @@
         0 6px 18px rgba(0, 0, 0, 0.55);
 }
 
+.csh-archive-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.csh-archive-label {
+    font-size: 0.78rem;
+    color: var(--color-light-gray);
+}
+
+.csh-archive-btn {
+    padding: 0.24rem 0.6rem;
+    border-radius: 0.35rem;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    background: rgba(0, 229, 255, 0.08);
+    color: var(--color-cyan);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.csh-archive-btn:hover:not(:disabled) {
+    border-color: var(--color-yellow);
+    color: var(--color-yellow);
+}
+
+.csh-archive-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.csh-today-btn {
+    border-color: var(--color-lime);
+    color: var(--color-lime);
+    background: rgba(57, 255, 20, 0.1);
+}
+
+.csh-date-picker {
+    padding: 0.2rem 0.45rem;
+    border-radius: 0.35rem;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(8, 4, 18, 0.9);
+    color: var(--color-white);
+    font-size: 0.8rem;
+    color-scheme: dark;
+}
+
+.csh-archive-badge {
+    margin-left: auto;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    border: 1px solid var(--color-yellow);
+    color: var(--color-yellow);
+    background: rgba(255, 255, 0, 0.12);
+}
+
 @media (max-width: 640px) {
     .arcade-play-stage {
         padding: 0.75rem 0.65rem;

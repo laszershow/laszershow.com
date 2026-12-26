@@ -57,49 +57,51 @@
 		</div>
 	</div>
 
-	<div id="csh-hierarchy-bar" class="csh-hierarchy-bar is-hidden" aria-live="polite">
-		<span class="arcade-mono csh-hierarchy-label">discovered hierarchy:</span>
-		<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
-	</div>
-
-	<div id="csh-board" class="cs-board is-hidden" aria-label="Cipher Shift guesses">
-		{% for row in "12345" %}
-		<div class="cs-row is-hidden" data-row="{{ forloop.counter0 }}">
-			<div class="cs-tiles">
-				{% for col in "12345" %}
-				<div class="cs-tile" data-col="{{ forloop.counter0 }}">
-					<span class="cs-tile-letter"></span>
-					<span class="cs-tile-pts"></span>
-				</div>
-				{% endfor %}
-			</div>
-			<div class="cs-row-score arcade-mono">
-				<span class="cs-row-score-label">word pts</span>
-				<span class="cs-row-score-val">—</span>
-				<span class="csh-row-rank"></span>
-				<span class="csh-peak-tag is-hidden">★ PEAK</span>
-			</div>
+	<div class="csh-playfield">
+		<div id="csh-hierarchy-bar" class="csh-hierarchy-bar is-hidden" aria-live="polite">
+			<span class="arcade-mono csh-hierarchy-label">discovered hierarchy:</span>
+			<div id="csh-hierarchy-list" class="csh-hierarchy-list arcade-mono"></div>
 		</div>
-		{% endfor %}
+
+		<div id="csh-board" class="cs-board is-hidden" aria-label="Cipher Shift guesses">
+			{% for row in "12345" %}
+			<div class="cs-row is-hidden" data-row="{{ forloop.counter0 }}">
+				<div class="cs-tiles">
+					{% for col in "12345" %}
+					<div class="cs-tile" data-col="{{ forloop.counter0 }}">
+						<span class="cs-tile-letter"></span>
+						<span class="cs-tile-pts"></span>
+					</div>
+					{% endfor %}
+				</div>
+				<div class="cs-row-score arcade-mono">
+					<span class="cs-row-score-label">word pts</span>
+					<span class="cs-row-score-val">—</span>
+					<span class="csh-row-rank"></span>
+					<span class="csh-peak-tag is-hidden">★ PEAK</span>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
+
+		<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
+			<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
+			<input
+				id="csh-input"
+				type="text"
+				maxlength="5"
+				minlength="5"
+				inputmode="text"
+				autocapitalize="characters"
+				spellcheck="false"
+				placeholder="ENTER 5-LETTER WORD"
+				class="cs-input arcade-mono"
+			>
+			<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
+		</form>
+
+		<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
 	</div>
-
-	<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
-		<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
-		<input
-			id="csh-input"
-			type="text"
-			maxlength="5"
-			minlength="5"
-			inputmode="text"
-			autocapitalize="characters"
-			spellcheck="false"
-			placeholder="ENTER 5-LETTER WORD"
-			class="cs-input arcade-mono"
-		>
-		<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
-	</form>
-
-	<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
 
 	<div id="csh-reveal" class="cs-reveal is-hidden" aria-live="polite">
 		<div class="cs-reveal-header">

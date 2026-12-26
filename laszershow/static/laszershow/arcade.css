@@ -80,6 +80,44 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Elevated Playable Game Stage (separates active playfield from notes & leaderboard) */
+.arcade-play-stage {
+    position: relative;
+    padding: clamp(0.95rem, 2.2vw, 1.45rem);
+    border-radius: 0.75rem;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(180deg, rgba(6, 4, 18, 0.94), rgba(10, 6, 26, 0.96)) padding-box,
+        linear-gradient(135deg, var(--color-cyan), var(--color-pink), var(--color-yellow)) border-box;
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.72),
+        0 0 22px rgba(0, 229, 255, 0.16),
+        inset 0 1px 0 rgba(0, 229, 255, 0.35);
+}
+
+.csh-playfield {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: clamp(0.85rem, 2vw, 1.2rem);
+    border-radius: 0.65rem;
+    background: rgba(2, 2, 10, 0.88);
+    border: 1.5px solid rgba(0, 229, 255, 0.45);
+    box-shadow:
+        inset 0 0 26px rgba(0, 229, 255, 0.08),
+        0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 640px) {
+    .arcade-play-stage {
+        padding: 0.75rem 0.65rem;
+    }
+
+    .csh-playfield {
+        padding: 0.7rem 0.6rem;
+    }
+}
+
 .arcade-cabinet:hover {
     transform: translateY(-3px);
 }

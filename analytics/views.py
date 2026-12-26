@@ -244,21 +244,12 @@ def record_test_run(request):
 def qa_metrics_page(request):
     """Render the public historical QA test automation dashboard."""
     summary_data = TestRun.get_public_dashboard_summary(limit=30)
-    coverage_chart = [
-        {
-            "pct": round(max(0.0, min(100.0, row.coverage_pct or 0.0))),
-            "value": round(row.coverage_pct or 0.0, 1),
-            "label": row.ran_at.strftime("%b %d"),
-            "sha": row.short_sha,
-        }
-        for row in summary_data["coverage_runs"]
-    ]
     return render(
         request,
         "analytics/qa_metrics.html",
         {
             "qa": summary_data,
-            "coverage_chart": coverage_chart,
+            "coverage_chart": summary_data["coverage_daily"],
             "meta_description": "Live historical CI unit, coverage, and nightly Playwright E2E smoke test telemetry for laszershow.com.",
         },
     )

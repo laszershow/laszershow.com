@@ -122,7 +122,15 @@
 		});
 	}
 
+	function snapDailyChartToLatest() {
+		var container = document.getElementById('metrics-daily-chart');
+		if (container) {
+			container.scrollLeft = container.scrollWidth;
+		}
+	}
+
 	applyBarSizes();
+	snapDailyChartToLatest();
 
 	var refreshBtn = document.getElementById('metrics-refresh-btn');
 	if (!refreshBtn || !window.fetch) {
@@ -153,6 +161,7 @@
 				renderGamesList(data.games_breakdown);
 				renderTopPages(data.top_pages);
 				applyBarSizes();
+				snapDailyChartToLatest();
 			})
 			.catch(function () {
 				// Keep existing counters visible on transient errors.

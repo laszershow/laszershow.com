@@ -378,18 +378,39 @@ class TestRun(models.Model):
 
         latest_nightly = all_qs.filter(suite=cls.Suite.PROD_SMOKE).first()
 
-        recent_runs = list(all_qs.prefetch_related("failures")[:limit])
-        # Oldest -> newest for timeline strip
-        strip_runs = list(reversed(recent_runs))
+        strip_source = list(all_qs.prefetch_related("failures")[:limit])
+        # Oldest -> newest for timeline strip (up to 30 pills)
+        strip_runs = list(reversed(strip_source))
+        # Detailed table truncated to 15 most recent runs for compact mobile viewing
+        recent_runs = strip_source[:15]
 
-        cov_runs = list(
-            reversed(
-                list(
-                    all_qs.filter(coverage_pct__isnull=False)
-                    .only("coverage_pct", "ran_at", "commit_sha")[:15]
+        # Last 7 calendar days daily-averaged coverage trend
+        today_utc = timezone.now().date()
+        cov_start = timezone.now() - timedelta(days=7)
+        cov_by_day: dict = {}
+        for row in all_qs.filter(
+            coverage_pct__isnull=False,
+            ran_at__gte=cov_start,
+        ).only("coverage_pct", "ran_at"):
+            day = row.ran_at.date()
+            cov_by_day.setdefault(day, []).append(float(row.coverage_pct))
+
+        coverage_daily = []
+        has_any_cov = bool(cov_by_day)
+        if has_any_cov:
+            for offset in range(6, -1, -1):
+                day = today_utc - timedelta(days=offset)
+                vals = cov_by_day.get(day, [])
+                avg_val = round(sum(vals) / len(vals), 1) if vals else None
+                coverage_daily.append(
+                    {
+                        "date": day.isoformat(),
+                        "label": day.strftime("%b %d"),
+                        "value": avg_val,
+                        "pct": round(max(0.0, min(100.0, avg_val))) if avg_val is not None else 0,
+                        "runs": len(vals),
+                    }
                 )
-            )
-        )
 
         cutoff_90d = timezone.now() - timedelta(days=90)
         top_failures = list(
@@ -408,7 +429,7 @@ class TestRun(models.Model):
             "latest_nightly": latest_nightly,
             "recent_runs": recent_runs,
             "strip_runs": strip_runs,
-            "coverage_runs": cov_runs,
+            "coverage_daily": coverage_daily,
             "top_failures": [
                 {
                     "test_name": row["test_name"],

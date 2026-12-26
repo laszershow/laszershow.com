@@ -1,5 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap');
-@import url('https://fonts.googleapis.com/css?family=Dancing+Script');
 
 :root {
     /* Neutrals */
@@ -8,7 +7,7 @@
     --color-white-transparent: #ffffff55;
     --color-white-more-transparent: #ffffff99;
     --color-gray: #808080;
-    --color-light-gray: #959595;
+    --color-light-gray: #b0a8c6;
     --color-dark-gray: #404040;
     --color-black: #000000;
     --color-black-transparent: #000000d9;
@@ -24,8 +23,31 @@
     --color-pink: #ff00cc;
     --color-cyan: #00e5ff;
     --color-lime: #39ff14;
-    /* Banner gradients (matches main_banner.svg #ls-beam) */
+    /* Shared design tokens (surfaces, radii, borders, typography) */
+    --surface-obsidian: rgba(8, 4, 18, 0.9);
+    --surface-panel: rgba(14, 10, 28, 0.78);
+    --border-subtle: rgba(255, 255, 255, 0.22);
+    --border-accent: rgba(0, 229, 255, 0.45);
+    --radius-sm: 0.35rem;
+    --radius-md: 0.55rem;
+    --radius-lg: 0.75rem;
+    --radius-pill: 999px;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    /* Banner gradient (matches main_banner.svg #prism) */
     --gradient-banner-beam: linear-gradient(90deg, var(--color-pink) 0%, #ff2d55 35%, var(--color-yellow) 68%, var(--color-cyan) 100%);
+}
+
+/* Shared neon double-slash accent used in laszer//cade, laszer//focus, laszer//lab, laszer//pulse */
+.brand-slash,
+.arcade-slash {
+    display: inline-block;
+    margin: 0 0.08em;
+    background: none;
+    -webkit-text-fill-color: var(--color-cyan);
+    color: var(--color-cyan);
+    text-shadow:
+        0 0 10px rgba(0, 229, 255, 0.85),
+        0 0 22px rgba(0, 229, 255, 0.45);
 }
 
 /* Global Styles */

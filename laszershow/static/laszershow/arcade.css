@@ -12,17 +12,6 @@
     text-transform: lowercase;
 }
 
-.arcade-slash {
-    display: inline-block;
-    margin: 0 0.08em;
-    background: none;
-    -webkit-text-fill-color: var(--color-cyan);
-    color: var(--color-cyan);
-    text-shadow:
-        0 0 10px rgba(0, 229, 255, 0.85),
-        0 0 22px rgba(0, 229, 255, 0.45);
-}
-
 .arcade-mono {
     font-family: 'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     letter-spacing: 0.05em;

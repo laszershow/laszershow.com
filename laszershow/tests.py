@@ -369,6 +369,35 @@ class VersionScriptTests(SimpleTestCase):
     def test_non_release_types_return_none(self):
         self.assertIsNone(compute_next_version("v1.0.0", "docs: update contributing guide"))
 
+    def test_github_merge_commit_uses_pr_title_line(self):
+        self.assertEqual(
+            compute_next_version(
+                "v1.27.0",
+                "Merge pull request #165 from laszershow/develop\n\nfeat: daily promotion",
+            ),
+            "v1.28.0",
+        )
+        self.assertEqual(
+            compute_next_version(
+                "v1.27.0",
+                "Merge pull request #166 from laszershow/develop\n\nfix: patch batch",
+            ),
+            "v1.27.1",
+        )
+        self.assertEqual(
+            compute_next_version(
+                "v1.27.0",
+                "Merge pull request #167 from laszershow/develop\n\nfeat!: breaking release",
+            ),
+            "v2.0.0",
+        )
+        self.assertIsNone(
+            compute_next_version(
+                "v1.27.0",
+                "Merge pull request #168 from laszershow/develop\n\nchore: maintenance batch",
+            )
+        )
+
 
 class StaticAssetBudgetTests(SimpleTestCase):
     """Guard CloudFront egress and mobile LCP by capping static asset sizes in CI."""

@@ -37,17 +37,32 @@ def is_valid_conventional_title(title: str) -> bool:
 
 
 def compute_next_version(latest_tag: str, commit_message: str) -> Optional[str]:
-    """Return the next vX.Y.Z tag for the commit message, or None to skip."""
+    """Return the next vX.Y.Z tag for the commit message, or None to skip.
+
+    Supports both squash-merge commits (Conventional Commit header on line 1)
+    and GitHub merge commits (``Merge pull request #...`` on line 1 with the
+    Conventional Commit PR title on the first non-empty line of the body).
+    """
     lines = commit_message.strip().splitlines()
     if not lines:
         return None
 
     header = lines[0].strip()
-    body = "\n".join(lines[1:])
+    body_lines = lines[1:]
 
     match = CONVENTIONAL_RE.match(header)
+    if not match and header.startswith("Merge pull request #"):
+        for idx, line in enumerate(body_lines):
+            candidate = line.strip()
+            if candidate:
+                match = CONVENTIONAL_RE.match(candidate)
+                body_lines = body_lines[idx + 1 :]
+                break
+
     if not match:
         return None
+
+    body = "\n".join(body_lines)
 
     major, minor, patch = parse_version(latest_tag)
     commit_type = match.group("type")

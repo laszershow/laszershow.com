@@ -6,6 +6,10 @@ on:
     types: [ opened, synchronize, reopened, edited ]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pr-title:
     if: github.event_name == 'pull_request'
@@ -44,9 +48,6 @@ jobs:
 
       - name: Lint Python with ruff
         run: ruff check .
-
-      - name: Verify Invoke tasks registration
-        run: python scripts/check_tasks.py tasks.py
 
       - name: Django system & migration checks
         run: |

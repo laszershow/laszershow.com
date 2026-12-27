@@ -35,16 +35,18 @@ The app runs at `http://localhost:8080`.
 
 ## 2. Branching & Pull Request Workflow
 
-This repo uses **GitHub Flow** with **Squash & Merge**:
+This repo uses a **`feature/* → develop → main`** daily promotion flow with **Squash & Merge**:
 
-1. Sync `main` and create a short-lived branch:
+1. Sync `develop` and create a short-lived branch:
    ```bash
-   git checkout main && git pull --ff-only
+   git checkout develop && git pull --ff-only origin develop
    git checkout -b feat/short-description   # or fix/..., docs/..., chore/...
    ```
-2. Make your changes and run checks locally (see Section 4).
-3. Open a Pull Request targeting `main` using a **Conventional Commit PR title** (see Section 3).
-4. Once `Continuous Integration` (`pr-title` + `test`) passes, merge via **Squash & Merge** (using the PR title as the commit message). Merged branches are deleted automatically.
+2. Make your changes and run the local CI dry-run (see Section 4).
+3. Open a Pull Request targeting **`develop`** and merge via **Squash & Merge** (feature PRs into `develop` skip heavy GitHub Actions runs to avoid CI/cache churn).
+4. Once a day (or when ready to ship), open a promotion Pull Request from **`develop` → `main`** using a **Conventional Commit PR title** (see Section 3).
+5. `Continuous Integration` (`pr-title`, `test`, and `playwright-e2e`) runs on the `develop → main` PR. Merge to deploy to AWS Lightsail and cut the next release tag.
+6. Run `just clean-branches --apply` at the end of the day to sync `main`/`develop` and prune merged branches (run `just clean-branches` first for a dry-run).
 
 ---
 
@@ -69,20 +71,26 @@ Because PRs are squash-merged into `main` using the PR title, **merging to `main
 
 ## 4. Checks to Run Before Opening a PR
 
+Install [`just`](https://github.com/casey/just) (`brew install just` / `winget install Casey.Just`), then run the full local CI dry-run (lint, Django system/migration checks, pytest with >=80% coverage floor, and Playwright E2E):
+
 ```bash
-# Django system, migration, and unit tests
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
+just ci-dry-run
 
-# Or with pytest
-pytest
-
-# Verify Invoke tasks are registered (also runs via pre-commit)
-python scripts/check_tasks.py tasks.py
+# Faster pass without Playwright E2E
+just ci-dry-run --skip-e2e
 ```
 
-Optional: install the local pre-commit hook so task registration is checked automatically on commit:
+Or run individual checks directly:
+
+```bash
+ruff check .
+python manage.py check
+python manage.py makemigrations --check --dry-run
+pytest --cov=. --cov-fail-under=80
+pytest tests/e2e/ -v
+```
+
+Optional: install the local pre-commit hook so `ruff` runs automatically on commit:
 
 ```bash
 pre-commit install

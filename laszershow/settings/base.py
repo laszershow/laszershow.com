@@ -2,6 +2,8 @@
 import os
 from pathlib import Path
 
+import django
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
@@ -102,6 +104,10 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "mediafiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Match Django 6.0+ default (https) on Django 5.x local environments without emitting warnings.
+if django.VERSION < (6, 0):
+    FORMS_URLFIELD_ASSUME_HTTPS = True
 
 # Optional Google AdSense configuration (dormant until ADSENSE_CLIENT_ID is set)
 ADSENSE_CLIENT_ID = os.environ.get("ADSENSE_CLIENT_ID", "").strip()

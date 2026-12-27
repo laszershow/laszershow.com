@@ -76,16 +76,17 @@ flowchart LR
 │   ├── templatetags/navbar.py   # Navigation link template tag
 │   └── views.py                 # Container /health/ endpoint
 ├── scripts/
-│   ├── check_tasks.py           # Pre-commit & CI validator for Invoke task registration
+│   ├── cdn.py                   # S3 + CloudFront static asset sync & verification CLI
+│   ├── clean_branches.py        # Safe main/develop sync & merged/gone branch cleanup
 │   ├── compute_next_version.py  # Conventional Commit validator & SemVer bump calculator
 │   └── setup_lightsail.sh       # One-time Ubuntu bootstrap (Docker, 1 GB swap, UFW firewall)
 ├── CONTRIBUTING.md              # Contributor setup, PR conventions, and auto-release rules
 ├── SECURITY.md                  # Private vulnerability reporting policy
 ├── Caddyfile                    # Automatic HTTPS reverse proxy config
-├── Dockerfile                   # Multi-stage Python 3.11 production image
+├── Dockerfile                   # Multi-stage Python 3.12 production image
 ├── docker-compose.yml           # Production stack (db, web, caddy + persistent volumes)
 ├── docker-compose.local.yml     # Local HTTP override for testing Docker Compose on :8080
-├── tasks.py                     # Invoke CLI shortcuts for dev, Docker, and CDN tasks
+├── justfile                     # `just` CLI shortcuts for dev, CI dry-run, Docker, and CDN tasks
 └── requirements.txt             # Pinned Python dependencies
 ```
 
@@ -115,38 +116,41 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
 
 The site will be available at `http://localhost:8080`.
 
-### Invoke Task Shortcuts
+### `just` Task Shortcuts
+
+Install `just` once (`brew install just` on macOS, `winget install Casey.Just` on Windows), then run `just` to list all tasks:
 
 ```bash
-inv local.run             # Run local dev server
-inv local.test            # Run Django checks, tests, and coverage floor (>=80%)
-inv local.lint            # Run ruff static analysis
-inv local.e2e             # Run Playwright headless Chromium smoke tests
-inv local.smoke-dry-run   # Run Playwright smoke tests & print telemetry JSON payload
-inv local.refresh-puzzles # Manually rotate daily arcade puzzle letter values
-inv local.migrations      # Make and apply migrations
-inv local.init            # Copy .env.example -> .env
-inv local.superuser       # Create a local Django Admin superuser
-inv local.cleanup-branches # Sync main and prune merged/gone local & remote branches
-inv docker.build      # Build production Docker image locally
-inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
-inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)
-inv cdn.sync          # Manually collectstatic, upload to S3, and invalidate CloudFront
-inv cdn.verify        # Verify S3 bucket and CloudFront connectivity
+just run                    # Run local dev server
+just test                   # Run Django checks, pytest, and coverage floor (>=80%)
+just lint                   # Run ruff static analysis
+just e2e                    # Run Playwright headless Chromium smoke tests
+just ci-dry-run             # Full local CI dry-run: ruff, checks, pytest+cov, Playwright E2E (--skip-e2e optional)
+just smoke-dry-run          # Run Playwright smoke tests & print telemetry JSON payload
+just clean-branches         # Dry-run sync/prune of merged/gone branches (pass --apply to delete)
+just refresh-puzzles        # Manually rotate daily arcade puzzle letter values
+just migrations             # Make and apply migrations
+just init                   # Copy .env.example -> .env
+just superuser              # Create a local Django Admin superuser
+just load-test              # Run lightweight HTTP load-test baseline
+just docker-build           # Build production Docker image locally
+just docker-up              # Start local Docker + Postgres + Caddy stack on :8080
+just docker-down            # Stop local Docker stack (pass -v to reset local DB)
+just cdn-sync               # Manually collectstatic, upload to S3, and invalidate CloudFront
+just cdn-verify             # Verify S3 bucket and CloudFront connectivity
 ```
 
 ---
 
 ## Git & Automatic Release Workflow
 
-This repository uses **GitHub Flow + Conventional Commits + Automatic SemVer Releases**:
+This repository uses **`feature/* → develop → main` daily promotions + Conventional Commits + Automatic SemVer Releases**:
 
-1. **`main` always reflects production** (protected by CI checks).
-2. Branch off `main` for every change (`feat/...`, `fix/...`, `docs/...`, `chore/...`).
-3. Open a Pull Request to `main` with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
-   - `ci.yaml` validates the PR title, runs Django checks/migrations/tests, and verifies the Docker image builds.
-4. **Squash & Merge** (with *Default commit message: Pull request title* and *Automatically delete head branches* enabled).
-5. Merging to `main` runs `merge_into_main.yaml`:
+1. **`main` always reflects production** (protected by CI checks). **`develop`** is the persistent integration branch.
+2. Branch off `develop` for day-to-day changes (`feat/...`, `fix/...`, `docs/...`, `chore/...`), verify locally with `just ci-dry-run`, and **Squash & Merge** PRs into `develop` (no heavy GitHub Actions runs on `feature/* → develop`).
+3. For daily/batch releases, open a promotion PR from **`develop` → `main`** with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
+   - `ci.yaml` validates the PR title, runs `ruff`, Django checks/migrations, `pytest` with >=80% coverage, Docker image build, and Playwright E2E.
+4. Merging `develop` into `main` runs `merge_into_main.yaml`:
    - Runs tests → builds & pushes image to `ghcr.io` → syncs static assets to S3 & invalidates CloudFront → deploys to AWS Lightsail & runs migrations.
    - After deploy succeeds, automatically bumps the SemVer tag (`feat:` → minor, `fix:`/`perf:`/`refactor:` → patch, `!` / `BREAKING CHANGE:` → major; `docs:`/`chore:`/`ci:` skip tagging) and publishes a **GitHub Release** with auto-generated release notes.
 
@@ -203,7 +207,7 @@ See [docs/email-and-dns.md](docs/email-and-dns.md) for the full Cloudflare DNS, 
 
 ## Django Admin Access & Superuser Runbook
 
-- **Local dev:** Run `inv local.superuser` (or `python manage.py createsuperuser`), then visit `http://localhost:8000/admin/`.
+- **Local dev:** Run `just superuser` (or `python manage.py createsuperuser`), then visit `http://localhost:8000/admin/`.
 - **Production (AWS Lightsail):**
   ```bash
   ssh -i /path/to/lightsail.pem ubuntu@<STATIC_IP>

@@ -16,9 +16,8 @@ redis>=5.0.0,<8.0
 boto3>=1.45.7,<2.0
 botocore>=1.45.7,<2.0
 
-# Environment & Task Automation
+# Environment
 python-dotenv>=1.2.4,<2.0
-invoke>=3.0.3,<4.0
 tzdata>=2026.6
 
 # Testing & Development

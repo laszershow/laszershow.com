@@ -18,7 +18,7 @@ Practical runbook for scaling `laszershow.com` from launch (5 DAU) to viral traf
 
 ```bash
 # Against local dev server or Docker Compose (:8080)
-inv local.load-test --base-url=http://127.0.0.1:8080 --requests=120 --concurrency=12
+just load-test http://127.0.0.1:8080 120 12
 ```
 
 *(Note: the load-test user agent includes `monitoring`, so it never inflates public `/metrics/` counts.)*

@@ -46,7 +46,7 @@ This repo uses a **`feature/* → develop → main`** daily promotion flow with 
 3. Open a Pull Request targeting **`develop`** and merge via **Squash & Merge** (feature PRs into `develop` skip heavy GitHub Actions runs to avoid CI/cache churn).
 4. Once a day (or when ready to ship), open a promotion Pull Request from **`develop` → `main`** using a **Conventional Commit PR title** (see Section 3).
 5. `Continuous Integration` (`pr-title`, `test`, and `playwright-e2e`) runs on the `develop → main` PR. Merge to deploy to AWS Lightsail and cut the next release tag.
-6. Run `inv local.cleanup-branches` at the end of the day to sync `main`/`develop` and prune merged branches.
+6. Run `just clean-branches --apply` at the end of the day to sync `main`/`develop` and prune merged branches (run `just clean-branches` first for a dry-run).
 
 ---
 
@@ -71,27 +71,26 @@ Because PRs are squash-merged into `main` using the PR title, **merging to `main
 
 ## 4. Checks to Run Before Opening a PR
 
-Run the full local CI dry-run (lint, Invoke task check, Django system/migration checks, pytest with >=80% coverage floor, and Playwright E2E):
+Install [`just`](https://github.com/casey/just) (`brew install just` / `winget install Casey.Just`), then run the full local CI dry-run (lint, Django system/migration checks, pytest with >=80% coverage floor, and Playwright E2E):
 
 ```bash
-inv local.ci-dry-run
+just ci-dry-run
 
 # Faster pass without Playwright E2E
-inv local.ci-dry-run --skip-e2e
+just ci-dry-run --skip-e2e
 ```
 
 Or run individual checks directly:
 
 ```bash
 ruff check .
-python scripts/check_tasks.py tasks.py
 python manage.py check
 python manage.py makemigrations --check --dry-run
 pytest --cov=. --cov-fail-under=80
 pytest tests/e2e/ -v
 ```
 
-Optional: install the local pre-commit hook so task registration is checked automatically on commit:
+Optional: install the local pre-commit hook so `ruff` runs automatically on commit:
 
 ```bash
 pre-commit install

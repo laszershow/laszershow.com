@@ -9,7 +9,8 @@ omit =
     */test_*.py
     */base_tests.py
     tests/*
-    tasks.py
+    scripts/cdn.py
+    scripts/clean_branches.py
     manage.py
     */__init__.py
     */settings/*

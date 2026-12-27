@@ -20,10 +20,10 @@ Use this workflow when asked to implement or pick up a GitHub issue in `laszersh
    - Follow `no-slop-truth` and `laszershow-ui-and-a11y` when writing copy or UI.
 
 3. **Verify locally before committing:**
-   - Run the local CI dry-run (lint, task check, Django checks/migrations, pytest + coverage, Playwright E2E):
+   - Run the local CI dry-run (lint, Django checks/migrations, pytest + coverage, Playwright E2E):
      ```bash
-     .venv/bin/inv local.ci-dry-run
-     # or .venv/bin/inv local.ci-dry-run --skip-e2e
+     just ci-dry-run
+     # or just ci-dry-run --skip-e2e
      ```
    - If you added or edited `.js` files, run `node --check <path>`.
    - If you added or edited `.svg` files, verify strict XML parsing (`StaticSvgValidityTests`).

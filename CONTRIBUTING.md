@@ -35,16 +35,18 @@ The app runs at `http://localhost:8080`.
 
 ## 2. Branching & Pull Request Workflow
 
-This repo uses **GitHub Flow** with **Squash & Merge**:
+This repo uses a **`feature/* → develop → main`** daily promotion flow with **Squash & Merge**:
 
-1. Sync `main` and create a short-lived branch:
+1. Sync `develop` and create a short-lived branch:
    ```bash
-   git checkout main && git pull --ff-only
+   git checkout develop && git pull --ff-only origin develop
    git checkout -b feat/short-description   # or fix/..., docs/..., chore/...
    ```
-2. Make your changes and run checks locally (see Section 4).
-3. Open a Pull Request targeting `main` using a **Conventional Commit PR title** (see Section 3).
-4. Once `Continuous Integration` (`pr-title` + `test`) passes, merge via **Squash & Merge** (using the PR title as the commit message). Merged branches are deleted automatically.
+2. Make your changes and run the local CI dry-run (see Section 4).
+3. Open a Pull Request targeting **`develop`** and merge via **Squash & Merge** (feature PRs into `develop` skip heavy GitHub Actions runs to avoid CI/cache churn).
+4. Once a day (or when ready to ship), open a promotion Pull Request from **`develop` → `main`** using a **Conventional Commit PR title** (see Section 3).
+5. `Continuous Integration` (`pr-title`, `test`, and `playwright-e2e`) runs on the `develop → main` PR. Merge to deploy to AWS Lightsail and cut the next release tag.
+6. Run `inv local.cleanup-branches` at the end of the day to sync `main`/`develop` and prune merged branches.
 
 ---
 
@@ -69,17 +71,24 @@ Because PRs are squash-merged into `main` using the PR title, **merging to `main
 
 ## 4. Checks to Run Before Opening a PR
 
+Run the full local CI dry-run (lint, Invoke task check, Django system/migration checks, pytest with >=80% coverage floor, and Playwright E2E):
+
 ```bash
-# Django system, migration, and unit tests
+inv local.ci-dry-run
+
+# Faster pass without Playwright E2E
+inv local.ci-dry-run --skip-e2e
+```
+
+Or run individual checks directly:
+
+```bash
+ruff check .
+python scripts/check_tasks.py tasks.py
 python manage.py check
 python manage.py makemigrations --check --dry-run
-python manage.py test
-
-# Or with pytest
-pytest
-
-# Verify Invoke tasks are registered (also runs via pre-commit)
-python scripts/check_tasks.py tasks.py
+pytest --cov=. --cov-fail-under=80
+pytest tests/e2e/ -v
 ```
 
 Optional: install the local pre-commit hook so task registration is checked automatically on commit:

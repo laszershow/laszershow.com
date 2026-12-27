@@ -123,11 +123,12 @@ inv local.test            # Run Django checks, tests, and coverage floor (>=80%)
 inv local.lint            # Run ruff static analysis
 inv local.e2e             # Run Playwright headless Chromium smoke tests
 inv local.smoke-dry-run   # Run Playwright smoke tests & print telemetry JSON payload
+inv local.ci-dry-run      # Full local CI dry-run: ruff, checks, pytest+cov, Playwright E2E (--skip-e2e optional)
 inv local.refresh-puzzles # Manually rotate daily arcade puzzle letter values
 inv local.migrations      # Make and apply migrations
 inv local.init            # Copy .env.example -> .env
 inv local.superuser       # Create a local Django Admin superuser
-inv local.cleanup-branches # Sync main and prune merged/gone local & remote branches
+inv local.cleanup-branches # Sync main/develop and prune merged/gone local & remote branches
 inv docker.build      # Build production Docker image locally
 inv docker.up         # Start local Docker + Postgres + Caddy stack on :8080
 inv docker.down       # Stop local Docker stack (add --volumes to reset local DB)
@@ -139,14 +140,13 @@ inv cdn.verify        # Verify S3 bucket and CloudFront connectivity
 
 ## Git & Automatic Release Workflow
 
-This repository uses **GitHub Flow + Conventional Commits + Automatic SemVer Releases**:
+This repository uses **`feature/* → develop → main` daily promotions + Conventional Commits + Automatic SemVer Releases**:
 
-1. **`main` always reflects production** (protected by CI checks).
-2. Branch off `main` for every change (`feat/...`, `fix/...`, `docs/...`, `chore/...`).
-3. Open a Pull Request to `main` with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
-   - `ci.yaml` validates the PR title, runs Django checks/migrations/tests, and verifies the Docker image builds.
-4. **Squash & Merge** (with *Default commit message: Pull request title* and *Automatically delete head branches* enabled).
-5. Merging to `main` runs `merge_into_main.yaml`:
+1. **`main` always reflects production** (protected by CI checks). **`develop`** is the persistent integration branch.
+2. Branch off `develop` for day-to-day changes (`feat/...`, `fix/...`, `docs/...`, `chore/...`), verify locally with `inv local.ci-dry-run`, and **Squash & Merge** PRs into `develop` (no heavy GitHub Actions runs on `feature/* → develop`).
+3. For daily/batch releases, open a promotion PR from **`develop` → `main`** with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
+   - `ci.yaml` validates the PR title, runs `ruff`, Django checks/migrations, `pytest` with >=80% coverage, Docker image build, and Playwright E2E.
+4. Merging `develop` into `main` runs `merge_into_main.yaml`:
    - Runs tests → builds & pushes image to `ghcr.io` → syncs static assets to S3 & invalidates CloudFront → deploys to AWS Lightsail & runs migrations.
    - After deploy succeeds, automatically bumps the SemVer tag (`feat:` → minor, `fix:`/`perf:`/`refactor:` → patch, `!` / `BREAKING CHANGE:` → major; `docs:`/`chore:`/`ci:` skip tagging) and publishes a **GitHub Release** with auto-generated release notes.
 

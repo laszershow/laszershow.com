@@ -145,6 +145,34 @@ def smoke_dry_run(c, base_url="", headed=False):
 
 
 @task
+def ci_dry_run(c, skip_e2e=False):
+    """Run the full CI check suite locally (ruff, tasks, Django checks, pytest + coverage, Playwright E2E)."""
+    total_steps = 5 if skip_e2e else 6
+
+    print(f"\n[1/{total_steps}] Lint Python with ruff...")
+    c.run("ruff check .", pty=True)
+
+    print(f"\n[2/{total_steps}] Verify Invoke tasks registration...")
+    c.run("python scripts/check_tasks.py tasks.py", pty=True)
+
+    print(f"\n[3/{total_steps}] Django system check...")
+    c.run("python manage.py check", pty=True)
+
+    print(f"\n[4/{total_steps}] Django migration consistency check...")
+    c.run("python manage.py makemigrations --check --dry-run", pty=True)
+
+    print(f"\n[5/{total_steps}] Unit tests with >=80% coverage floor...")
+    c.run("pytest --cov=. --cov-report=term --cov-fail-under=80", pty=True)
+
+    if not skip_e2e:
+        print(f"\n[6/{total_steps}] Collect static files & run Playwright E2E smoke tests...")
+        c.run("python manage.py collectstatic --noinput", pty=True)
+        c.run("pytest tests/e2e/ -v", pty=True)
+
+    print("\nCI dry-run passed.")
+
+
+@task
 def refresh_puzzles(c, slug="cipher-shift"):
     """Manually bump daily puzzle letter values for a daily game (default: cipher-shift)."""
     slug_arg = slug.strip() if slug else ""
@@ -190,10 +218,23 @@ def _git_lines(args: list[str]) -> list[str]:
     return [line.strip() for line in output.splitlines() if line.strip()]
 
 
+def _ref_exists(ref: str) -> bool:
+    """Return True if a git ref exists locally."""
+    return (
+        subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", ref],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        ).returncode
+        == 0
+    )
+
+
 @task
 def cleanup_branches(c, dry_run=False, remote=True):
-    """Sync main and prune merged/gone local and remote branches (safe for Squash & Merge)."""
-    protected = {"main", "master"}
+    """Sync main/develop and prune merged/gone local and remote branches (safe for Squash & Merge)."""
+    protected = {"main", "master", "develop"}
 
     dirty = _git_lines(["status", "--porcelain"])
     if dirty and not dry_run:
@@ -203,17 +244,31 @@ def cleanup_branches(c, dry_run=False, remote=True):
     print("Fetching and pruning stale remote references...")
     c.run("git fetch --prune origin")
 
+    has_origin_develop = _ref_exists("origin/develop")
+
     current_branch = _git_lines(["branch", "--show-current"])
     if not dry_run:
         if not current_branch or current_branch[0] != "main":
             c.run("git checkout main")
         c.run("git pull --ff-only origin main")
 
-    # Local branches merged into main OR whose remote tracking branch is [gone] (Squash & Merge)
-    merged_local = {
-        line.lstrip("* ").strip()
-        for line in _git_lines(["branch", "--merged", "origin/main"])
-    }
+        if has_origin_develop and _ref_exists("refs/heads/develop"):
+            c.run("git checkout develop")
+            c.run("git pull --ff-only origin develop")
+            c.run("git checkout main")
+
+    base_refs = ["origin/main"]
+    if has_origin_develop:
+        base_refs.append("origin/develop")
+
+    # Local branches merged into main/develop OR whose remote tracking branch is [gone] (Squash & Merge)
+    merged_local: set[str] = set()
+    for base_ref in base_refs:
+        merged_local.update(
+            line.lstrip("* ").strip()
+            for line in _git_lines(["branch", "--merged", base_ref])
+        )
+
     gone_local: set[str] = set()
     for line in _git_lines(
         ["for-each-ref", "--format=%(refname:short)|%(upstream:track)", "refs/heads"]
@@ -232,15 +287,16 @@ def cleanup_branches(c, dry_run=False, remote=True):
     else:
         print("No merged or gone local branches to delete.")
 
-    # Stale remote branches already merged into origin/main
+    # Stale remote branches already merged into origin/main or origin/develop
     if remote:
-        remote_targets: list[str] = []
-        for ref in _git_lines(["branch", "-r", "--merged", "origin/main"]):
-            if "->" in ref or not ref.startswith("origin/"):
-                continue
-            branch_name = ref.removeprefix("origin/")
-            if branch_name not in protected:
-                remote_targets.append(branch_name)
+        remote_targets: set[str] = set()
+        for base_ref in base_refs:
+            for ref in _git_lines(["branch", "-r", "--merged", base_ref]):
+                if "->" in ref or not ref.startswith("origin/"):
+                    continue
+                branch_name = ref.removeprefix("origin/")
+                if branch_name not in protected:
+                    remote_targets.add(branch_name)
 
         if remote_targets:
             for branch in sorted(remote_targets):
@@ -259,7 +315,7 @@ def cleanup_branches(c, dry_run=False, remote=True):
     if remaining:
         print(f"Kept active/unmerged local branch(es): {', '.join(remaining)}")
     else:
-        print("All tidy — only main remains locally.")
+        print("All tidy — only protected branch(es) remain locally.")
 
 
 # =============================================================================
@@ -389,6 +445,7 @@ local_ns.add_task(test, "test")
 local_ns.add_task(lint, "lint")
 local_ns.add_task(e2e, "e2e")
 local_ns.add_task(smoke_dry_run, "smoke-dry-run")
+local_ns.add_task(ci_dry_run, "ci-dry-run")
 local_ns.add_task(refresh_puzzles, "refresh-puzzles")
 local_ns.add_task(init_local_env, "init")
 local_ns.add_task(superuser, "superuser")

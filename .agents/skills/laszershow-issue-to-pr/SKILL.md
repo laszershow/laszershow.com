@@ -32,7 +32,8 @@ Use this workflow when asked to implement or pick up a GitHub issue in `laszersh
 4. **Commit, push, and open PR:**
    - Use a Conventional Commit message & PR title (`feat(scope): ...`, `fix(scope): ...`, `refactor(scope): ...`, `chore(scope): ...`, `docs(scope): ...`) because `merge_into_main.yaml` drives automatic SemVer releases from `develop → main` PR titles.
    - Include `Closes #<number>` (or `Refs #<number>` if partial) in the PR body.
-   - Push with `git push -u origin <branch>` and open day-to-day PRs against `develop` (`gh pr create --base develop`). Use `gh pr create --base main --head develop` for daily/batch production promotions.
+   - Push with `git push -u origin <branch>` and open day-to-day PRs against `develop` (`gh pr create --base develop`, merged via **Squash & Merge** so each PR is preserved on `develop` and the feature branch is deleted).
+   - Use `gh pr create --base main --head develop` for daily/batch production promotions, merged via **Create a merge commit** so the git graph preserves all PRs from `develop` and cuts one release tag on `main`.
 
 5. **Report clearly:**
    - Summarize files changed, exact verification commands run and results, and the PR URL.

@@ -35,7 +35,7 @@ The app runs at `http://localhost:8080`.
 
 ## 2. Branching & Pull Request Workflow
 
-This repo uses a **`feature/* → develop → main`** daily promotion flow with **Squash & Merge**:
+This repo uses a **`feature/* → develop → main`** daily promotion flow to keep the git graph detailed while cutting release tags only on `main`:
 
 1. Sync `develop` and create a short-lived branch:
    ```bash
@@ -43,10 +43,13 @@ This repo uses a **`feature/* → develop → main`** daily promotion flow with 
    git checkout -b feat/short-description   # or fix/..., docs/..., chore/...
    ```
 2. Make your changes and run the local CI dry-run (see Section 4).
-3. Open a Pull Request targeting **`develop`** and merge via **Squash & Merge** (feature PRs into `develop` skip heavy GitHub Actions runs to avoid CI/cache churn).
-4. Once a day (or when ready to ship), open a promotion Pull Request from **`develop` → `main`** using a **Conventional Commit PR title** (see Section 3).
-5. `Continuous Integration` (`pr-title`, `test`, and `playwright-e2e`) runs on the `develop → main` PR. Merge to deploy to AWS Lightsail and cut the next release tag.
-6. Run `just clean-branches --apply` at the end of the day to sync `main`/`develop` and prune merged branches (run `just clean-branches` first for a dry-run).
+3. Open a Pull Request targeting **`develop`** and merge via **Squash & Merge**:
+   - Each feature PR is preserved as one clean commit on `develop` and its head branch is deleted automatically.
+   - Feature PRs into `develop` skip heavy GitHub Actions runs and do **not** create release tags.
+4. Once a day (or when ready to ship), open a promotion Pull Request from **`develop` → `main`** using a **Conventional Commit PR title** (see Section 3) and merge via **Create a merge commit** (not squash):
+   - `Continuous Integration` (`pr-title`, `test`, and `playwright-e2e`) runs on this promotion PR.
+   - Using a merge commit preserves every individual PR commit from `develop` in the git graph, keeps `develop` and `main` cleanly connected with zero divergence, and cuts **one** SemVer release tag on `main` for the entire batch.
+5. Run `just clean-branches --apply` at the end of the day to sync `main`/`develop` and prune old merged branches (run `just clean-branches` first for a dry-run).
 
 ---
 

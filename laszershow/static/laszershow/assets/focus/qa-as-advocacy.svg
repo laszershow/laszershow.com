@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img" aria-label="Diagram showing QA as polite, empathetic advocacy bridging silent end users and engineering teams to turn rough drafts into polished releases">
+  <defs>
+    <linearGradient id="bg-advocacy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#140821"/>
+      <stop offset="100%" stop-color="#05060c"/>
+    </linearGradient>
+    <filter id="glow-advocacy" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="800" height="380" rx="14" fill="url(#bg-advocacy)"/>
+
+  <text x="40" y="42" fill="#ff00cc" font-family="monospace" font-size="14" font-weight="700" letter-spacing="2">LASZER//FOCUS // QA &amp; EMPATHY</text>
+  <text x="40" y="68" fill="#ffffff" font-family="Roboto, sans-serif" font-size="22" font-weight="700">QA as advocacy: speaking up with empathy</text>
+
+  <!-- Stage 1: Silent Users -->
+  <g transform="translate(36, 102)">
+    <rect width="206" height="202" rx="10" fill="rgba(0,0,0,0.72)" stroke="#00e5ff" stroke-width="2"/>
+    <text x="16" y="28" fill="#00e5ff" font-family="monospace" font-size="13" font-weight="700">01 // NOT IN THE ROOM</text>
+    <text x="16" y="58" fill="#ffffff" font-family="monospace" font-size="12">• no seat in planning</text>
+    <text x="16" y="88" fill="#ffffff" font-family="monospace" font-size="12">• no PR review access</text>
+    <text x="16" y="118" fill="#ffffff" font-family="monospace" font-size="12">• no Slack triage ping</text>
+    <text x="16" y="148" fill="#ffffff" font-family="monospace" font-size="12">• hit edge cases live</text>
+    <text x="16" y="186" fill="#959595" font-family="monospace" font-size="10">the people who rely on it</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g fill="#00e5ff">
+    <line x1="242" y1="203" x2="282" y2="203" stroke="#00e5ff" stroke-width="3"/>
+    <polygon points="282,195 296,203 282,211"/>
+  </g>
+
+  <!-- Stage 2: Polite Friction -->
+  <g transform="translate(298, 102)">
+    <rect width="206" height="202" rx="10" fill="rgba(255,0,204,0.1)" stroke="#ff00cc" stroke-width="2.2" filter="url(#glow-advocacy)"/>
+    <text x="16" y="28" fill="#ff00cc" font-family="monospace" font-size="13" font-weight="700">02 // POLITE FRICTION</text>
+
+    <rect x="16" y="44" width="174" height="36" rx="5" fill="rgba(0,0,0,0.72)" stroke="#00e5ff" stroke-width="1.2"/>
+    <text x="103" y="66" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="11">outcome, not person</text>
+
+    <rect x="16" y="88" width="174" height="36" rx="5" fill="rgba(0,0,0,0.72)" stroke="#ffff00" stroke-width="1.2"/>
+    <text x="103" y="110" text-anchor="middle" fill="#ffff00" font-family="monospace" font-size="11">acknowledge intent</text>
+
+    <rect x="16" y="132" width="174" height="36" rx="5" fill="rgba(0,0,0,0.72)" stroke="#39ff14" stroke-width="1.2"/>
+    <text x="103" y="154" text-anchor="middle" fill="#39ff14" font-family="monospace" font-size="11">clear repros &amp; context</text>
+
+    <text x="103" y="190" text-anchor="middle" fill="#959595" font-family="monospace" font-size="10">advocacy, not nitpicking</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g fill="#39ff14">
+    <line x1="504" y1="203" x2="544" y2="203" stroke="#39ff14" stroke-width="3"/>
+    <polygon points="544,195 558,203 544,211"/>
+  </g>
+
+  <!-- Stage 3: Shared Polish -->
+  <g transform="translate(560, 102)">
+    <rect width="204" height="202" rx="10" fill="rgba(0,0,0,0.72)" stroke="#39ff14" stroke-width="2"/>
+    <text x="16" y="28" fill="#39ff14" font-family="monospace" font-size="13" font-weight="700">03 // SHARED POLISH</text>
+    <text x="16" y="58" fill="#ffffff" font-family="monospace" font-size="12">• partnership over blame</text>
+    <text x="16" y="88" fill="#ffffff" font-family="monospace" font-size="12">• time for refinement</text>
+    <text x="16" y="118" fill="#ffffff" font-family="monospace" font-size="12">• fewer user surprises</text>
+    <text x="16" y="148" fill="#ffffff" font-family="monospace" font-size="12">• strong ideas shine</text>
+    <text x="16" y="186" fill="#959595" font-family="monospace" font-size="10">better for users &amp; team</text>
+  </g>
+
+  <!-- Footer bar -->
+  <rect x="36" y="330" width="728" height="28" rx="14" fill="rgba(0,0,0,0.65)" stroke="rgba(255,255,255,0.22)"/>
+  <text x="400" y="348" text-anchor="middle" fill="#dddddd" font-family="monospace" font-size="11">QA isn't saying an idea is bad — it's making space for good ideas to get polished.</text>
+</svg>

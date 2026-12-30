@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img" aria-label="Diagram comparing additive complexity—piling on flags, workarounds, and parallel systems—against subtractive simplicity that strips away noise to reveal a clear core solution">
+  <defs>
+    <linearGradient id="bg-simple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1024"/>
+      <stop offset="100%" stop-color="#05060c"/>
+    </linearGradient>
+    <filter id="glow-simple" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="800" height="380" rx="14" fill="url(#bg-simple)"/>
+
+  <text x="40" y="42" fill="#00e5ff" font-family="monospace" font-size="14" font-weight="700" letter-spacing="2">LASZER//FOCUS // ENGINEERING &amp; DESIGN</text>
+  <text x="40" y="68" fill="#ffffff" font-family="Roboto, sans-serif" font-size="22" font-weight="700">Complexity is additive. Simplicity is subtractive.</text>
+
+  <!-- Left panel: Additive Complexity -->
+  <g transform="translate(36, 96)">
+    <rect width="340" height="224" rx="10" fill="rgba(0,0,0,0.72)" stroke="#ff00cc" stroke-width="2" stroke-dasharray="7 4"/>
+    <text x="18" y="28" fill="#ff00cc" font-family="monospace" font-size="13" font-weight="700">▲ ADDITIVE COMPLEXITY (DEFAULT)</text>
+
+    <rect x="18" y="44" width="304" height="26" rx="5" fill="rgba(255,0,204,0.12)" stroke="#ff00cc" stroke-width="1.2"/>
+    <text x="30" y="61" fill="#ffffff" font-family="monospace" font-size="11">+ quick_flag=True  // edge case patch</text>
+
+    <rect x="18" y="78" width="304" height="26" rx="5" fill="rgba(255,0,204,0.12)" stroke="#ff00cc" stroke-width="1.2"/>
+    <text x="30" y="95" fill="#ffffff" font-family="monospace" font-size="11">+ legacy_fallback() // untouched v1</text>
+
+    <rect x="18" y="112" width="304" height="26" rx="5" fill="rgba(255,0,204,0.12)" stroke="#ff00cc" stroke-width="1.2"/>
+    <text x="30" y="129" fill="#ffffff" font-family="monospace" font-size="11">+ special_workaround // one-off ask</text>
+
+    <rect x="18" y="146" width="304" height="26" rx="5" fill="rgba(255,255,0,0.1)" stroke="#ffff00" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="30" y="163" fill="#ffff00" font-family="monospace" font-size="11">+ parallel_system_v2 // "temporary"</text>
+
+    <text x="18" y="198" fill="#c7c7d6" font-family="monospace" font-size="11">Fast to ship today → heavy cognitive tax</text>
+    <text x="18" y="213" fill="#959595" font-family="monospace" font-size="10">for every future user &amp; developer</text>
+  </g>
+
+  <!-- Center arrow -->
+  <g fill="#ffff00">
+    <line x1="384" y1="208" x2="412" y2="208" stroke="#ffff00" stroke-width="3"/>
+    <polygon points="412,200 426,208 412,216"/>
+  </g>
+
+  <!-- Right panel: Subtractive Simplicity -->
+  <g transform="translate(432, 96)">
+    <rect width="332" height="224" rx="10" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="2.2" filter="url(#glow-simple)"/>
+    <text x="18" y="28" fill="#00e5ff" font-family="monospace" font-size="13" font-weight="700">★ SUBTRACTIVE SIMPLICITY (EARNED)</text>
+
+    <rect x="18" y="48" width="296" height="34" rx="6" fill="rgba(0,0,0,0.74)" stroke="#39ff14" stroke-width="1.5"/>
+    <text x="30" y="69" fill="#39ff14" font-family="monospace" font-size="12" font-weight="700">1. Find the root problem</text>
+
+    <rect x="18" y="92" width="296" height="34" rx="6" fill="rgba(0,0,0,0.74)" stroke="#00e5ff" stroke-width="1.5"/>
+    <text x="30" y="113" fill="#ffffff" font-family="monospace" font-size="12" font-weight="700">2. Use constraints to force focus</text>
+
+    <rect x="18" y="136" width="296" height="34" rx="6" fill="rgba(0,0,0,0.74)" stroke="#ffff00" stroke-width="1.5"/>
+    <text x="30" y="157" fill="#ffff00" font-family="monospace" font-size="12" font-weight="700">3. Cut everything non-essential</text>
+
+    <text x="18" y="198" fill="#c7c7d6" font-family="monospace" font-size="11">Harder first draft → clear, durable</text>
+    <text x="18" y="213" fill="#959595" font-family="monospace" font-size="10">interface &amp; architecture</text>
+  </g>
+
+  <!-- Footer bar -->
+  <rect x="36" y="336" width="728" height="26" rx="13" fill="rgba(0,0,0,0.65)" stroke="rgba(255,255,255,0.22)"/>
+  <text x="400" y="353" text-anchor="middle" fill="#dddddd" font-family="monospace" font-size="11">Simplicity is not the starting point — it is the reward for doing the hard work of editing.</text>
+</svg>

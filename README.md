@@ -147,9 +147,10 @@ just cdn-verify             # Verify S3 bucket and CloudFront connectivity
 This repository uses **`feature/* → develop → main` daily promotions + Conventional Commits + Automatic SemVer Releases**:
 
 1. **`main` always reflects production** (protected by CI checks). **`develop`** is the persistent integration branch.
-2. Branch off `develop` for day-to-day changes (`feat/...`, `fix/...`, `docs/...`, `chore/...`), verify locally with `just ci-dry-run`, and **Squash & Merge** PRs into `develop` (no heavy GitHub Actions runs on `feature/* → develop`).
-3. For daily/batch releases, open a promotion PR from **`develop` → `main`** with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.):
+2. Branch off `develop` for day-to-day changes (`feat/...`, `fix/...`, `docs/...`, `chore/...`), verify locally with `just ci-dry-run`, and **Squash & Merge** PRs into `develop` (each PR is preserved as one clean commit on `develop`, head branches are deleted automatically, and no heavy GitHub Actions runs or release tags fire).
+3. For daily/batch releases, open a promotion PR from **`develop` → `main`** with a **Conventional Commit PR title** (`feat:`, `fix:`, `docs:`, `chore:`, etc.) and merge via **Create a merge commit** (not squash):
    - `ci.yaml` validates the PR title, runs `ruff`, Django checks/migrations, `pytest` with >=80% coverage, Docker image build, and Playwright E2E.
+   - Using a merge commit preserves all individual PR commits from `develop` in the git graph, prevents `develop`/`main` divergence, and cuts **one** SemVer tag on `main` for the batch.
 4. Merging `develop` into `main` runs `merge_into_main.yaml`:
    - Runs tests → builds & pushes image to `ghcr.io` → syncs static assets to S3 & invalidates CloudFront → deploys to AWS Lightsail & runs migrations.
    - After deploy succeeds, automatically bumps the SemVer tag (`feat:` → minor, `fix:`/`perf:`/`refactor:` → patch, `!` / `BREAKING CHANGE:` → major; `docs:`/`chore:`/`ci:` skip tagging) and publishes a **GitHub Release** with auto-generated release notes.

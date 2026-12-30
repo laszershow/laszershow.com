@@ -1,5 +1,5 @@
 # Stage 1: Builder
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 ARG APP_HOME=/app
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod
@@ -30,7 +30,7 @@ RUN python manage.py collectstatic --noinput
 
 
 # Stage 2: Production runtime
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ARG APP_HOME=/app
 ARG DJANGO_SETTINGS_MODULE=laszershow.settings.prod

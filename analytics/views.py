@@ -253,3 +253,46 @@ def qa_metrics_page(request):
             "meta_description": "Live historical CI unit, coverage, and nightly Playwright E2E smoke test telemetry for laszershow.com.",
         },
     )
+
+
+@require_GET
+def qa_metrics_export(request):
+    """Expose recent public QA TestRun records (zero PII) for local dev sync."""
+    raw_limit = request.GET.get("limit", "30")
+    try:
+        limit = max(1, min(50, int(raw_limit)))
+    except (TypeError, ValueError):
+        limit = 30
+
+    runs_qs = TestRun.objects.prefetch_related("failures").order_by("-ran_at", "-id")[:limit]
+    runs_payload = []
+    for run in runs_qs:
+        runs_payload.append(
+            {
+                "suite": run.suite,
+                "status": run.status,
+                "commit_sha": run.commit_sha,
+                "branch": run.branch,
+                "pr_number": run.pr_number,
+                "passed": run.passed,
+                "failed": run.failed,
+                "skipped": run.skipped,
+                "total": run.total,
+                "duration_seconds": run.duration_seconds,
+                "coverage_pct": run.coverage_pct,
+                "workflow_url": run.workflow_url,
+                "ran_at": run.ran_at.isoformat(),
+                "failures": [
+                    {
+                        "test_name": f.test_name,
+                        "duration_seconds": f.duration_seconds,
+                        "category": f.category,
+                    }
+                    for f in run.failures.all()
+                ],
+            }
+        )
+
+    response = JsonResponse({"runs": runs_payload, "count": len(runs_payload)})
+    response["Cache-Control"] = "public, max-age=60, s-maxage=120"
+    return response

@@ -129,6 +129,10 @@ refresh-puzzles slug="cipher-shift":
 load-test base_url="http://127.0.0.1:8000" requests="60" concurrency="8":
     {{py}} scripts/load_test.py --base-url "{{base_url}}" --requests "{{requests}}" --concurrency "{{concurrency}}"
 
+# Sync recent prod QA test telemetry into local dev (pass --seed for offline sample data)
+sync-qa-data *flags:
+    {{py}} manage.py sync_qa_telemetry {{flags}}
+
 # Copy staged git diff to clipboard for commit notes
 commit-notes:
     #!/usr/bin/env bash

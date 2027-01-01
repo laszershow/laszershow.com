@@ -392,3 +392,49 @@ class BufferedPageViewTests(TestCase):
         self.assertEqual(counts["dau"], 2)
         self.assertEqual(counts["mau"], 2)
         self.assertEqual(counts["yau"], 2)
+
+
+class QaTelemetrySyncTests(TestCase):
+    """Verify public /metrics/qa/export/ endpoint and idempotent sync_qa_telemetry command."""
+
+    def test_qa_metrics_export_returns_recent_runs_and_failures(self):
+        run = TestRun.objects.create(
+            suite=TestRun.Suite.PLAYWRIGHT_E2E,
+            status=TestRun.Status.FAILED,
+            commit_sha="deadbeef1234",
+            branch="main",
+            pr_number=170,
+            passed=5,
+            failed=1,
+            skipped=0,
+            total=6,
+            duration_seconds=18.5,
+        )
+        TestCaseFailure.objects.create(
+            run=run,
+            test_name="tests/e2e/test_smoke.py::test_navbar",
+            duration_seconds=3.4,
+            category="TimeoutError",
+        )
+
+        resp = self.client.get(reverse("qa_metrics_export") + "?limit=10")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["runs"][0]["commit_sha"], "deadbeef1234")
+        self.assertEqual(len(data["runs"][0]["failures"]), 1)
+        self.assertEqual(data["runs"][0]["failures"][0]["category"], "TimeoutError")
+
+    def test_sync_qa_telemetry_seed_is_idempotent(self):
+        from django.core.management import call_command
+
+        out1 = io.StringIO()
+        call_command("sync_qa_telemetry", "--seed", stdout=out1)
+        first_count = TestRun.objects.count()
+        self.assertGreaterEqual(first_count, 15)
+        self.assertIn("Seeded", out1.getvalue())
+
+        out2 = io.StringIO()
+        call_command("sync_qa_telemetry", "--seed", stdout=out2)
+        self.assertEqual(TestRun.objects.count(), first_count)
+        self.assertIn("Seeded 0 offline QA run(s)", out2.getvalue())

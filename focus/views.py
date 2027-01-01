@@ -1,4 +1,5 @@
 """Views for the laszer//focus app and moderated post comments."""
+import json
 import logging
 from urllib.parse import urlencode
 
@@ -7,11 +8,12 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from focus.markdown_utils import estimate_reading_time, render_markdown
 from focus.models import BlogComment, FocusCategory, FocusEntry
 
 logger = logging.getLogger(__name__)
@@ -237,3 +239,28 @@ def delete_comment(request, comment_id):
     comment.save(update_fields=["is_deleted", "updated_at"])
     messages.info(request, "Comment deleted.")
     return redirect(f"{comment.entry.get_absolute_url()}#discussion")
+
+
+@require_POST
+def preview_markdown(request):
+    """Staff-only live Markdown preview endpoint for the Django Admin studio."""
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return JsonResponse({"error": "staff access required"}, status=403)
+
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            payload = json.loads((request.body or b"{}").decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            payload = {}
+        raw_body = str(payload.get("body", "")) if isinstance(payload, dict) else ""
+    else:
+        raw_body = request.POST.get("body", "")
+
+    word_count = len(raw_body.split()) if raw_body.strip() else 0
+    return JsonResponse(
+        {
+            "html": render_markdown(raw_body),
+            "word_count": word_count,
+            "reading_time_minutes": estimate_reading_time(raw_body) if word_count else 0,
+        }
+    )

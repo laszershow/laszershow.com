@@ -1,0 +1,79 @@
+/* CSP-safe Markdown studio toolbar & preview styles for Django Admin */
+.focus-md-studio {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 900px;
+    width: 100%;
+}
+
+.focus-md-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--border-color, #444);
+    border-radius: 4px;
+    background: var(--darkened-bg, #1c1c28);
+}
+
+.focus-md-btn {
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--border-color, #555);
+    border-radius: 4px;
+    background: var(--body-bg, #12121a);
+    color: var(--body-fg, #eee);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.focus-md-btn:hover,
+.focus-md-btn.is-active {
+    border-color: #00e5ff;
+    color: #00e5ff;
+}
+
+.focus-md-meta {
+    margin-left: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+
+.focus-md-preview {
+    min-height: 260px;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--border-color, #444);
+    border-radius: 4px;
+    background: var(--body-bg, #12121a);
+    color: var(--body-fg, #eee);
+    line-height: 1.65;
+}
+
+.focus-md-preview.is-hidden,
+.focus-md-textarea.is-hidden {
+    display: none;
+}
+
+.focus-md-preview blockquote {
+    border-left: 3px solid #00e5ff;
+    margin: 0.8rem 0;
+    padding: 0.35rem 0.85rem;
+    background: rgba(0, 229, 255, 0.08);
+}
+
+.focus-md-preview table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 0.8rem 0;
+}
+
+.focus-md-preview th,
+.focus-md-preview td {
+    border: 1px solid #444;
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+}

@@ -74,10 +74,10 @@
 
 			<p>{{ entry.excerpt }}</p>
 
-			{% if entry.hero_image %}
+			{% if entry.hero_src %}
 			<a href="{{ entry.get_absolute_url }}" class="focus-card-media" aria-label="Read {{ entry.title }}">
 				<img
-					src="{% static entry.hero_image %}"
+					src="{{ entry.hero_src }}"
 					alt="{{ entry.hero_alt|default:entry.title }}"
 					class="focus-hero-img"
 					loading="lazy"

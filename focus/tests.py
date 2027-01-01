@@ -408,3 +408,88 @@ class FocusSearchPaginationNavAndRssTests(TestCase):
         self.assertContains(home_resp, 'type="application/rss+xml"')
         self.assertContains(home_resp, reverse("focus_feed"))
         self.assertContains(home_resp, reverse("site_feed"))
+
+
+class FocusAdminStudioTests(TestCase):
+    """Verify #167: staff Markdown preview, hero_src fallback, and open-Wednesday scheduling."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        UserModel = get_user_model()
+        self.category = FocusCategory.objects.create(title="Studio", slug="studio")
+        self.user = UserModel.objects.create_user(username="reader1", password="Password123!")
+        self.staff = UserModel.objects.create_user(
+            username="editor1",
+            password="Password123!",
+            is_staff=True,
+            is_superuser=True,
+        )
+
+    def test_markdown_preview_requires_staff_and_renders_markdown(self):
+        url = reverse("focus_markdown_preview")
+
+        # Anonymous -> 403
+        resp_anon = self.client.post(url, {"body": "## Hello **world**"})
+        self.assertEqual(resp_anon.status_code, 403)
+
+        # Non-staff user -> 403
+        self.client.force_login(self.user)
+        resp_user = self.client.post(url, {"body": "## Hello **world**"})
+        self.assertEqual(resp_user.status_code, 403)
+
+        # Staff user -> 200 with sanitized HTML + word count + reading time
+        self.client.force_login(self.staff)
+        resp_staff = self.client.post(
+            url,
+            data='{"body": "## Hello **world**\\n\\n<script>alert(1)</script>"}',
+            content_type="application/json",
+        )
+        self.assertEqual(resp_staff.status_code, 200)
+        data = resp_staff.json()
+        self.assertIn("<h2>Hello <strong>world</strong></h2>", data["html"])
+        self.assertNotIn("<script>", data["html"])
+        self.assertGreaterEqual(data["word_count"], 3)
+        self.assertEqual(data["reading_time_minutes"], 1)
+
+    def test_next_open_wednesday_skips_booked_wednesdays(self):
+        from datetime import datetime, timezone as dt_tz
+        from focus.models import next_open_wednesday_release, next_wednesday_release
+
+        # Reference: Tuesday 2027-02-02 10:00 PT -> first Wednesday is 2027-02-03 17:00 UTC
+        ref = datetime(2027, 2, 2, 18, 0, tzinfo=dt_tz.utc)
+        first_wed = next_wednesday_release(reference=ref)
+        FocusEntry.objects.create(
+            title="Booked Wed 1",
+            slug="booked-wed-1",
+            body="Booked slot.",
+            category=self.category,
+            is_published=True,
+            published_at=first_wed,
+        )
+
+        open_wed = next_open_wednesday_release(reference=ref)
+        self.assertEqual((open_wed - first_wed).days, 7)
+
+    def test_hero_src_fallback_and_asset_markdown_snippet(self):
+        from focus.models import FocusAsset
+
+        static_entry = FocusEntry.objects.create(
+            title="Static Hero Post",
+            slug="static-hero-post",
+            body="Body text.",
+            category=self.category,
+            hero_image="laszershow/assets/focus/currency-of-qa.svg",
+        )
+        self.assertIn("currency-of-qa.svg", static_entry.hero_src)
+
+        empty_entry = FocusEntry.objects.create(
+            title="No Hero Post",
+            slug="no-hero-post",
+            body="Body text.",
+            category=self.category,
+        )
+        self.assertEqual(empty_entry.hero_src, "")
+
+        asset = FocusAsset(title="Diagram", alt_text="My diagram")
+        self.assertEqual(asset.markdown_snippet, "")

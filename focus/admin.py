@@ -1,16 +1,56 @@
 """Django admin configuration for laszer//focus."""
 from django.contrib import admin
-from django.templatetags.static import static
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
-from focus.models import BlogComment, FocusCategory, FocusEntry, next_wednesday_release
+from focus.models import (
+    BlogComment,
+    FocusAsset,
+    FocusCategory,
+    FocusEntry,
+    next_open_wednesday_release,
+)
 from home.feed_admin import FeedAnnouncementAdminMixin, FeedAnnouncementFormMixin
 from home.models import SiteUpdate
+
+
+class FocusStatusFilter(admin.SimpleListFilter):
+    title = "release status"
+    parameter_name = "release_status"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("live", "Live"),
+            ("scheduled", "Scheduled"),
+            ("draft", "Draft"),
+        )
+
+    def queryset(self, request, queryset):
+        now = timezone.now()
+        if self.value() == "live":
+            return queryset.filter(is_published=True, published_at__lte=now)
+        if self.value() == "scheduled":
+            return queryset.filter(is_published=True, published_at__gt=now)
+        if self.value() == "draft":
+            return queryset.filter(is_published=False)
+        return queryset
 
 
 class FocusEntryAdminForm(FeedAnnouncementFormMixin):
     class Meta:
         model = FocusEntry
         exclude = ("posted",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "body" in self.fields:
+            self.fields["body"].widget.attrs.update(
+                {
+                    "class": "vLargeTextField focus-md-textarea",
+                    "rows": 20,
+                    "data-md-preview-url": reverse("focus_markdown_preview"),
+                }
+            )
 
 
 @admin.register(FocusCategory)
@@ -34,11 +74,15 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
         "updated_at",
     )
     list_editable = ("is_published",)
-    list_filter = ("is_published", "category", "published_at")
+    list_filter = (FocusStatusFilter, "is_published", "category", "published_at")
     search_fields = ("title", "summary", "body")
     prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("hero_preview",)
+    readonly_fields = ("hero_preview", "preview_link")
     actions = ("publish_selected", "schedule_next_wednesday", "unpublish_selected")
+
+    class Media:
+        css = {"all": ("laszershow/focus_admin_md.css",)}
+        js = ("laszershow/focus_admin_md.js",)
 
     @admin.display(description="Status")
     def status_badge(self, obj):
@@ -54,12 +98,22 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
 
     @admin.display(description="Hero preview")
     def hero_preview(self, obj):
-        if not obj or not obj.hero_image:
+        if not obj or not obj.hero_src:
             return "No hero image set."
         return format_html(
             '<img src="{}" alt="{}" class="admin-thumb-preview">',
-            static(obj.hero_image),
+            obj.hero_src,
             obj.hero_alt or obj.title,
+        )
+
+    @admin.display(description="Live / draft preview")
+    def preview_link(self, obj):
+        if not obj or not obj.pk or not obj.slug:
+            return "Save once to enable staff preview link."
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener noreferrer">Open {} preview on site &rarr;</a>',
+            obj.get_absolute_url(),
+            obj.status_label.lower(),
         )
 
     @admin.action(description="Publish selected posts")
@@ -67,20 +121,23 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
         updated = queryset.update(is_published=True)
         self.message_user(request, f"Published {updated} post(s).")
 
-    @admin.action(description="Schedule for next Wednesday (9:00 AM PT)")
+    @admin.action(description="Schedule for next open Wednesday(s) (9:00 AM PT)")
     def schedule_next_wednesday(self, request, queryset):
-        target = next_wednesday_release()
-        entries = list(queryset)
-        updated = queryset.update(is_published=True, published_at=target)
+        entries = list(queryset.order_by("pk"))
+        scheduled_dates = []
         for entry in entries:
+            target = next_open_wednesday_release(exclude_pk=entry.pk)
+            FocusEntry.objects.filter(pk=entry.pk).update(is_published=True, published_at=target)
             linked = SiteUpdate.for_source(entry)
             if linked:
                 linked.is_published = True
                 linked.published_at = target
                 linked.save(update_fields=["is_published", "published_at", "updated_at"])
+            scheduled_dates.append(target.strftime("%Y-%m-%d"))
+        dates_str = ", ".join(scheduled_dates) if scheduled_dates else "none"
         self.message_user(
             request,
-            f"Scheduled {updated} post(s) for {target.strftime('%Y-%m-%d %H:%M UTC')} (Wednesday 9:00 AM PT).",
+            f"Scheduled {len(entries)} post(s) for open Wednesday slot(s) at 9:00 AM PT: {dates_str}.",
         )
 
     @admin.action(description="Unpublish selected posts")
@@ -97,6 +154,29 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
             "is_published": obj.is_published,
             "published_at": obj.published_at,
         }
+
+
+@admin.register(FocusAsset)
+class FocusAssetAdmin(admin.ModelAdmin):
+    list_display = ("title", "asset_preview", "markdown_code", "uploaded_at")
+    search_fields = ("title", "alt_text")
+    readonly_fields = ("asset_preview", "markdown_code")
+
+    @admin.display(description="Preview")
+    def asset_preview(self, obj):
+        if not obj or not obj.image_file:
+            return "—"
+        return format_html(
+            '<img src="{}" alt="{}" class="admin-thumb-preview">',
+            obj.image_file.url,
+            obj.alt_text or obj.title,
+        )
+
+    @admin.display(description="Markdown snippet")
+    def markdown_code(self, obj):
+        if not obj or not obj.markdown_snippet:
+            return "Save to generate Markdown snippet."
+        return format_html("<code>{}</code>", obj.markdown_snippet)
 
 
 @admin.register(BlogComment)

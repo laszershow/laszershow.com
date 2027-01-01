@@ -274,6 +274,7 @@ a:hover {
     font-weight: 900;
     letter-spacing: -0.02em;
     line-height: 1.15;
+    margin-top: 0;
     margin-bottom: 1rem;
     background-image: var(--gradient-banner-beam);
     background-clip: text;

@@ -88,21 +88,26 @@
 			{% endfor %}
 		</div>
 
-		<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
-			<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
-			<input
-				id="csh-input"
-				type="text"
-				maxlength="5"
-				minlength="5"
-				inputmode="text"
-				autocapitalize="characters"
-				spellcheck="false"
-				placeholder="ENTER 5-LETTER WORD"
-				class="cs-input arcade-mono"
-			>
-			<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
-		</form>
+		<div id="csh-input-dock" class="csh-input-dock is-awaiting-first">
+			<label id="csh-input-label" for="csh-input" class="csh-input-label arcade-mono">&#9654; enter guess 1 of 5 (5-letter word)</label>
+			<p id="csh-start-cue" class="csh-start-cue">
+				Type any 5-letter English word below to score your first row and unlock column shift clues.
+			</p>
+			<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
+				<input
+					id="csh-input"
+					type="text"
+					maxlength="5"
+					minlength="5"
+					inputmode="text"
+					autocapitalize="characters"
+					spellcheck="false"
+					placeholder="TYPE 5-LETTER WORD"
+					class="cs-input csh-input arcade-mono"
+				>
+				<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm csh-submit-btn">submit word</button>
+			</form>
+		</div>
 
 		<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
 

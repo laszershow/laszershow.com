@@ -1,0 +1,64 @@
+{% extends "laszershow/base.html" %}
+{% load static %}
+
+{% block title %}laszershow.com | {{ game.title|lower }} previous puzzles{% endblock title %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'laszershow/arcade.css' %}">
+{% endblock extra_head %}
+
+{% block header_content %}
+<a href="{{ game.get_absolute_url }}" class="back-link">&larr; back to {{ game.title|lower }}</a>
+<h1 class="header-title arcade-title">{{ game.title|lower }} <span class="arcade-slash">//</span> archive</h1>
+<p class="page-subtitle">
+	Past daily puzzles and their locked Live-Day Champions (crowned at midnight Pacific — archive replays never overwrite a day's champion).
+</p>
+{% endblock header_content %}
+
+{% block page_content %}
+<div class="content">
+	{% if modes|length > 1 %}
+	<nav class="tech-filter-bar" aria-label="Filter archive by difficulty mode">
+		<span class="filter-label">difficulty:</span>
+		{% for mode in modes %}
+			<a href="{% url 'arcade_archive' slug=game.slug %}?mode={{ mode }}" class="tech-pill {% if active_mode == mode %}is-active{% endif %}">{{ mode }}</a>
+		{% endfor %}
+	</nav>
+	{% endif %}
+
+	<section class="content-block pane-indigo">
+		<div class="stats-header">
+			<h2 class="content-header">previous puzzles ({{ active_mode }})</h2>
+			<a href="{{ game.get_absolute_url }}" class="neon-btn neon-btn-sm">play today's puzzle &rarr;</a>
+		</div>
+
+		{% if archive_rows %}
+		<ul class="profile-activity-list">
+			{% for row in archive_rows %}
+			<li class="profile-activity-row">
+				<span class="arcade-mono">
+					<strong>#{{ row.puzzle_number }}</strong> &middot;
+					<time datetime="{{ row.date_iso }}">{{ row.date|date:"M j, Y" }}</time>
+				</span>
+				{% if row.champion %}
+				<span class="arcade-champion-strip arcade-mono">
+					<span class="arcade-champion-label" aria-hidden="true">&#9733;</span>
+					<span class="arcade-champion-label">champion:</span>
+					<span class="arcade-champion-name">{{ row.champion.player_name }}</span>
+					<span class="arcade-champion-score">{{ row.champion.score }} pts</span>
+				</span>
+				{% else %}
+				<span class="arcade-champion-empty arcade-mono">no live champion recorded</span>
+				{% endif %}
+				{% if supports_replay %}
+				<a href="{{ game.get_absolute_url }}?date={{ row.date_iso }}&amp;difficulty={{ active_mode }}" class="neon-link-btn">play puzzle &rarr;</a>
+				{% endif %}
+			</li>
+			{% endfor %}
+		</ul>
+		{% else %}
+		<p class="stats-note">No past daily puzzles yet — check back tomorrow after today's live day closes at midnight Pacific.</p>
+		{% endif %}
+	</section>
+</div>
+{% endblock page_content %}

@@ -11,5 +11,6 @@ urlpatterns = [
     path("api/callsign/reroll/", views.reroll_callsign, name="arcade_reroll_callsign"),
     path("api/play-token/<slug:slug>/", views.play_token, name="arcade_play_token"),
     path("api/leaderboard/<slug:slug>/", views.leaderboard, name="arcade_leaderboard"),
+    path("<slug:slug>/archive/", views.previous_puzzles, name="arcade_archive"),
     path("<slug:slug>/", views.play_game, name="arcade_game"),
 ]

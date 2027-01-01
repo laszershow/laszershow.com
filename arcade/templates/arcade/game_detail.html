@@ -66,6 +66,7 @@
 		{% endif %}
 		<p>
 			Want to see how the arcade is built? Visit the <a href="/lab/laszercade/">laszercade lab page</a>
+			{% if has_archive %}or browse <a href="{% url 'arcade_archive' slug=game.slug %}">previous puzzles &amp; champions</a>{% endif %}
 			or return to the <a href="{% url 'arcade' %}">laszer//cade floor</a>.
 		</p>
 	</section>

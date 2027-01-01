@@ -873,3 +873,75 @@ class CipherShiftEngineAndApiTests(TestCase):
         home_resp = self.client.get(reverse("home"))
         self.assertContains(home_resp, "arcade_audio.js")
         self.assertContains(home_resp, "arcade-mute-btn")
+
+
+class PreviousPuzzlesArchiveTests(TestCase):
+    """Verify #144: Previous Puzzles archive page and locked Live-Day Champions."""
+
+    def test_archive_page_lists_locked_live_champion_and_ignores_higher_archive_replay(self):
+        from datetime import timedelta
+        from arcade.cipher_score import get_puzzle_date
+
+        game = ArcadeGame.objects.get(slug="cipher-shift")
+        yesterday = get_puzzle_date() - timedelta(days=1)
+
+        # Live-day score recorded during the live Pacific day
+        ArcadeScore.objects.create(
+            game=game,
+            mode="normal",
+            puzzle_date=yesterday,
+            player_name="LIVE-CHAMP",
+            score=72,
+            is_archive_run=False,
+        )
+        # Higher score recorded later as an archive replay must NOT displace LIVE-CHAMP
+        ArcadeScore.objects.create(
+            game=game,
+            mode="normal",
+            puzzle_date=yesterday,
+            player_name="LATE-REPLAY",
+            score=120,
+            is_archive_run=True,
+        )
+
+        champ = ArcadeScore.live_day_champion(game, mode="normal", puzzle_date=yesterday)
+        self.assertIsNotNone(champ)
+        self.assertEqual(champ.player_name, "LIVE-CHAMP")
+        self.assertEqual(champ.score, 72)
+
+        resp = self.client.get(reverse("arcade_archive", kwargs={"slug": "cipher-shift"}))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "LIVE-CHAMP")
+        self.assertContains(resp, "72 pts")
+        self.assertNotContains(resp, "LATE-REPLAY")
+        self.assertContains(resp, f"?date={yesterday.isoformat()}")
+
+    def test_archive_submission_marks_is_archive_run_true(self):
+        from datetime import timedelta
+        from arcade.cipher_score import get_puzzle_date
+
+        yesterday = get_puzzle_date() - timedelta(days=1)
+        resp = self.client.post(
+            reverse("cipher_shift_submit"),
+            data=json.dumps({
+                "difficulty": "normal",
+                "date": yesterday.isoformat(),
+                "guesses": ["CRANE", "GAMES", "LASER", "PIXEL", "SASSY"],
+            }),
+            content_type="application/json",
+            HTTP_USER_AGENT="Mozilla/5.0",
+        )
+        self.assertEqual(resp.status_code, 200)
+        player_name = resp.json()["player_name"]
+        saved = ArcadeScore.objects.filter(
+            game__slug="cipher-shift",
+            mode="normal",
+            puzzle_date=yesterday,
+            player_name=player_name,
+        ).first()
+        self.assertIsNotNone(saved)
+        self.assertTrue(saved.is_archive_run)
+
+    def test_non_daily_cabinet_archive_returns_404(self):
+        resp = self.client.get(reverse("arcade_archive", kwargs={"slug": "bug-zapper"}))
+        self.assertEqual(resp.status_code, 404)

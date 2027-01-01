@@ -946,6 +946,77 @@
     box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
 }
 
+.csh-input-dock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 0.55rem;
+    background: linear-gradient(180deg, rgba(16, 12, 36, 0.95), rgba(8, 6, 20, 0.96));
+    border: 2px solid rgba(0, 229, 255, 0.65);
+    box-shadow: 0 0 16px rgba(0, 229, 255, 0.16);
+}
+
+.csh-input-dock.is-awaiting-first {
+    border-color: var(--color-yellow);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 0, 0.35),
+        0 0 22px rgba(255, 255, 0, 0.22);
+    animation: cshDockPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes cshDockPulse {
+    0%, 100% {
+        box-shadow:
+            0 0 0 1px rgba(255, 255, 0, 0.35),
+            0 0 16px rgba(255, 255, 0, 0.18);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px rgba(0, 229, 255, 0.55),
+            0 0 24px rgba(0, 229, 255, 0.28);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .csh-input-dock.is-awaiting-first {
+        animation: none;
+    }
+}
+
+.csh-input-label {
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--color-yellow);
+    text-transform: lowercase;
+}
+
+.csh-start-cue {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.csh-input {
+    min-height: 50px;
+    border-color: var(--color-cyan);
+    background: #0d0a1f;
+    font-size: 1.18rem;
+    font-weight: 700;
+}
+
+.csh-input::placeholder {
+    color: rgba(255, 255, 255, 0.65);
+    letter-spacing: 0.12em;
+}
+
+.csh-submit-btn {
+    min-height: 50px;
+    padding-inline: 1.25rem;
+}
+
 .cs-feedback {
     margin: 0;
     min-height: 1.3em;

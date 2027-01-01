@@ -114,23 +114,32 @@
     color: #f4f2fa;
 }
 
-.csh-archive-btn {
-    padding: 0.3rem 0.7rem;
+.csh-archive-btn,
+a.csh-archive-btn,
+a.csh-archive-btn:visited {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.36rem 0.8rem;
     border-radius: 0.35rem;
-    border: 1.5px solid var(--color-cyan);
-    background: #14102b;
+    border: 2px solid var(--color-cyan);
+    background: #0b2236;
     color: #ffffff;
-    font-size: 0.82rem;
+    font-size: 0.84rem;
     font-weight: 700;
+    text-decoration: none;
     cursor: pointer;
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .csh-archive-btn:hover:not(:disabled),
-.csh-archive-btn:focus-visible:not(:disabled) {
+.csh-archive-btn:focus-visible:not(:disabled),
+a.csh-archive-btn:hover,
+a.csh-archive-btn:focus-visible {
     background: var(--color-cyan);
     border-color: var(--color-cyan);
     color: #080412;
+    text-decoration: none;
 }
 
 .csh-archive-btn:disabled {
@@ -686,30 +695,31 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.22rem 0.55rem;
+    padding: 0.24rem 0.6rem;
     border-radius: 0.35rem;
-    background: rgba(7, 7, 13, 0.85);
-    border: 1.5px solid rgba(255, 255, 255, 0.28);
-    color: rgba(255, 255, 255, 0.9);
+    background: #141122;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    color: #f4f2fa;
+    font-weight: 700;
 }
 
 .csh-legend-chip.is-shift-up {
     border-color: var(--color-cyan);
-    color: var(--color-cyan);
-    background: rgba(0, 229, 255, 0.12);
+    color: #9cf5ff;
+    background: #061d29;
 }
 
 .csh-legend-chip.is-shift-down {
     border-style: dashed;
-    border-color: var(--color-pink);
-    color: var(--color-pink);
-    background: rgba(255, 0, 204, 0.12);
+    border-color: #ff4dd2;
+    color: #ffb8ee;
+    background: #290723;
 }
 
 .csh-legend-chip.is-peak-chip {
     border-color: var(--color-yellow);
-    color: var(--color-yellow);
-    background: rgba(255, 255, 0, 0.1);
+    color: #fff480;
+    background: #262000;
 }
 
 .cs-tile.is-shift-up {
@@ -730,7 +740,7 @@
 }
 
 .cs-tile.is-shift-down .cs-tile-pts {
-    color: var(--color-pink);
+    color: #ffb8ee;
     font-weight: 700;
 }
 

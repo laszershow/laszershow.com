@@ -183,8 +183,8 @@
       if (state.completed) {
         inputLabelEl.textContent = '✓ puzzle complete';
       } else {
-        var nextTry = Math.min(state.maxTries, state.results.length + 1);
-        inputLabelEl.textContent = '▶ enter guess ' + nextTry + ' of ' + state.maxTries + ' (5-letter word)';
+        var nextTry = Math.min(MAX_ATTEMPTS, state.results.length + 1);
+        inputLabelEl.textContent = '▶ enter guess ' + nextTry + ' of ' + MAX_ATTEMPTS + ' (5-letter word)';
       }
     }
 

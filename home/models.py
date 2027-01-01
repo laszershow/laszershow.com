@@ -202,3 +202,29 @@ class SiteUpdate(models.Model):
             content_type=ct,
             object_id=source.pk,
         )
+
+
+class ContactSubmission(models.Model):
+    """Spam-protected feedback / contact message submitted via /about/#contact."""
+
+    class Topic(models.TextChoices):
+        FEEDBACK = "feedback", "Site feedback"
+        BUG = "bug", "Bug report"
+        GAME_IDEA = "game_idea", "Game idea"
+        COLLAB = "collab", "Collaboration / question"
+        OTHER = "other", "Other"
+
+    name = models.CharField(max_length=80)
+    email = models.EmailField(blank=True)
+    topic = models.CharField(max_length=20, choices=Topic.choices, default=Topic.FEEDBACK)
+    message = models.TextField(max_length=2000)
+    is_resolved = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "Contact submission"
+        verbose_name_plural = "Contact submissions"
+
+    def __str__(self):
+        return f"[{self.get_topic_display()}] {self.name} ({self.created_at:%Y-%m-%d})"

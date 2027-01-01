@@ -1,6 +1,6 @@
 """Django admin configuration for the home app's updates feed."""
 from django.contrib import admin
-from home.models import SiteUpdate
+from home.models import ContactSubmission, SiteUpdate
 
 
 @admin.register(SiteUpdate)
@@ -59,3 +59,17 @@ class SiteUpdateAdmin(admin.ModelAdmin):
     @admin.action(description="Unpublish selected updates")
     def unpublish_selected(self, request, queryset):
         queryset.update(is_published=False)
+
+
+@admin.register(ContactSubmission)
+class ContactSubmissionAdmin(admin.ModelAdmin):
+    list_display = ("name", "topic", "email", "short_message", "is_resolved", "created_at")
+    list_editable = ("is_resolved",)
+    list_filter = ("is_resolved", "topic", "created_at")
+    search_fields = ("name", "email", "message")
+    readonly_fields = ("name", "email", "topic", "message", "created_at")
+
+    @admin.display(description="Message")
+    def short_message(self, obj):
+        text = obj.message.strip()
+        return text if len(text) <= 80 else text[:77] + "..."

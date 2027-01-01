@@ -1,20 +1,28 @@
 """Views for the home app (landing page, updates feed, and about page)."""
+import hashlib
 import logging
 from urllib.parse import urlencode
 
+from django.conf import settings
+from django.contrib import messages
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
 from arcade.models import ArcadeGame
-from home.models import SiteUpdate
+from home.forms import ContactForm
+from home.models import ContactSubmission, SiteUpdate
 
 logger = logging.getLogger(__name__)
 
 FEED_PAGE_SIZE = 6
+CONTACT_RATE_LIMIT = 3
+CONTACT_RATE_WINDOW = 3600  # 1 hour
 
 
 def _build_page_url(base_url: str, page: int) -> str:
@@ -106,10 +114,65 @@ def feed_items(request):
     )
 
 
+def _contact_rate_key(request) -> str:
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    ip = forwarded.split(",", 1)[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+    digest = hashlib.sha256((ip or "unknown").encode("utf-8")).hexdigest()[:24]
+    return f"home_contact_rate:{digest}"
+
+
 def about(request):
-    """Render the dedicated about page."""
+    """Render the expanded /about/ page and handle spam-protected contact submissions."""
+    if request.method == "POST":
+        rate_key = _contact_rate_key(request)
+        recent = cache.get(rate_key, 0)
+        if recent >= CONTACT_RATE_LIMIT:
+            form = ContactForm(request.POST)
+            form.add_error(None, "Too many messages sent recently. Please try again later.")
+            return render(request, "home/about.html", {"contact_form": form}, status=429)
+
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            # Silent honeypot trap: accept without storing or emailing
+            if (form.cleaned_data.get("website") or "").strip():
+                messages.success(request, "Thanks for reaching out — your note has been received.")
+                return redirect(f"{reverse('about')}#contact")
+
+            submission = ContactSubmission.objects.create(
+                name=form.cleaned_data["name"],
+                email=form.cleaned_data["email"],
+                topic=form.cleaned_data["topic"],
+                message=form.cleaned_data["message"],
+            )
+            cache.set(rate_key, recent + 1, timeout=CONTACT_RATE_WINDOW)
+
+            # Best-effort email notification to contact@laszershow.com (DB is source of truth)
+            try:
+                send_mail(
+                    subject=f"[laszershow.com] {submission.get_topic_display()} from {submission.name}",
+                    message=(
+                        f"From: {submission.name} ({submission.email or 'no email provided'})\n"
+                        f"Topic: {submission.get_topic_display()}\n\n"
+                        f"{submission.message}\n"
+                    ),
+                    from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@laszershow.com"),
+                    recipient_list=["contact@laszershow.com"],
+                    fail_silently=True,
+                )
+            except Exception:
+                logger.exception("Failed to send contact notification email for submission #%s", submission.pk)
+
+            logger.info("Contact submission #%s recorded (topic=%s)", submission.pk, submission.topic)
+            messages.success(request, "Thanks for reaching out — your note has been received.")
+            return redirect(f"{reverse('about')}#contact")
+
+        return render(request, "home/about.html", {"contact_form": form}, status=400)
+
     logger.info("About page accessed")
-    return render(request, "home/about.html")
+    initial = {}
+    if request.user.is_authenticated:
+        initial = {"name": request.user.username, "email": request.user.email}
+    return render(request, "home/about.html", {"contact_form": ContactForm(initial=initial)})
 
 
 BRAND_ASSETS = [

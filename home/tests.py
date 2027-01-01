@@ -507,3 +507,90 @@ class FeedAdminOptInTests(TestCase):
 
         devlog_feed.refresh_from_db()
         self.assertFalse(devlog_feed.is_published)
+
+
+class AboutContactFormTests(TestCase):
+    """Verify #75 expanded /about/ page and spam-protected contact form."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_valid_contact_submission_persists_and_notifies(self):
+        from django.core import mail
+        from home.models import ContactSubmission
+
+        resp = self.client.post(
+            reverse("about"),
+            data={
+                "name": "Arcade Fan",
+                "email": "fan@example.com",
+                "topic": ContactSubmission.Topic.GAME_IDEA,
+                "message": "Love Cipher Shift! Would be cool to see an endless mode.",
+                "website": "",
+            },
+            REMOTE_ADDR="198.51.100.42",
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(ContactSubmission.objects.count(), 1)
+        sub = ContactSubmission.objects.first()
+        self.assertEqual(sub.name, "Arcade Fan")
+        self.assertEqual(sub.topic, ContactSubmission.Topic.GAME_IDEA)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["contact@laszershow.com"])
+
+    def test_honeypot_silently_drops_spam_without_saving(self):
+        from home.models import ContactSubmission
+
+        resp = self.client.post(
+            reverse("about"),
+            data={
+                "name": "SpamBot",
+                "email": "bot@spam.example",
+                "topic": ContactSubmission.Topic.OTHER,
+                "message": "Buy cheap crypto links now at spam dot example.",
+                "website": "https://spam.example",
+            },
+            REMOTE_ADDR="198.51.100.43",
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(ContactSubmission.objects.count(), 0)
+
+    def test_short_message_returns_400_and_rate_limit_returns_429(self):
+        from home.models import ContactSubmission
+
+        bad = self.client.post(
+            reverse("about"),
+            data={
+                "name": "Shorty",
+                "topic": ContactSubmission.Topic.FEEDBACK,
+                "message": "too short",
+            },
+            REMOTE_ADDR="198.51.100.44",
+        )
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(ContactSubmission.objects.count(), 0)
+
+        for idx in range(3):
+            ok = self.client.post(
+                reverse("about"),
+                data={
+                    "name": f"User {idx}",
+                    "topic": ContactSubmission.Topic.FEEDBACK,
+                    "message": "Valid feedback message number " + str(idx),
+                },
+                REMOTE_ADDR="198.51.100.45",
+            )
+            self.assertEqual(ok.status_code, 302)
+
+        throttled = self.client.post(
+            reverse("about"),
+            data={
+                "name": "User 4",
+                "topic": ContactSubmission.Topic.FEEDBACK,
+                "message": "Fourth submission should be rate limited.",
+            },
+            REMOTE_ADDR="198.51.100.45",
+        )
+        self.assertEqual(throttled.status_code, 429)

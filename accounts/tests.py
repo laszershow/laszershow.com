@@ -135,6 +135,12 @@ class AccountsFlowTests(TestCase):
         prof = self.client.get(reverse("user_profile", kwargs={"username": "qa_runner"}))
         self.assertEqual(prof.status_code, 200)
         self.assertContains(prof, "Breaking builds since 2015.")
+        self.assertContains(prof, "account settings")
+
+        # GET /accounts/settings/ redirects to unified player hub #settings
+        settings_get = self.client.get(reverse("account_settings"))
+        self.assertEqual(settings_get.status_code, 302)
+        self.assertIn("/u/qa_runner/#settings", settings_get["Location"])
 
         # Password reset sends email
         self.client.post(reverse("account_logout"))

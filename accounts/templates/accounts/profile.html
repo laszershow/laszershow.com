@@ -1,15 +1,16 @@
 {% extends "laszershow/base.html" %}
+{% load static %}
 
 {% block title %}laszershow.com | @{{ profile_user.username }}{% endblock title %}
 
 {% block header_content %}
 <h1 class="header-title">@{{ profile_user.username }}</h1>
 <p class="page-subtitle">
-	Member since {{ profile_user.date_joined|date:"M Y" }} &middot; {{ total_runs }} recorded arcade score{{ total_runs|pluralize }}.
+	Member since {{ profile_user.date_joined|date:"M Y" }} &middot; {{ total_runs }} arcade run{{ total_runs|pluralize }} &middot; {{ comment_count }} comment{{ comment_count|pluralize }}.
 </p>
 {% if is_owner %}
 <div class="profile-owner-actions">
-	<a href="{% url 'account_settings' %}" class="neon-btn neon-btn-sm">account settings</a>
+	<a href="#settings" class="neon-btn neon-btn-sm">account settings</a>
 	<form method="post" action="{% url 'account_logout' %}" class="inline-logout-form">
 		{% csrf_token %}
 		<button type="submit" class="neon-link-btn">log out</button>
@@ -28,12 +29,29 @@
 	</div>
 	{% endif %}
 
-	{% if profile.bio %}
 	<section class="content-block pane-indigo">
-		<h2 class="content-header">bio</h2>
-		<p>{{ profile.bio }}</p>
+		<h2 class="content-header">player overview</h2>
+		{% if profile.bio %}
+			<p class="profile-bio-text">{{ profile.bio }}</p>
+		{% elif is_owner %}
+			<p class="stats-note">No bio yet — add a quick intro in <a href="#settings">account settings</a> below.</p>
+		{% endif %}
+
+		<div class="metrics-kpi-grid">
+			<div class="stat-tile">
+				<span class="stat-label">total arcade runs</span>
+				<span class="stat-value">{{ total_runs }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">cabinets played</span>
+				<span class="stat-value">{{ cabinets_played }}</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">focus comments</span>
+				<span class="stat-value">{{ comment_count }}</span>
+			</div>
+		</div>
 	</section>
-	{% endif %}
 
 	<section class="content-block pane-red">
 		<div class="stats-header">
@@ -50,8 +68,120 @@
 			{% endfor %}
 		</div>
 		{% else %}
-		<p class="stats-note">No arcade scores recorded under @{{ profile_user.username }} yet.{% if is_owner %} Play a round or <a href="{% url 'account_settings' %}">claim past guest callsign scores</a>.{% endif %}</p>
+		<p class="stats-note">No arcade scores recorded under @{{ profile_user.username }} yet.{% if is_owner %} Play a round or <a href="#settings">claim past guest callsign scores</a>.{% endif %}</p>
 		{% endif %}
 	</section>
+
+	{% if recent_runs %}
+	<section class="content-block pane-indigo">
+		<h2 class="content-header">recent arcade runs</h2>
+		<ul class="profile-activity-list">
+			{% for run in recent_runs %}
+			<li class="profile-activity-row">
+				<a href="{% url 'arcade_game' slug=run.game.slug %}" class="profile-activity-title">{{ run.game.title|lower }}{% if run.mode != "default" %} ({{ run.mode }}){% endif %}</a>
+				<span class="profile-activity-score">{{ run.score }} pts</span>
+				<time class="profile-activity-date" datetime="{{ run.created_at|date:'Y-m-d' }}">{{ run.created_at|date:"M j, Y" }}</time>
+			</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+
+	{% if recent_comments %}
+	<section class="content-block pane-indigo">
+		<h2 class="content-header">recent laszer//focus comments</h2>
+		<ul class="profile-activity-list">
+			{% for comment in recent_comments %}
+			<li class="profile-comment-row">
+				<div class="profile-comment-head">
+					<a href="{{ comment.entry.get_absolute_url }}#discussion" class="profile-activity-title">{{ comment.entry.title }}</a>
+					<time class="profile-activity-date" datetime="{{ comment.created_at|date:'Y-m-d' }}">{{ comment.created_at|date:"M j, Y" }}</time>
+				</div>
+				<p class="profile-comment-excerpt">{{ comment.body|truncatechars:180 }}</p>
+			</li>
+			{% endfor %}
+		</ul>
+	</section>
+	{% endif %}
+
+	{% if is_owner %}
+	<section id="settings" class="content-block pane-indigo auth-card">
+		<h2 class="content-header">account settings</h2>
+		<form method="post" action="{% url 'account_settings' %}" class="auth-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_email">email (optional)</label>
+				{{ profile_form.email }}
+				{% for err in profile_form.email.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_bio">bio</label>
+				{{ profile_form.bio }}
+				{% for err in profile_form.bio.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">save profile</button>
+				<a href="{% url 'password_change' %}" class="neon-link-btn">change password &rarr;</a>
+			</div>
+		</form>
+	</section>
+
+	<section class="content-block pane-yellow auth-card">
+		<h2 class="content-header">claim guest arcade scores</h2>
+		<p class="stats-note">
+			Played in laszer//cade before signing up? Enter your browser's guest callsign below to attach any unclaimed scores to <strong>@{{ request.user.username }}</strong>.
+		</p>
+		{% if profile.claimed_callsigns %}
+		<div class="tech-pill-list" aria-label="Previously claimed guest callsigns">
+			<span class="filter-label">claimed callsigns:</span>
+			{% for cs in profile.claimed_callsigns %}
+				<span class="tech-pill tech-pill-sm">{{ cs }}</span>
+			{% endfor %}
+		</div>
+		{% endif %}
+		<form method="post" action="{% url 'account_claim_scores' %}" class="auth-form">
+			{% csrf_token %}
+			<div class="form-field">
+				<label for="id_callsign">guest callsign</label>
+				{{ claim_form.callsign }}
+				<span id="settings-callsign-hint" class="field-help is-hidden"></span>
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">claim scores</button>
+			</div>
+		</form>
+	</section>
+
+	<section class="content-block pane-red auth-card danger-zone">
+		<details class="profile-danger-details"{% if delete_form_open %} open{% endif %}>
+			<summary class="profile-danger-summary">danger zone: permanently delete account</summary>
+			<p class="stats-note">
+				Deleting your account permanently removes your profile, login credentials, and authored comments. This cannot be undone.
+			</p>
+			<form method="post" action="{% url 'account_delete' %}" class="auth-form">
+				{% csrf_token %}
+				<div class="form-field">
+					<label for="id_confirm_text">type DELETE to confirm</label>
+					{{ delete_form.confirm_text }}
+					{% for err in delete_form.confirm_text.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+				</div>
+				<div class="form-field">
+					<label for="id_password">current password</label>
+					{{ delete_form.password }}
+					{% for err in delete_form.password.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+				</div>
+				<div class="auth-actions">
+					<button type="submit" class="neon-btn neon-btn-sm danger-btn">permanently delete account</button>
+				</div>
+			</form>
+		</details>
+	</section>
+	{% endif %}
 </div>
 {% endblock page_content %}
+
+{% block extra_scripts %}
+{% if is_owner %}
+<script src="{% static 'laszershow/accounts.js' %}" defer></script>
+{% endif %}
+{% endblock extra_scripts %}

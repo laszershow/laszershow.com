@@ -6,7 +6,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from django.views.generic.base import RedirectView
 from accounts.views import profile_view
-from analytics.views import metrics_page, qa_metrics_page, record_test_run
+from analytics.views import metrics_page, qa_metrics_export, qa_metrics_page, record_test_run
 from laszershow.admin import configure_admin_site
 from laszershow.sitemaps import SITEMAPS
 from laszershow.views import ads_txt, health_check, robots_txt
@@ -26,6 +26,7 @@ urlpatterns = [
     path("focus/", include("focus.urls")),
     path("metrics/", metrics_page, name="metrics"),
     path("metrics/qa/", qa_metrics_page, name="qa_metrics"),
+    path("metrics/qa/export/", qa_metrics_export, name="qa_metrics_export"),
     path("api/test-runs/", record_test_run, name="api_record_test_run"),
     path("health/", health_check, name="health_check"),
     path("ads.txt", ads_txt, name="ads_txt"),

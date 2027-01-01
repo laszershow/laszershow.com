@@ -14,12 +14,9 @@
 	</div>
 
 	<div class="csh-archive-bar" aria-label="Cipher Shift puzzle archive">
-		<span class="csh-archive-label arcade-mono">puzzle date:</span>
-		<button type="button" id="csh-prev-day" class="csh-archive-btn arcade-mono" aria-label="Previous day puzzle">&larr; prev</button>
-		<input type="date" id="csh-date-picker" class="csh-date-picker arcade-mono" aria-label="Select Cipher Shift puzzle date">
-		<button type="button" id="csh-next-day" class="csh-archive-btn arcade-mono" aria-label="Next day puzzle">next &rarr;</button>
-		<button type="button" id="csh-today-btn" class="csh-archive-btn csh-today-btn arcade-mono is-hidden">today</button>
-		<span id="csh-archive-badge" class="csh-archive-badge arcade-mono is-hidden">archive</span>
+		<a href="{% url 'arcade_archive' slug='cipher-shift' %}" class="csh-archive-btn arcade-mono">previous puzzles &rarr;</a>
+		<button type="button" id="csh-today-btn" class="csh-archive-btn csh-today-btn arcade-mono is-hidden">&larr; back to today</button>
+		<span id="csh-archive-badge" class="csh-archive-badge arcade-mono is-hidden">archive replay</span>
 	</div>
 
 	<p id="csh-mode-desc" class="cs-mode-desc">
@@ -42,7 +39,7 @@
 	<div class="csh-legend arcade-mono" aria-label="Tile shift legend">
 		<span class="csh-legend-chip is-shift-up"><span aria-hidden="true">▲</span> higher than above</span>
 		<span class="csh-legend-chip is-shift-down"><span aria-hidden="true">▼</span> lower than above</span>
-		<span class="csh-legend-chip is-shift-neutral"><span aria-hidden="true">=</span> equal / row 1</span>
+		<span class="csh-legend-chip is-shift-neutral"><span aria-hidden="true">=</span> equal to above</span>
 		<span class="csh-legend-chip is-peak-chip"><span aria-hidden="true">★</span> best word counts</span>
 	</div>
 
@@ -88,21 +85,26 @@
 			{% endfor %}
 		</div>
 
-		<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
-			<label for="csh-input" class="sr-only">Enter a 5-letter English word</label>
-			<input
-				id="csh-input"
-				type="text"
-				maxlength="5"
-				minlength="5"
-				inputmode="text"
-				autocapitalize="characters"
-				spellcheck="false"
-				placeholder="ENTER 5-LETTER WORD"
-				class="cs-input arcade-mono"
-			>
-			<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm">submit word</button>
-		</form>
+		<div id="csh-input-dock" class="csh-input-dock is-awaiting-first">
+			<label id="csh-input-label" for="csh-input" class="csh-input-label arcade-mono">&#9654; enter guess 1 of 5 (5-letter word)</label>
+			<p id="csh-start-cue" class="csh-start-cue">
+				Type any 5-letter English word below to score your first row and unlock column shift clues.
+			</p>
+			<form id="csh-form" class="cs-form" autocomplete="off" novalidate>
+				<input
+					id="csh-input"
+					type="text"
+					maxlength="5"
+					minlength="5"
+					inputmode="text"
+					autocapitalize="characters"
+					spellcheck="false"
+					placeholder="TYPE 5-LETTER WORD"
+					class="cs-input csh-input arcade-mono"
+				>
+				<button id="csh-submit-btn" type="submit" class="neon-btn neon-btn-sm csh-submit-btn">submit word</button>
+			</form>
+		</div>
 
 		<p id="csh-feedback" class="cs-feedback" role="status" aria-live="polite"></p>
 

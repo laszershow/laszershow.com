@@ -21,6 +21,9 @@
   var peakRankEl = document.getElementById('csh-peak-rank');
   var triesLeftEl = document.getElementById('csh-tries-left');
   var boardEl = document.getElementById('csh-board');
+  var inputDockEl = document.getElementById('csh-input-dock');
+  var inputLabelEl = document.getElementById('csh-input-label');
+  var startCueEl = document.getElementById('csh-start-cue');
   var formEl = document.getElementById('csh-form');
   var inputEl = document.getElementById('csh-input');
   var submitBtn = document.getElementById('csh-submit-btn');
@@ -168,6 +171,22 @@
     var breakdowns = state.reveal && state.reveal.word_breakdowns ? state.reveal.word_breakdowns : null;
 
     boardEl.classList.toggle('is-hidden', state.results.length === 0);
+
+    var awaitingFirst = state.results.length === 0 && !state.completed;
+    if (inputDockEl) {
+      inputDockEl.classList.toggle('is-awaiting-first', awaitingFirst);
+    }
+    if (startCueEl) {
+      startCueEl.classList.toggle('is-hidden', !awaitingFirst);
+    }
+    if (inputLabelEl) {
+      if (state.completed) {
+        inputLabelEl.textContent = '✓ puzzle complete';
+      } else {
+        var nextTry = Math.min(MAX_ATTEMPTS, state.results.length + 1);
+        inputLabelEl.textContent = '▶ enter guess ' + nextTry + ' of ' + MAX_ATTEMPTS + ' (5-letter word)';
+      }
+    }
 
     rows.forEach(function (rowEl, rowIdx) {
       var tiles = rowEl.querySelectorAll('.cs-tile');
@@ -490,6 +509,9 @@
     }
     if (archiveBadgeEl) {
       archiveBadgeEl.classList.toggle('is-hidden', !state.isArchive);
+      if (state.isArchive && state.date) {
+        archiveBadgeEl.textContent = 'archive replay · ' + state.date;
+      }
     }
   }
 
@@ -586,6 +608,9 @@
 
   if (todayBtn) {
     todayBtn.addEventListener('click', function () {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
       loadDifficulty(state.difficulty, '');
     });
   }
@@ -668,5 +693,11 @@
       });
   });
 
-  loadDifficulty('normal');
+  var params = new URLSearchParams(window.location.search || '');
+  var initialDiff = (params.get('difficulty') || 'normal').toLowerCase();
+  if (['easy', 'normal', 'hard'].indexOf(initialDiff) === -1) {
+    initialDiff = 'normal';
+  }
+  var initialDate = (params.get('date') || '').trim();
+  loadDifficulty(initialDiff, initialDate);
 })();

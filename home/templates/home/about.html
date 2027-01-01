@@ -14,13 +14,22 @@
 
 {% block page_content %}
 <div class="content">
-	<div class="content-block pane-indigo">
+	<section class="content-block pane-indigo">
 		<h2 class="content-header">about this site:</h2>
-		<p>This site is a working portfolio, as well as a testing ground for "new" concepts.
-		Most of the tech used to make this site is open-source and/or freeware. The only real costs come from hosting, and even that is pretty cheap.
-		For more information, check out the <a href="{% url 'lab' %}">laszer//lab</a> page.</p>
-	</div>
-	<div class="content-block pane-red">
+		<p>
+			This site is a working portfolio and engineering sandbox built in the open. Most of the stack is
+			open-source and free-tier friendly — running 24/7 on a single ~$7/mo AWS Lightsail instance with
+			Django, PostgreSQL, Redis, Caddy, S3/CloudFront, and automated CI/CD.
+		</p>
+		<p>
+			Explore active builds in <a href="{% url 'lab' %}">laszer//lab</a>, play color-blind-friendly browser
+			games in <a href="{% url 'arcade' %}">laszer//cade</a>, read engineering &amp; QA deep dives in
+			<a href="{% url 'focus' %}">laszer//focus</a>, or inspect live traffic and test runs on
+			<a href="{% url 'metrics' %}">metrics</a> and <a href="{% url 'qa_metrics' %}">laszer//pulse</a>.
+		</p>
+	</section>
+
+	<section class="content-block pane-red">
 		<h2 class="content-header">notes on the creator:</h2>
 		<ul>
 			<li>Just a regular person who enjoys learning new things.</li>
@@ -30,26 +39,92 @@
 			<li>No formal education in coding or scripting.</li>
 			<li>Good old-fashioned trial and error.</li>
 		</ul>
-	</div>
-	<div class="content-block pane-indigo">
+	</section>
+
+	<section class="content-block pane-indigo">
+		<h2 class="content-header">how it's built:</h2>
+		<div class="metrics-kpi-grid">
+			<div class="stat-tile">
+				<span class="stat-label">hosting budget</span>
+				<span class="stat-value">~$7/mo</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">analytics tracking</span>
+				<span class="stat-value">zero pii</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">arcade accessibility</span>
+				<span class="stat-value">shape + cue</span>
+			</div>
+			<div class="stat-tile">
+				<span class="stat-label">qa visibility</span>
+				<span class="stat-value">open runs</span>
+			</div>
+		</div>
+	</section>
+
+	<section class="content-block pane-indigo">
 		<h2 class="content-header">brand assets:</h2>
-		<p>Looking for shareable logos, icons, or color swatches to reference laszershow.com in a post, repo, or link preview? Grab individual SVGs or the full media kit from the brand assets page.</p>
+		<p>
+			Looking for shareable logos, icons, or color swatches to reference laszershow.com in a post, repo,
+			or link preview? Grab individual SVGs or the full media kit from the brand assets page.
+		</p>
 		<div class="brand-about-cta">
 			<a class="neon-btn neon-btn-sm" href="{% url 'brand_assets' %}">view brand assets &rarr;</a>
 		</div>
-	</div>
-	<div class="content-block pane-indigo">
+	</section>
+
+	<section id="contact" class="content-block pane-indigo auth-card">
 		<h2 class="content-header">get in touch:</h2>
 		<p>
-			Found a bug, have a game idea, or want to suggest a site improvement? The best place is
-			<a href="https://github.com/laszershow/laszershow.com/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
-			so everything stays tracked in the open.
+			Found a bug, have a game idea, or want to suggest a site improvement? Public issues are always welcome on
+			<a href="https://github.com/laszershow/laszershow.com/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a>,
+			or email <a href="mailto:contact@laszershow.com">contact@laszershow.com</a> directly. You can also drop a note right here:
 		</p>
-		<p>
-			For everything else — questions, collaborations, or a direct note — reach out at
-			<a href="mailto:contact@laszershow.com">contact@laszershow.com</a>.
-		</p>
-	</div>
+
+		{% if messages %}
+		<div class="auth-messages" role="status" aria-live="polite">
+			{% for message in messages %}
+				<div class="auth-alert auth-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+			{% endfor %}
+		</div>
+		{% endif %}
+
+		<form method="post" action="{% url 'about' %}#contact" class="auth-form" novalidate>
+			{% csrf_token %}
+			{% if contact_form.non_field_errors %}
+				<div class="auth-alert auth-alert-error">{{ contact_form.non_field_errors }}</div>
+			{% endif %}
+			<div class="form-field">
+				<label for="id_name">name or callsign</label>
+				{{ contact_form.name }}
+				{% for err in contact_form.name.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_email">email (optional — only if you want a reply)</label>
+				{{ contact_form.email }}
+				{% for err in contact_form.email.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_topic">topic</label>
+				{{ contact_form.topic }}
+				{% for err in contact_form.topic.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="form-field">
+				<label for="id_message">message</label>
+				{{ contact_form.message }}
+				{% for err in contact_form.message.errors %}<span class="field-error">{{ err }}</span>{% endfor %}
+			</div>
+			<div class="sr-only" aria-hidden="true">
+				<label for="id_website">Leave this field empty</label>
+				{{ contact_form.website }}
+			</div>
+			<div class="auth-actions">
+				<button type="submit" class="neon-btn neon-btn-sm">send message</button>
+			</div>
+		</form>
+	</section>
+
 	{% include "laszershow/partials/supporter_bar.html" %}
 </div>
 {% endblock page_content %}

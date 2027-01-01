@@ -20,6 +20,7 @@ from accounts.forms import (
 )
 from accounts.models import UserProfile
 from arcade.models import ArcadeScore
+from focus.models import BlogComment
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -105,37 +106,64 @@ def logout_view(request):
     return redirect("home")
 
 
-def profile_view(request, username):
-    """Public profile page showing bio and personal best arcade scores."""
-    profile_user = get_object_or_404(User, username__iexact=username)
+def _build_profile_context(request, profile_user, *, profile_form=None, delete_form=None) -> dict:
+    """Build unified player hub context for /u/<username>/ (public stats + owner settings)."""
     profile = UserProfile.for_user(profile_user)
+    scores_qs = ArcadeScore.objects.filter(user=profile_user, game__is_published=True)
 
     best_scores = list(
-        ArcadeScore.objects.filter(user=profile_user, game__is_published=True)
-        .values("game__title", "game__slug", "mode")
+        scores_qs.values("game__title", "game__slug", "mode")
         .annotate(best_score=Max("score"))
         .order_by("game__title", "mode")
     )
-    total_runs = ArcadeScore.objects.filter(user=profile_user).count()
-    is_owner = request.user.is_authenticated and request.user.pk == profile_user.pk
-
-    return render(
-        request,
-        "accounts/profile.html",
-        {
-            "profile_user": profile_user,
-            "profile": profile,
-            "best_scores": best_scores,
-            "total_runs": total_runs,
-            "is_owner": is_owner,
-            "meta_description": f"Public arcade profile for @{profile_user.username} on laszershow.com.",
-        },
+    total_runs = scores_qs.count()
+    cabinets_played = scores_qs.values("game_id").distinct().count()
+    recent_runs = list(
+        scores_qs.select_related("game").order_by("-created_at", "-id")[:10]
     )
+
+    comments_qs = BlogComment.objects.filter(
+        author=profile_user,
+        is_approved=True,
+        is_deleted=False,
+        entry__is_published=True,
+    ).select_related("entry")
+    comment_count = comments_qs.count()
+    recent_comments = list(comments_qs.order_by("-created_at", "-id")[:5])
+
+    is_owner = request.user.is_authenticated and request.user.pk == profile_user.pk
+    context = {
+        "profile_user": profile_user,
+        "profile": profile,
+        "best_scores": best_scores,
+        "total_runs": total_runs,
+        "cabinets_played": cabinets_played,
+        "recent_runs": recent_runs,
+        "comment_count": comment_count,
+        "recent_comments": recent_comments,
+        "is_owner": is_owner,
+        "meta_description": f"Public arcade profile for @{profile_user.username} on laszershow.com.",
+    }
+    if is_owner:
+        context["profile_form"] = profile_form or ProfileUpdateForm(
+            initial={"email": profile_user.email, "bio": profile.bio}
+        )
+        context["claim_form"] = ClaimCallsignForm()
+        context["delete_form"] = delete_form or DeleteAccountForm(profile_user)
+        context["delete_form_open"] = delete_form is not None
+    return context
+
+
+def profile_view(request, username):
+    """Unified player hub: public stats, activity, and inline account settings for the owner."""
+    profile_user = get_object_or_404(User, username__iexact=username)
+    context = _build_profile_context(request, profile_user)
+    return render(request, "accounts/profile.html", context)
 
 
 @login_required
 def settings_view(request):
-    """Account settings: update bio/email, claim guest scores, password change, delete account."""
+    """Handle profile updates and redirect GETs to the unified player hub settings section."""
     profile = UserProfile.for_user(request.user)
 
     if request.method == "POST":
@@ -146,22 +174,12 @@ def settings_view(request):
             profile.bio = profile_form.cleaned_data["bio"]
             profile.save(update_fields=["bio", "updated_at"])
             messages.success(request, "Profile updated.")
-            return redirect("account_settings")
-    else:
-        profile_form = ProfileUpdateForm(
-            initial={"email": request.user.email, "bio": profile.bio}
-        )
+            return redirect(f"{reverse('user_profile', kwargs={'username': request.user.username})}#settings")
 
-    return render(
-        request,
-        "accounts/settings.html",
-        {
-            "profile": profile,
-            "profile_form": profile_form,
-            "claim_form": ClaimCallsignForm(),
-            "delete_form": DeleteAccountForm(request.user),
-        },
-    )
+        context = _build_profile_context(request, request.user, profile_form=profile_form)
+        return render(request, "accounts/profile.html", context, status=400)
+
+    return redirect(f"{reverse('user_profile', kwargs={'username': request.user.username})}#settings")
 
 
 @login_required
@@ -184,7 +202,7 @@ def claim_scores_view(request):
             )
     else:
         messages.error(request, "Please enter a valid guest callsign.")
-    return redirect("account_settings")
+    return redirect(f"{reverse('user_profile', kwargs={'username': request.user.username})}#settings")
 
 
 @login_required
@@ -201,17 +219,5 @@ def delete_account_view(request):
         messages.info(request, "Your account has been permanently deleted.")
         return redirect(reverse("home"))
 
-    profile = UserProfile.for_user(request.user)
-    return render(
-        request,
-        "accounts/settings.html",
-        {
-            "profile": profile,
-            "profile_form": ProfileUpdateForm(
-                initial={"email": request.user.email, "bio": profile.bio}
-            ),
-            "claim_form": ClaimCallsignForm(),
-            "delete_form": form,
-        },
-        status=400,
-    )
+    context = _build_profile_context(request, request.user, delete_form=form)
+    return render(request, "accounts/profile.html", context, status=400)

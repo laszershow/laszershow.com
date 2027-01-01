@@ -236,6 +236,28 @@ def arcade_home(request):
     )
 
 
+DAILY_ARCHIVE_CONFIG = {
+    "cipher-shift": {
+        "modes": ("normal", "easy", "hard"),
+        "default_mode": "normal",
+        "epoch": cipher_shift.EPOCH_DATE,
+        "supports_replay": True,
+    },
+    "cipher-score": {
+        "modes": ("normal", "easy", "hard"),
+        "default_mode": "normal",
+        "epoch": date(2026, 12, 21),
+        "supports_replay": False,
+    },
+    "signal-lock": {
+        "modes": ("daily",),
+        "default_mode": "daily",
+        "epoch": date(2026, 12, 21),
+        "supports_replay": False,
+    },
+}
+
+
 def play_game(request, slug):
     """Render a dedicated laszer//cade cabinet page for a single published game."""
     game = get_object_or_404(ArcadeGame, slug=slug, is_published=True)
@@ -257,6 +279,70 @@ def play_game(request, slug):
             "leaderboard_is_daily": is_daily,
             "leaderboard_date": puzzle_date.isoformat() if puzzle_date else "",
             "initial_leaderboard": initial_leaderboard,
+            "has_archive": game.slug in DAILY_ARCHIVE_CONFIG,
+        },
+    )
+
+
+@require_GET
+def previous_puzzles(request, slug):
+    """Render the Previous Puzzles archive page with locked Live-Day Champions."""
+    game = get_object_or_404(ArcadeGame, slug=slug, is_published=True)
+    cfg = DAILY_ARCHIVE_CONFIG.get(game.slug)
+    if not cfg:
+        from django.http import Http404
+
+        raise Http404("This cabinet does not have a daily puzzle archive.")
+
+    active_mode = request.GET.get("mode", cfg["default_mode"]).strip().lower()
+    if active_mode not in cfg["modes"]:
+        active_mode = cfg["default_mode"]
+
+    today_pt = get_puzzle_date()
+    epoch = cfg["epoch"]
+    past_days: list[date] = []
+    cursor = today_pt - timedelta(days=1)
+    while cursor >= epoch and len(past_days) < 60:
+        past_days.append(cursor)
+        cursor -= timedelta(days=1)
+
+    # Fetch locked Live-Day Champions (strictly is_archive_run=False) in one query
+    champions_by_date: dict[date, ArcadeScore] = {}
+    if past_days:
+        live_scores = (
+            ArcadeScore.objects.filter(
+                game=game,
+                mode=active_mode,
+                puzzle_date__in=past_days,
+                is_archive_run=False,
+            )
+            .order_by("puzzle_date", "-score", "created_at")
+        )
+        for row in live_scores:
+            if row.puzzle_date not in champions_by_date:
+                champions_by_date[row.puzzle_date] = row
+
+    archive_rows = [
+        {
+            "date": day,
+            "date_iso": day.isoformat(),
+            "puzzle_number": (day - epoch).days + 1,
+            "champion": champions_by_date.get(day),
+        }
+        for day in past_days
+    ]
+
+    return render(
+        request,
+        "arcade/previous_puzzles.html",
+        {
+            "game": game,
+            "modes": cfg["modes"],
+            "active_mode": active_mode,
+            "supports_replay": cfg["supports_replay"],
+            "archive_rows": archive_rows,
+            "today_pt": today_pt,
+            "meta_description": f"Previous daily puzzles and locked live-day champions for {game.title} in laszer//cade.",
         },
     )
 
@@ -380,6 +466,7 @@ def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key
             final_score = result[score_key]
 
             if record_score and not is_bot_request(request):
+                is_archive_run = puzzle_day < get_puzzle_date()
                 already_recorded = ArcadeScore.objects.filter(
                     game=game,
                     mode=difficulty,
@@ -395,6 +482,7 @@ def _handle_daily_cipher_submit(request, *, game_slug: str, evaluator, score_key
                         user=user,
                         player_name=player_name,
                         score=final_score,
+                        is_archive_run=is_archive_run,
                     )
                     _invalidate_leaderboard_cache(game.slug, difficulty, puzzle_day)
 
@@ -539,6 +627,7 @@ def leaderboard(request, slug):
     ).exists()
 
     if not is_duplicate:
+        is_archive_run = bool(puzzle_date and puzzle_date < get_puzzle_date())
         ArcadeScore.objects.create(
             game=game,
             mode=mode,
@@ -546,6 +635,7 @@ def leaderboard(request, slug):
             user=user,
             player_name=player_name,
             score=score,
+            is_archive_run=is_archive_run,
         )
         _invalidate_leaderboard_cache(game.slug, mode, puzzle_date)
 

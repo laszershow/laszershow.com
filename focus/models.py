@@ -3,7 +3,9 @@ from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.safestring import mark_safe
@@ -12,6 +14,7 @@ from taggit.managers import TaggableManager
 from focus.markdown_utils import estimate_reading_time, render_markdown
 
 PACIFIC_TZ = ZoneInfo("America/Los_Angeles")
+ALLOWED_FOCUS_IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif", "svg"]
 
 
 def next_wednesday_release(reference=None) -> datetime:
@@ -28,6 +31,26 @@ def next_wednesday_release(reference=None) -> datetime:
     if target_pt <= now_pt:
         target_pt = datetime.combine(target_date + timedelta(days=7), time(9, 0), tzinfo=PACIFIC_TZ)
     return target_pt.astimezone(ZoneInfo("UTC"))
+
+
+def next_open_wednesday_release(reference=None, *, exclude_pk=None) -> datetime:
+    """
+    Return the first upcoming Wednesday (9:00 AM PT, UTC-aware) that does not
+    already have a published/scheduled FocusEntry on that PT calendar date.
+    """
+    candidate = next_wednesday_release(reference=reference)
+    qs = FocusEntry.objects.filter(is_published=True, published_at__gte=candidate - timedelta(days=1))
+    if exclude_pk is not None:
+        qs = qs.exclude(pk=exclude_pk)
+    booked_pt_dates = {
+        dt.astimezone(PACIFIC_TZ).date()
+        for dt in qs.values_list("published_at", flat=True)
+        if dt is not None
+    }
+    while candidate.astimezone(PACIFIC_TZ).date() in booked_pt_dates:
+        next_pt_date = candidate.astimezone(PACIFIC_TZ).date() + timedelta(days=7)
+        candidate = datetime.combine(next_pt_date, time(9, 0), tzinfo=PACIFIC_TZ).astimezone(ZoneInfo("UTC"))
+    return candidate
 
 
 class FocusEntryQuerySet(models.QuerySet):
@@ -63,6 +86,12 @@ class FocusEntry(models.Model):
         max_length=200,
         blank=True,
         help_text="Optional static asset path (e.g. laszershow/assets/focus/currency-of-qa.svg).",
+    )
+    hero_image_file = models.FileField(
+        upload_to="focus/",
+        blank=True,
+        validators=[FileExtensionValidator(ALLOWED_FOCUS_IMAGE_EXTENSIONS)],
+        help_text="Optional uploaded hero graphic (persisted in /media/focus/ — no code deploy needed).",
     )
     hero_alt = models.CharField(
         max_length=200,
@@ -119,8 +148,47 @@ class FocusEntry(models.Model):
         return mark_safe(render_markdown(self.body))
 
     @property
+    def hero_src(self) -> str:
+        """Return uploaded media URL if present, else static hero asset URL."""
+        if self.hero_image_file:
+            return self.hero_image_file.url
+        if self.hero_image:
+            return static(self.hero_image)
+        return ""
+
+    @property
     def reading_time_minutes(self) -> int:
         return estimate_reading_time(self.body)
+
+
+class FocusAsset(models.Model):
+    """Uploaded inline image/diagram asset for referencing inside laszer//focus Markdown posts."""
+
+    title = models.CharField(max_length=120)
+    image_file = models.FileField(
+        upload_to="focus/assets/",
+        validators=[FileExtensionValidator(ALLOWED_FOCUS_IMAGE_EXTENSIONS)],
+        help_text="Uploaded graphic persisted in /media/focus/assets/.",
+    )
+    alt_text = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Accessible description used in the Markdown snippet.",
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-uploaded_at", "-id"]
+        verbose_name = "Focus media asset"
+        verbose_name_plural = "Focus media assets"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def markdown_snippet(self) -> str:
+        alt = (self.alt_text or self.title).replace("]", "")
+        return f"![{alt}]({self.image_file.url})" if self.image_file else ""
 
 
 class BlogComment(models.Model):

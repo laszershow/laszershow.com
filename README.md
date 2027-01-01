@@ -127,6 +127,7 @@ just lint                   # Run ruff static analysis
 just e2e                    # Run Playwright headless Chromium smoke tests
 just ci-dry-run             # Full local CI dry-run: ruff, checks, pytest+cov, Playwright E2E (--skip-e2e optional)
 just smoke-dry-run          # Run Playwright smoke tests & print telemetry JSON payload
+just sync-qa-data           # Sync recent prod QA telemetry into local dev (pass --seed offline)
 just clean-branches         # Dry-run sync/prune of merged/gone branches (pass --apply to delete)
 just refresh-puzzles        # Manually rotate daily arcade puzzle letter values
 just migrations             # Make and apply migrations

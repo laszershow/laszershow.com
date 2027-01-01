@@ -31,10 +31,10 @@
 
 {% block page_content %}
 <div class="content">
-	{% if entry.hero_image %}
+	{% if entry.hero_src %}
 	<figure class="content-block pane-indigo focus-hero-figure">
 		<img
-			src="{% static entry.hero_image %}"
+			src="{{ entry.hero_src }}"
 			alt="{{ entry.hero_alt|default:entry.title }}"
 			class="focus-hero-img"
 		>

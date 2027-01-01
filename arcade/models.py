@@ -159,12 +159,18 @@ class ArcadeScore(models.Model):
     )
     player_name = models.CharField(max_length=32)
     score = models.IntegerField(db_index=True)
+    is_archive_run = models.BooleanField(
+        default=False,
+        db_index=True,
+        help_text="True when recorded after the live Pacific day ended (never displaces the Live-Day Champion).",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-score", "created_at"]
         indexes = [
             models.Index(fields=["game", "mode", "puzzle_date", "-score", "created_at"]),
+            models.Index(fields=["game", "mode", "puzzle_date", "is_archive_run", "-score", "created_at"]),
         ]
         verbose_name = "Arcade high score"
         verbose_name_plural = "Arcade high scores"
@@ -172,6 +178,22 @@ class ArcadeScore(models.Model):
     def __str__(self):
         scope = f" ({self.puzzle_date})" if self.puzzle_date else ""
         return f"{self.game.slug} [{self.mode}{scope}] {self.player_name}: {self.score}"
+
+    @classmethod
+    def live_day_champion(cls, game, *, mode: str = "normal", puzzle_date=None):
+        """Return the locked Live-Day Champion (#1 non-archive score) for a daily puzzle date."""
+        if puzzle_date is None:
+            return None
+        return (
+            cls.objects.filter(
+                game=game,
+                mode=mode,
+                puzzle_date=puzzle_date,
+                is_archive_run=False,
+            )
+            .order_by("-score", "created_at")
+            .first()
+        )
 
     @classmethod
     def top_scores(cls, game, *, mode: str = "default", puzzle_date=None, limit: int = 10) -> list:

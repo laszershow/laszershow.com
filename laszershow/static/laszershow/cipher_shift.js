@@ -509,6 +509,9 @@
     }
     if (archiveBadgeEl) {
       archiveBadgeEl.classList.toggle('is-hidden', !state.isArchive);
+      if (state.isArchive && state.date) {
+        archiveBadgeEl.textContent = 'archive replay · ' + state.date;
+      }
     }
   }
 
@@ -605,6 +608,9 @@
 
   if (todayBtn) {
     todayBtn.addEventListener('click', function () {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
       loadDifficulty(state.difficulty, '');
     });
   }
@@ -687,5 +693,11 @@
       });
   });
 
-  loadDifficulty('normal');
+  var params = new URLSearchParams(window.location.search || '');
+  var initialDiff = (params.get('difficulty') || 'normal').toLowerCase();
+  if (['easy', 'normal', 'hard'].indexOf(initialDiff) === -1) {
+    initialDiff = 'normal';
+  }
+  var initialDate = (params.get('date') || '').trim();
+  loadDifficulty(initialDiff, initialDate);
 })();

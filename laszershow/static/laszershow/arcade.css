@@ -479,6 +479,20 @@
 
 .arcade-cabinet-placeholder {
     border-style: dashed;
+    padding: clamp(1.1rem, 2.2vmax, 1.75rem);
+}
+
+.arcade-cabinet-placeholder .arcade-cabinet-inner {
+    gap: 0.65rem;
+}
+
+.arcade-more-cabinets {
+    padding: clamp(1.1rem, 2.4vmax, 1.85rem);
+}
+
+.arcade-more-cabinets .content-header {
+    margin-top: 0;
+    margin-bottom: 0.85rem;
 }
 
 .arcade-detail-title {

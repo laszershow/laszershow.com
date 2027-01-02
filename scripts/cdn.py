@@ -16,6 +16,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _get_boto3_client(service_name: str) -> Optional[Any]:
+    """Create a boto3 client using AWS_* or legacy S3_USER_* credentials."""
     access_key = os.environ.get("AWS_ACCESS_KEY_ID") or os.environ.get("S3_USER_ACCESS_KEY")
     secret_key = os.environ.get("AWS_SECRET_ACCESS_KEY") or os.environ.get("S3_USER_SECRET")
     region = os.environ.get("AWS_REGION") or os.environ.get("S3_REGION", "us-west-2")
@@ -36,11 +37,13 @@ def _get_boto3_client(service_name: str) -> Optional[Any]:
 
 
 def _guess_content_type(file_path: str) -> str:
+    """Return the guessed MIME type for a static file, defaulting to octet-stream."""
     content_type, _ = mimetypes.guess_type(file_path)
     return content_type or "application/octet-stream"
 
 
 def sync_cdn() -> int:
+    """Collect static assets, upload them to S3, and invalidate CloudFront `/static/*`."""
     bucket_name = os.environ.get("S3_STORAGE_BUCKET")
     if not bucket_name:
         print("Error: S3_STORAGE_BUCKET environment variable is not set.")
@@ -95,6 +98,7 @@ def sync_cdn() -> int:
 
 
 def verify_cdn() -> int:
+    """Check connectivity to the configured S3 bucket and CloudFront distribution."""
     bucket = os.environ.get("S3_STORAGE_BUCKET", "")
     distribution_id = os.environ.get("CDN_DISTRIBUTION_ID", "")
 

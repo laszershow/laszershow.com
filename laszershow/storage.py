@@ -1,4 +1,9 @@
-"""Static file storage backends with automatic deploy-version cache-busting."""
+"""Static file storage backends with automatic deploy-version cache-busting.
+
+Uses `?v=<STATIC_ASSET_VERSION>` query-string versioning instead of hashed
+filenames so S3/CloudFront URLs stay stable across container rollbacks and
+static paths referenced in CSS/JS never break between deploys.
+"""
 from django.conf import settings
 from django.contrib.staticfiles.storage import StaticFilesStorage
 

@@ -12,19 +12,23 @@ PROTECTED = {"main", "master", "develop"}
 
 
 def _git(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    """Run a git subcommand and capture stdout/stderr as text."""
     return subprocess.run(["git", *args], text=True, capture_output=True, check=check)
 
 
 def _git_lines(args: list[str]) -> list[str]:
+    """Return stripped non-empty output lines from a git subcommand."""
     output = _git(args).stdout
     return [line.strip() for line in output.splitlines() if line.strip()]
 
 
 def _ref_exists(ref: str) -> bool:
+    """Return True if the given git ref resolves cleanly."""
     return _git(["rev-parse", "--verify", "--quiet", ref], check=False).returncode == 0
 
 
 def _run_visible(args: list[str]) -> None:
+    """Run a git subcommand streaming output directly to the terminal."""
     subprocess.run(["git", *args], check=True)
 
 

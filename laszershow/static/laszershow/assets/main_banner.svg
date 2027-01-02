@@ -30,57 +30,57 @@
     </filter>
   </defs>
 
-  <!-- Full-width retro horizon rail with minimal terminal end-ticks -->
-  <rect x="24" y="106" width="1152" height="3.5" rx="1.75" fill="url(#railGrad)"/>
-  <rect x="24" y="98" width="3" height="11.5" rx="1" fill="#ff00cc" fill-opacity="0.9"/>
-  <rect x="1173" y="98" width="3" height="11.5" rx="1" fill="#00e5ff" fill-opacity="0.75"/>
+  <!-- Full-width retro horizon rail flush to viewport edges -->
+  <rect x="0" y="106" width="1200" height="3.5" fill="url(#railGrad)"/>
+  <rect x="12" y="98" width="3" height="11.5" rx="1" fill="#ff00cc" fill-opacity="0.9"/>
+  <rect x="1185" y="98" width="3" height="11.5" rx="1" fill="#00e5ff" fill-opacity="0.75"/>
 
   <!-- Left-justified chromatic-split retro offset layers (magenta left, cyan right) -->
   <g opacity="0.52">
-    <text x="23" y="84" text-anchor="start"
+    <text x="11" y="84" text-anchor="start"
           fill="#ff00cc"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">LASZER</text>
-    <text x="513" y="84" text-anchor="start"
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">LASZER</text>
+    <text x="489" y="84" text-anchor="start"
           fill="#ff00cc"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">SHOW</text>
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">SHOW</text>
   </g>
   <g opacity="0.52">
-    <text x="29" y="84" text-anchor="start"
+    <text x="17" y="84" text-anchor="start"
           fill="#00e5ff"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">LASZER</text>
-    <text x="519" y="84" text-anchor="start"
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">LASZER</text>
+    <text x="495" y="84" text-anchor="start"
           fill="#00e5ff"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">SHOW</text>
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">SHOW</text>
   </g>
 
-  <!-- Primary crisp bold ALL-CAPS wordmark (flush left) -->
+  <!-- Primary crisp bold ALL-CAPS wordmark (flush left, symmetric 22px clearance around //) -->
   <g filter="url(#sharpShadow)">
-    <text x="26" y="84" text-anchor="start"
+    <text id="word-laszer" x="14" y="84" text-anchor="start"
           fill="url(#faceGrad)"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">LASZER</text>
-    <text x="516" y="84" text-anchor="start"
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">LASZER</text>
+    <text id="word-show" x="492" y="84" text-anchor="start"
           fill="url(#faceGrad)"
-          font-family="'Chakra Petch', 'Arial Black', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="82" font-weight="900" letter-spacing="12">SHOW</text>
+          font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+          font-size="80" font-weight="900" letter-spacing="10">SHOW</text>
   </g>
 
-  <!-- Integrated geometric neon prism // slashes -->
-  <g filter="url(#slashGlow)">
-    <polygon points="458,20 475,20 453,88 436,88" fill="url(#prism)"/>
-    <polygon points="487,20 504,20 482,88 465,88" fill="url(#prism)"/>
+  <!-- Integrated geometric neon prism // slashes with verified clearance on both sides -->
+  <g id="slashes" filter="url(#slashGlow)">
+    <polygon points="423,20 440,20 418,88 401,88" fill="url(#prism)"/>
+    <polygon points="453,20 470,20 448,88 431,88" fill="url(#prism)"/>
   </g>
 
   <!-- Minimalist retro .COM stamp -->
-  <text x="826" y="84" text-anchor="start"
+  <text id="word-com" x="799" y="84" text-anchor="start"
         fill="#00e5ff"
         font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
         font-size="16" font-weight="700" letter-spacing="4">.COM</text>
 
   <!-- Subtle CRT scanline texture across the wordmark band -->
-  <rect x="24" y="14" width="1152" height="78" fill="url(#crtLines)" pointer-events="none"/>
+  <rect x="0" y="14" width="1200" height="78" fill="url(#crtLines)" pointer-events="none"/>
 </svg>

@@ -30,6 +30,8 @@ staticfiles/
 .env.*
 !.env.example
 *.pem
+*.key
+certs/
 secret_key.txt
 
 # Tests & coverage

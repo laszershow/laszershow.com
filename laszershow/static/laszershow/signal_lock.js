@@ -1,3 +1,15 @@
+/**
+ * Signal Lock — audiovisual pattern-memory cabinet (laszer//cade).
+ *
+ * Game loop & scoring:
+ * - Plays an expanding sequence of neon pad flashes + Web Audio tones;
+ *   each completed round increases score across Daily and Endless modes.
+ * - Submits final scores to the shared `window.LaszerLeaderboard` bridge.
+ *
+ * localStorage keys:
+ * - `laszercade_signal_lock_daily_<YYYY-MM-DD>`: Best score for today's daily.
+ * - `laszercade_signal_lock_best`: All-time personal best in Endless mode.
+ */
 (function () {
   'use strict';
 

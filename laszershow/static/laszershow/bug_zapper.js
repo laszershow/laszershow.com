@@ -1,3 +1,15 @@
+/**
+ * Bug Zapper — HTML5 Canvas reaction shooter cabinet (laszer//cade).
+ *
+ * Game loop & scoring:
+ * - Fixed-timestep `requestAnimationFrame` loop spawning bugs across a neon
+ *   grid; clicking/tapping bugs builds score and streak multipliers before
+ *   the round timer expires.
+ * - Submits final scores to the shared `window.LaszerLeaderboard` bridge.
+ *
+ * localStorage keys:
+ * - `laszershow_bug_zapper_best`: Personal best score persisted locally.
+ */
 (function () {
   'use strict';
 

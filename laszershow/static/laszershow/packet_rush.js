@@ -1,3 +1,14 @@
+/**
+ * Packet Rush — HTML5 Canvas neon lane-runner cabinet (laszer//cade).
+ *
+ * Game loop & scoring:
+ * - `requestAnimationFrame` loop moving packets through lanes while players
+ *   dodge corruption hazards and collect data bits to raise score and speed.
+ * - Submits final scores to the shared `window.LaszerLeaderboard` bridge.
+ *
+ * localStorage keys:
+ * - `laszercade_packet_rush_best`: Personal best score persisted locally.
+ */
 (function () {
   'use strict';
 

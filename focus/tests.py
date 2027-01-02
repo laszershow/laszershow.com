@@ -493,3 +493,39 @@ class FocusAdminStudioTests(TestCase):
 
         asset = FocusAsset(title="Diagram", alt_text="My diagram")
         self.assertEqual(asset.markdown_snippet, "")
+
+    def test_admin_subdomain_focus_change_page_preview_and_favicon(self):
+        from django.test import override_settings
+
+        entry = FocusEntry.objects.create(
+            title="Admin Subdomain Entry",
+            slug="admin-subdomain-entry",
+            body="## Testing admin subdomain",
+            category=self.category,
+            is_published=True,
+        )
+        self.client.force_login(self.staff)
+        with override_settings(
+            ADMIN_SUBDOMAIN_HOST="admin.laszershow.com",
+            ALLOWED_HOSTS=["admin.laszershow.com", "testserver"],
+        ):
+            change_resp = self.client.get(
+                f"/focus/focusentry/{entry.pk}/change/",
+                HTTP_HOST="admin.laszershow.com",
+            )
+            self.assertEqual(change_resp.status_code, 200)
+            self.assertContains(change_resp, "/focus/admin-preview/")
+            self.assertContains(change_resp, "https://laszershow.com/focus/admin-subdomain-entry/")
+
+            preview_resp = self.client.post(
+                "/focus/admin-preview/",
+                data='{"body": "**Live on subdomain**"}',
+                content_type="application/json",
+                HTTP_HOST="admin.laszershow.com",
+            )
+            self.assertEqual(preview_resp.status_code, 200)
+            self.assertIn("<strong>Live on subdomain</strong>", preview_resp.json()["html"])
+
+            fav_resp = self.client.get("/favicon.ico", HTTP_HOST="admin.laszershow.com")
+            self.assertEqual(fav_resp.status_code, 302)
+            self.assertIn("favicon.svg", fav_resp["Location"])

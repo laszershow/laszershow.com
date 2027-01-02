@@ -39,46 +39,46 @@
 	<body>
 		<div class="bg-backdrop" style="background-image: url('{% static 'laszershow/assets/bg_images/base.png' %}');" aria-hidden="true"></div>
 
-		<header class="site-banner">
-			<a href="{% url 'home' %}" class="site-banner-link" aria-label="laszershow.com home">
-				<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner" fetchpriority="high">
-			</a>
-		</header>
+		<header class="site-header sticky-top">
+			<div class="site-header-inner">
+				<a href="{% url 'home' %}" class="site-banner-link" aria-label="laszershow.com home">
+					<img class="img-header" src="{% static 'laszershow/assets/main_banner.svg' %}" alt="laszershow.com banner" fetchpriority="high">
+				</a>
 
-		<nav id="navbar" class="navbar sticky-top navbar-expand-lg navbar-dark">
-			<div class="container">
-				<button class="navbar-toggler" type="button" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-					<svg class="toggler" xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 600 600" aria-hidden="true">
-						<circle cx="300" cy="300" r="245" fill="rgba(0,0,0,0.72)" stroke="#ffffff" stroke-width="34" />
-						<path d="M 352,158 L 208,300 L 352,442" fill="none" stroke="#ffffff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
-					</svg>
-				</button>
-				<div class="collapse navbar-collapse" id="navbarSupportedContent">
-					<ul class="navbar-nav ml-auto">
-						{% for link in nav_links %}
-							<li class="nav-item">
+				<nav id="navbar" class="navbar navbar-expand-lg navbar-dark" aria-label="Primary navigation">
+					<button class="navbar-toggler" type="button" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+						<svg class="toggler" xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 600 600" aria-hidden="true">
+							<circle cx="300" cy="300" r="245" fill="rgba(0,0,0,0.72)" stroke="#ffffff" stroke-width="34" />
+							<path d="M 352,158 L 208,300 L 352,442" fill="none" stroke="#ffffff" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+						</svg>
+					</button>
+					<div class="collapse navbar-collapse" id="navbarSupportedContent">
+						<ul class="navbar-nav ml-auto">
+							{% for link in nav_links %}
+								<li class="nav-item">
+									<div>
+										{% if link.active %}
+											<a class="nav-link active" aria-current="page" href="{{ link.url }}">{{ link.name }}</a>
+										{% else %}
+											<a class="nav-link" href="{{ link.url }}">{{ link.name }}</a>
+										{% endif %}
+									</div>
+								</li>
+							{% endfor %}
+							<li class="nav-item nav-item-account">
 								<div>
-									{% if link.active %}
-										<a class="nav-link active" aria-current="page" href="{{ link.url }}">{{ link.name }}</a>
+									{% if request.user.is_authenticated %}
+										<a class="nav-link nav-link-account" href="{% url 'user_profile' username=request.user.username %}">@{{ request.user.username }}</a>
 									{% else %}
-										<a class="nav-link" href="{{ link.url }}">{{ link.name }}</a>
+										<a class="nav-link nav-link-account" href="{% url 'account_login' %}">log in</a>
 									{% endif %}
 								</div>
 							</li>
-						{% endfor %}
-						<li class="nav-item nav-item-account">
-							<div>
-								{% if request.user.is_authenticated %}
-									<a class="nav-link nav-link-account" href="{% url 'user_profile' username=request.user.username %}">@{{ request.user.username }}</a>
-								{% else %}
-									<a class="nav-link nav-link-account" href="{% url 'account_login' %}">log in</a>
-								{% endif %}
-							</div>
-						</li>
-					</ul>
-				</div>
+						</ul>
+					</div>
+				</nav>
 			</div>
-		</nav>
+		</header>
 
 		<main class="page-main">
 			<section class="header-content">

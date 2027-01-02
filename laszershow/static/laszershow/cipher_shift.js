@@ -1,3 +1,17 @@
+/**
+ * Cipher Shift — daily 5-letter word-scoring puzzle client (laszer//cade).
+ *
+ * Gameplay & scoring:
+ * - Players get 5 attempts to maximize total letter score against the daily
+ *   A–Z value table (Normal, Hard, and Expert difficulties, plus archive dates).
+ * - Server endpoints (`data-daily-url`, `data-submit-url`) validate words,
+ *   compute scores, and return hierarchy/percentile hints.
+ *
+ * localStorage keys:
+ * - `laszercade_cipher_shift_v2_<YYYY-MM-DD>_<difficulty>[_r<seedRev>]`:
+ *   Saved guess array for the active puzzle date/difficulty/seed revision.
+ * - `laszercade_callsign`: Shared guest callsign for leaderboard submissions.
+ */
 (function () {
   'use strict';
 

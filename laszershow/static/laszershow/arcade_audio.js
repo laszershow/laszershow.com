@@ -1,3 +1,12 @@
+/**
+ * Shared zero-asset Web Audio synthesizer and mute toggle (laszer//cade).
+ *
+ * Exposes `window.LaszerAudio` for lightweight retro sound effects across
+ * cabinets while respecting user mute preferences and autoplay policies.
+ *
+ * localStorage keys:
+ * - `laszercade_muted`: `'1'` when muted, `'0'` when unmuted.
+ */
 (function () {
   'use strict';
 

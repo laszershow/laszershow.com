@@ -1,3 +1,14 @@
+/**
+ * Shared leaderboard, play-token, callsign, and local stats bridge (laszer//cade).
+ *
+ * Exposes `window.LaszerLeaderboard` so every cabinet can request signed
+ * anti-replay play tokens, submit scores, refresh top-N leaderboard tables,
+ * and track lightweight local play history without cookies.
+ *
+ * localStorage keys:
+ * - `laszercade_callsign`: Guest player callsign (3–16 chars).
+ * - `laszercade_local_stats_v1`: Per-game local play counts and best scores.
+ */
 (function () {
   'use strict';
 

@@ -8,6 +8,8 @@ from projects.models import Project
 
 
 class StaticViewSitemap(Sitemap):
+    """Sitemap for top-level named Django views (home, arcade, focus, lab, metrics, legal)."""
+
     changefreq = "weekly"
     priority = 0.8
 
@@ -19,6 +21,8 @@ class StaticViewSitemap(Sitemap):
 
 
 class ArcadeGameSitemap(Sitemap):
+    """Sitemap for published laszer//cade game cabinets."""
+
     changefreq = "weekly"
     priority = 0.8
 
@@ -30,6 +34,8 @@ class ArcadeGameSitemap(Sitemap):
 
 
 class FocusEntrySitemap(Sitemap):
+    """Sitemap for published laszer//focus blog posts."""
+
     changefreq = "monthly"
     priority = 0.7
 
@@ -41,6 +47,8 @@ class FocusEntrySitemap(Sitemap):
 
 
 class ProjectSitemap(Sitemap):
+    """Sitemap for published laszer//lab project entries."""
+
     changefreq = "monthly"
     priority = 0.7
 

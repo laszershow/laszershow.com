@@ -1,4 +1,4 @@
-"""Pytest fixtures for Playwright headless browser E2E smoke tests."""
+"""Pytest fixtures for Playwright headless browser E2E smoke and WCAG a11y tests."""
 import os
 
 # Playwright's sync API drives an internal asyncio loop; allow pytest-django's

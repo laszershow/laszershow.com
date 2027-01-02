@@ -109,7 +109,7 @@ class ArcadeGame(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse("arcade_game", kwargs={"slug": self.slug})
+        return reverse("arcade_game", urlconf="laszershow.urls", kwargs={"slug": self.slug})
 
     PREVIEW_ART_BY_SLUG = {
         "bug-zapper": "laszershow/assets/arcade/bug-zapper.svg",

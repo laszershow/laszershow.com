@@ -1,4 +1,5 @@
 {$SITE_ADDRESS:laszershow.com, www.laszershow.com, admin.laszershow.com} {
+    tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
     encode gzip zstd
 
     header {

@@ -77,7 +77,7 @@
 
 	<section class="content-block pane-indigo" aria-labelledby="metrics-trend-heading">
 		<h2 id="metrics-trend-heading" class="content-header">14-day traffic</h2>
-		<div id="metrics-daily-chart" class="metrics-bar-chart" role="img" aria-label="Daily pageviews over the last 14 days">
+		<div id="metrics-daily-chart" class="metrics-bar-chart" role="region" tabindex="0" aria-label="Daily pageviews over the last 14 days">
 			{% for day in daily_chart %}
 			<div class="metrics-bar-col" title="{{ day.label }}: {{ day.views }} visits">
 				<span class="metrics-bar-count">{{ day.views }}</span>

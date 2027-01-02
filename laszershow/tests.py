@@ -496,3 +496,14 @@ class LoadTestScriptTests(SimpleTestCase):
         self.assertEqual(summary["max_ms"], 100.0)
         self.assertIsNone(compute_next_version("v1.0.0", "chore: tidy gitignore"))
         self.assertIsNone(compute_next_version("v1.0.0", "ci: speed up caching"))
+
+
+class AccessibilityPreferencesTests(TestCase):
+    """Verify #63 footer accessibility toggle controls render cleanly."""
+
+    def test_accessibility_toggles_rendered_in_base_footer(self):
+        resp = self.client.get(reverse("home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'id="a11y-contrast-toggle"')
+        self.assertContains(resp, 'id="a11y-motion-toggle"')
+        self.assertContains(resp, 'aria-pressed="false"')

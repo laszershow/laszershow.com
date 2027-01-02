@@ -1,3 +1,17 @@
+/**
+ * Cipher Score — daily 5-letter word-scoring puzzle client (laszer//cade).
+ *
+ * Gameplay & scoring:
+ * - Players get 5 attempts to score as high as possible using the daily letter
+ *   weights across Normal, Hard, and Expert modes.
+ * - Guesses are validated and scored server-side via `data-daily-url` and
+ *   `data-submit-url`.
+ *
+ * localStorage keys:
+ * - `laszercade_cipher_score_v2_<YYYY-MM-DD>_<difficulty>[_r<seedRev>]`:
+ *   Saved guess array for the active puzzle date/difficulty/seed revision.
+ * - `laszercade_callsign`: Shared guest callsign for leaderboard submissions.
+ */
 (function () {
   'use strict';
 

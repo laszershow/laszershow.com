@@ -143,7 +143,14 @@ def _parse_optional_float(value):
 @csrf_exempt
 @require_POST
 def record_test_run(request):
-    """Ingest a CI or nightly Playwright smoke test run authenticated via Bearer token."""
+    """Ingest a CI or nightly Playwright test run into laszer//pulse via Bearer token.
+
+    Expected JSON payload:
+        suite (`unit` | `playwright-e2e` | `prod-smoke`), status (`passed` | `failed`),
+        total, passed, failed, skipped, duration_seconds, optional coverage_pct,
+        commit_sha, branch, pr_number, workflow_url, ran_at (ISO-8601), and
+        failures (`[{test_name, duration_seconds, category}]`).
+    """
     expected_token = getattr(settings, "TEST_TELEMETRY_TOKEN", "")
     if not expected_token:
         return JsonResponse({"error": "telemetry ingestion not configured"}, status=503)

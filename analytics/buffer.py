@@ -1,4 +1,11 @@
-"""Cache-backed buffering for zero-PII pageview and DAU/MAU/YAU writes."""
+"""Cache-backed buffering for zero-PII pageview and DAU/MAU/YAU writes.
+
+In production (`ANALYTICS_BUFFER_ENABLED=true` with shared Redis cache),
+PageViewMiddleware increments per-(day, path) counters and visitor hash sets in
+cache instead of hitting PostgreSQL on every GET. A distributed lock flushes
+buffered counters in a single atomic transaction every
+`ANALYTICS_FLUSH_INTERVAL_SECONDS` (or on demand via `manage.py flush_analytics`).
+"""
 from datetime import date
 import logging
 import threading

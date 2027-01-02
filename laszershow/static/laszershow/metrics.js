@@ -1,3 +1,11 @@
+/**
+ * Client-side controller for /metrics/ and /metrics/qa/ (laszer//pulse).
+ *
+ * Responsibilities:
+ * - Applies CSP-safe bar/progress percentages from `data-pct` attributes.
+ * - Snaps the 14-day traffic chart scroll position to the latest (rightmost) day.
+ * - Handles manual refresh polling against `/analytics/summary/`.
+ */
 (function () {
 	function applyBarSizes() {
 		document.querySelectorAll('.metrics-bar-fill[data-pct]').forEach(function (el) {

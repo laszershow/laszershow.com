@@ -1,4 +1,4 @@
-"""Django admin configuration for the projects showcase app."""
+"""Django admin configuration for laszer//lab (Django app: projects)."""
 from datetime import datetime, time
 from django.contrib import admin
 from django.utils import timezone

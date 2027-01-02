@@ -125,7 +125,9 @@ KOFI_URL = os.environ.get("KOFI_URL", "").strip()
 # Bearer token authenticating CI/nightly QA telemetry POSTs to /api/test-runs/
 TEST_TELEMETRY_TOKEN = os.environ.get("TEST_TELEMETRY_TOKEN", "").strip()
 
-# Hardened Django Admin path, optional dedicated subdomain, & login brute-force lockout
+# Hardened Django Admin path, optional dedicated subdomain, & login brute-force lockout.
+# When ADMIN_SUBDOMAIN_HOST is set (production), AdminSubdomainMiddleware serves admin at `/`
+# on that subdomain and returns 404 for ADMIN_URL_PATH on the main domain.
 _raw_admin_path = os.environ.get("ADMIN_URL_PATH", "admin/").strip().strip("/")
 ADMIN_URL_PATH = f"{_raw_admin_path}/" if _raw_admin_path else "admin/"
 ADMIN_SUBDOMAIN_HOST = os.environ.get("ADMIN_SUBDOMAIN_HOST", "").strip().lower()

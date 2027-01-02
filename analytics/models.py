@@ -1,4 +1,10 @@
-"""Zero-PII daily aggregate metric counters and period-salted DAU/MAU/YAU buckets."""
+"""Zero-PII daily aggregate metric counters, period-salted DAU/MAU/YAU buckets, and QA telemetry.
+
+Privacy invariant:
+- No cookies, raw IP addresses, user-agent strings, or cross-period visitor IDs
+  are ever persisted. Active-visitor buckets store only a truncated SHA-256 hash
+  salted with SECRET_KEY + the current day/month/year key.
+"""
 from datetime import timedelta
 import hashlib
 

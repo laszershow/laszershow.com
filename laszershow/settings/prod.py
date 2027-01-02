@@ -66,6 +66,11 @@ if IS_DOCKER_BUILD:
         }
     }
 else:
+    _db_options = {}
+    _db_sslmode = os.environ.get("DB_SSLMODE", "").strip()
+    if _db_sslmode:
+        _db_options["sslmode"] = _db_sslmode
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -75,6 +80,7 @@ else:
             "HOST": os.environ.get("DB_HOST", "db"),
             "PORT": os.environ.get("DB_PORT", "5432"),
             "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "OPTIONS": _db_options,
         }
     }
 

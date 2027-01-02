@@ -1,4 +1,5 @@
 """Django admin configuration for laszer//focus."""
+from django.conf import settings
 from django.contrib import admin
 from django.urls import reverse
 from django.utils import timezone
@@ -110,9 +111,14 @@ class FocusEntryAdmin(FeedAnnouncementAdminMixin, admin.ModelAdmin):
     def preview_link(self, obj):
         if not obj or not obj.pk or not obj.slug:
             return "Save once to enable staff preview link."
+        path = obj.get_absolute_url()
+        if getattr(settings, "ADMIN_SUBDOMAIN_HOST", "").strip():
+            href = f"https://laszershow.com{path}"
+        else:
+            href = path
         return format_html(
             '<a href="{}" target="_blank" rel="noopener noreferrer">Open {} preview on site &rarr;</a>',
-            obj.get_absolute_url(),
+            href,
             obj.status_label.lower(),
         )
 

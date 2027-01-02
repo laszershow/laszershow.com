@@ -71,7 +71,7 @@ class FocusCategory(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return f"{reverse('focus')}?category={self.slug}"
+        return f"{reverse('focus', urlconf='laszershow.urls')}?category={self.slug}"
 
 
 class FocusEntry(models.Model):
@@ -124,7 +124,7 @@ class FocusEntry(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse("view_focus_entry", kwargs={"slug": self.slug})
+        return reverse("view_focus_entry", urlconf="laszershow.urls", kwargs={"slug": self.slug})
 
     @property
     def status_label(self) -> str:

@@ -6,6 +6,8 @@ from focus.models import FocusEntry
 
 
 class FocusRssFeed(Feed):
+    """RSS 2.0 feed exposing the 20 most recent published laszer//focus posts."""
+
     title = "laszer//focus — laszershow.com"
     link = reverse_lazy("focus")
     description = "Deep dives on QA, test automation, browser game design, and lean web engineering."

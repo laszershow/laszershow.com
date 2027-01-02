@@ -1,4 +1,4 @@
-"""Views for the projects showcase app."""
+"""Views for the laszer//lab showcase app (Django app: projects)."""
 import logging
 from django.shortcuts import get_object_or_404, render
 from analytics.models import DailyMetric
@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 def projects(request):
-    """Render the projects list page with optional technology filtering."""
+    """Render the laszer//lab project list with optional technology tag filtering."""
     active_tech = request.GET.get("tech", "").strip()
     queryset = (
         Project.objects.filter(is_published=True)
@@ -37,7 +37,7 @@ def projects(request):
 
 
 def project_detail(request, slug):
-    """Render a single project's full details, screenshots, learnings, and devlog."""
+    """Render a laszer//lab project's details, screenshots, learnings, and devlog."""
     project = get_object_or_404(
         Project.objects.prefetch_related(
             "technologies",

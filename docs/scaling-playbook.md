@@ -50,3 +50,27 @@ Assuming conservative tech/puzzle AdSense RPM (\$1.50–\$4.00 per 1,000 pagevie
 | 1,000 | ~60,000 | \$90 – \$240 | 5 supporters (~\$25) | \$7/mo | **+\$108 to +\$258/mo** |
 | 5,000 | ~300,000 | \$450 – \$1,200 | + native sponsor | \$7–\$12/mo | **+\$440+/mo** |
 | 50,000 | ~3,000,000 | \$4,500 – \$12,000 | + sponsors / QA kits | \$24/mo | **+\$4,475+/mo** |
+
+---
+
+## 4. Managed PostgreSQL Readiness & Migration Pre-Work (`#169`)
+
+### Does Single-Box PostgreSQL Limit Scaling Today?
+**No — not between 5 and ~25,000 DAU.** Because read-heavy routes are cached in Redis and at CloudFront/Cloudflare, and pageviews are buffered in Redis (`ANALYTICS_BUFFER_ENABLED=true`), PostgreSQL 16 only handles low-volume authenticated writes (accounts, comments, arcade scores, admin edits) and periodic analytics flushes. Moving to a managed DB too early adds **\$15–\$30/mo** in fixed cost and extra network latency (~1–3 ms per query) without solving an active bottleneck.
+
+### When to Move Out of the VM
+Move PostgreSQL to **AWS Lightsail Managed Database (\$15/mo)** or **RDS PostgreSQL** when any of these trigger:
+1. You want **2+ app VMs** behind a load balancer (horizontal app scaling requires a shared external DB).
+2. Database working set / RAM needs exceed what the single Lightsail VM can comfortably share with Gunicorn + Redis.
+3. You want automated point-in-time recovery (PITR) and managed minor-version patching without touching `backup_lightsail.sh`.
+
+### Pre-Work Already Wired Into Code
+- `laszershow/settings/prod.py` already reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONN_MAX_AGE` (default `60`), and optional `DB_SSLMODE` (set `DB_SSLMODE=require` for managed PostgreSQL).
+- Zero code changes are required to switch from the Docker `db` service to an external PostgreSQL endpoint.
+
+### Clean Cutover Checklist (When Ready)
+1. Provision a PostgreSQL 16 Lightsail Managed Database in `us-west-2` (same region as the Lightsail VM) and restrict inbound port `5432` to the VM's private/static IP.
+2. Take a fresh dump via `scripts/backup_lightsail.sh` (or `pg_dump --clean --if-exists`) and restore into the managed database with `psql "sslmode=require ..."`.
+3. Update GitHub Secrets / deploy `.env`: set `DB_HOST=<managed-endpoint>`, `DB_SSLMODE=require`, and the managed DB credentials.
+4. Deploy and verify `GET /health/` + Django Admin + live leaderboard reads/writes.
+5. Once verified for 48 hours, scale down or remove the local `db` service from `docker-compose.yml` (keeping one final S3 archive of `postgres_data`) and rely on managed DB automated snapshots.

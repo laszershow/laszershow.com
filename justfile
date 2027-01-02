@@ -33,6 +33,16 @@ e2e base_url="":
         {{pytest}} tests/e2e/ -v
     fi
 
+# Run automated WCAG 2.1 AA accessibility checks via axe-core in Playwright
+a11y base_url="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "{{base_url}}" ]; then
+        E2E_BASE_URL="{{base_url}}" {{pytest}} tests/e2e/test_a11y.py -v
+    else
+        {{pytest}} tests/e2e/test_a11y.py -v
+    fi
+
 # Full local CI dry-run (pass --skip-e2e to skip Playwright E2E)
 ci-dry-run *flags:
     #!/usr/bin/env bash

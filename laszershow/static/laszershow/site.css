@@ -7,7 +7,7 @@
     --color-white-transparent: #ffffff55;
     --color-white-more-transparent: #ffffff99;
     --color-gray: #808080;
-    --color-light-gray: #b0a8c6;
+    --color-light-gray: #cbc4de;
     --color-dark-gray: #404040;
     --color-black: #000000;
     --color-black-transparent: #000000d9;
@@ -2771,4 +2771,98 @@ a.nav-link.nav-link-account:hover {
     font-weight: 700;
     color: #ff6b81;
     list-style-position: inside;
+}
+
+/* Global accessible focus ring & footer display preference toggles (#63) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+}
+
+.footer-a11y-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+.a11y-toggle-btn {
+    padding: 0.28rem 0.7rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    background: #100b22;
+    color: #f4f2fa;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.a11y-toggle-btn:hover,
+.a11y-toggle-btn:focus-visible {
+    border-color: var(--color-cyan);
+    color: var(--color-cyan);
+}
+
+.a11y-toggle-btn.is-active {
+    background: var(--color-cyan);
+    border-color: var(--color-cyan);
+    color: #05030d;
+}
+
+/* High-Contrast Mode (WCAG AAA opaque surfaces & high-contrast links) */
+html[data-high-contrast="true"] .bg-backdrop {
+    opacity: 0.12;
+}
+
+html[data-high-contrast="true"] .content-block,
+html[data-high-contrast="true"] .stat-tile,
+html[data-high-contrast="true"] #navbar .navbar-nav,
+html[data-high-contrast="true"] .arcade-play-stage,
+html[data-high-contrast="true"] .csh-playfield {
+    background: #05030d !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: none !important;
+}
+
+html[data-high-contrast="true"] .content-block::before {
+    display: none;
+}
+
+html[data-high-contrast="true"] p,
+html[data-high-contrast="true"] li,
+html[data-high-contrast="true"] .stats-note,
+html[data-high-contrast="true"] .blog-meta {
+    color: #ffffff !important;
+}
+
+html[data-high-contrast="true"] a {
+    color: #80f4ff !important;
+    text-decoration: underline;
+}
+
+html[data-high-contrast="true"] a:focus-visible,
+html[data-high-contrast="true"] button:focus-visible {
+    outline: 3px solid #ffff00;
+    outline-offset: 2px;
+}
+
+/* Reduced-Motion Mode */
+html[data-reduced-motion="true"],
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
 }

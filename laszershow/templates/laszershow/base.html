@@ -105,6 +105,10 @@
 					<span aria-hidden="true">&middot;</span>
 					<a href="{% url 'terms' %}">terms of use</a>
 				</nav>
+				<div class="footer-a11y-controls" role="group" aria-label="Display accessibility preferences">
+					<button type="button" id="a11y-contrast-toggle" class="a11y-toggle-btn" aria-pressed="false">high contrast: off</button>
+					<button type="button" id="a11y-motion-toggle" class="a11y-toggle-btn" aria-pressed="false">reduced motion: off</button>
+				</div>
 			</div>
 		</footer>
 		<script src="{% static 'laszershow/analytics.js' %}" defer></script>
